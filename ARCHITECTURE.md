@@ -298,6 +298,11 @@ Velocity proxy.
 - **`online-mode=true`**: Mojang authentication is done by Paper itself; there's
   no proxy. `white-list=false` (26.3 defaults it to true, so set it explicitly).
 - **PROXY protocol on** (§5.2). RCON enabled, password from `.env`, not published.
+- **Management server on** (vanilla JSON-RPC over WebSocket, port 25585, TLS off,
+  secret `MANAGEMENT_SERVER_SECRET` in `.env`). It is only reachable on the Docker
+  networks and is not tunnelled. The **usher** Discord bot (separate repo, `~/usher`)
+  joins the `trapaholics_mc` network and uses it for the live player list, server
+  start/stop events, and admin kick/ban.
 - `MEMORY` ≈ **10G** (§8). Aikar flags.
 - Server-wide plugins:
 

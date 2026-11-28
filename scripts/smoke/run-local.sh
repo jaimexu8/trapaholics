@@ -79,6 +79,7 @@ cat >"$SMOKE_ENV" <<EOF
 COMPOSE_PROJECT_NAME=$PROJECT
 SMOKE_PLATFORM=$SMOKE_PLATFORM
 RCON_PASSWORD=smokercon0000
+MANAGEMENT_SERVER_SECRET=smokemanagement0000000000000000000000000
 LUCKPERMS_DB_PASSWORD=smokelp0000
 COREPROTECT_DB_PASSWORD=smokecp0000
 MARIADB_ROOT_PASSWORD=smokeroot0000
@@ -197,6 +198,18 @@ if grep -iE 'DecoderException|invalid proxy|proxy.*(reject|fail|invalid)|lost co
   die "Paper logged PROXY/connection errors"
 fi
 echo "Geyser PROXY v2 ping answered by Paper; plain ping refused; no rejections logged"
+
+log "Management server (usher Discord bot) needs the secret"
+ws_status() {
+  docker exec -e AUTH="$1" "$MC" bash -c 'curl -s -o /dev/null -w "%{http_code}" --max-time 3 \
+    -H "Authorization: $AUTH" -H "Connection: Upgrade" -H "Upgrade: websocket" \
+    -H "Sec-WebSocket-Version: 13" -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==" \
+    http://127.0.0.1:25585/' || true
+}
+[[ "$(ws_status "Bearer smokemanagement0000000000000000000000000")" == 101 ]] \
+  || die "management server did not accept the secret on 25585"
+[[ "$(ws_status "Bearer wrong")" == 401 ]] || die "management server accepted a wrong secret"
+echo "management server: secret accepted, wrong secret refused"
 
 log "scripts/luckperms/setup.sh (full run, smoke containers)"
 MC_CONTAINER="$MC" DB_CONTAINER="$DB" MC_DATA_DIR="$SMOKE_DATA/minecraft" \

@@ -84,6 +84,9 @@ for v in MARIADB_ROOT_PASSWORD LUCKPERMS_DB_PASSWORD COREPROTECT_DB_PASSWORD \
   grep -q "^$v=." .env || echo "$v=$(openssl rand -hex 24)" >> .env
 done
 # Containers run as you (jt), so data dirs stay owned by you:
+# The management server secret must be exactly 40 characters:
+grep -q '^MANAGEMENT_SERVER_SECRET=.' .env \
+  || echo "MANAGEMENT_SERVER_SECRET=$(openssl rand -hex 20)" >> .env
 grep -q '^HOST_UID=.' .env || echo "HOST_UID=$(id -u)" >> .env
 grep -q '^HOST_GID=.' .env || echo "HOST_GID=$(id -g)" >> .env
 chmod 600 .env
