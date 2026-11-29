@@ -10,6 +10,9 @@ GriefPrevention:
       survival_nether: Survival
       survival_the_end: Survival
       creative: Disabled
+    # Blocks a player must move between 10-minute checks to earn claim blocks.
+    Accrued Idle Threshold: 5
+    AccruedIdlePercent: 0
   PvP:
     # Spawn PvP is handled by the WorldGuard spawn region.
     ProtectFreshSpawns: false
