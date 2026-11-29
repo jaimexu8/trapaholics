@@ -51,16 +51,16 @@ make_full_db "$d/final.db"; cp "$d/final.db" "$d/live.db"
 sqlite3 "$d/live.db" "DELETE FROM luckperms_group_permissions WHERE name='admin'
   AND permission NOT LIKE 'weight.%' AND permission NOT LIKE 'displayname.%';"
 if run_case partial 0 STUB_PARTIAL_CALLS=3 LP_WAIT_TIMEOUT=30; then
-  grep -q 'waiting (0s): 7 missing' "$d/out" || { echo "FAIL: partial did not wait"; fail=1; }
+  grep -q 'waiting (0s): 2 missing' "$d/out" || { echo "FAIL: partial did not wait"; fail=1; }
   grep -q 'LuckPerms settled' "$d/out" || { echo "FAIL: partial never settled"; fail=1; }
 fi
 
 # 2. a node that never shows up.
 d="$TMP/missing"; mkdir -p "$d"
 make_full_db "$d/live.db"
-sqlite3 "$d/live.db" "DELETE FROM luckperms_group_permissions WHERE name='admin' AND permission='mv.bypass.gamemode.*';"
+sqlite3 "$d/live.db" "DELETE FROM luckperms_group_permissions WHERE name='admin' AND permission='essentials.vanish.pickup';"
 if run_case missing 1 LP_WAIT_TIMEOUT=4; then
-  grep -q $'admin\tmv.bypass.gamemode.\*\t0\tglobal\tglobal' "$d/out" \
+  grep -q $'admin\tessentials.vanish.pickup\t0\tglobal\tglobal' "$d/out" \
     || { echo "FAIL: missing node not named"; fail=1; }
   grep -q 'did not settle in MariaDB within 4s' "$d/out" || { echo "FAIL: no timeout error"; fail=1; }
 fi

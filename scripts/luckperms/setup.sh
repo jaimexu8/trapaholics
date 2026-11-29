@@ -95,16 +95,10 @@ install_wg_spawn() {
   echo "Wrote WorldGuard spawn region for $world -> $regions"
 }
 
-# The ONLY explicit false nodes allowed (admin, global context): Multiverse-Core
-# gamemode bypass, so admin `*` does not keep admins in their gamemode across
-# worlds, and Essentials vanish pickup, so vanished admins don't pick up items.
-# Everything else must be granted positively (false nodes beat `*`).
+# The ONLY explicit false nodes allowed (admin, global context): Essentials
+# vanish pickup, so vanished admins don't pick up items. Everything else must be
+# granted positively (false nodes beat `*`).
 ALLOWED_FALSE_NODES=(
-  mv.bypass.gamemode.survival
-  mv.bypass.gamemode.survival_nether
-  mv.bypass.gamemode.survival_the_end
-  mv.bypass.gamemode.creative
-  'mv.bypass.gamemode.*'
   essentials.vanish.pickup
 )
 
@@ -404,8 +398,8 @@ SQL
 )"
 [[ "$default_ll" == "2" ]] || die "default is missing multiverse.teleport.self.ll.{survival,creative} (/survival, /creative)"
 
-echo "OK: only admin gamemode-bypass false nodes; builder FAWE/Voxel creative-only; default has no edit tools; default can /survival /creative"
+echo "OK: only the allowed admin false nodes; builder FAWE/Voxel creative-only; default has no edit tools; default can /survival /creative"
 log "Done. In game / console:  lp listgroups   lp group builder permission info"
 echo "Promote a player:  docker exec $MC_CONTAINER rcon-cli \"lp user <name> parent add builder\""
-echo "Note: admin mv.bypass.gamemode.* is set false, so admins are forced into each world's gamemode;"
+echo "Note: admin * includes mv.bypass.gamemode.*, so admins keep their gamemode across worlds;"
 echo "Multiverse-Inventories bypass is OFF so inventories still swap between survival and creative."

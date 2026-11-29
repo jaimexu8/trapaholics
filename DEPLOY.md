@@ -281,7 +281,7 @@ scripts/luckperms/setup.sh --no-world
 - Seeds the WorldGuard **spawn** region for both `survival` and `creative` from
   `config/worldguard/spawn-regions.yml`, runs `wg reload`, then has WorldGuard
   re-save the regions and checks that the spawn region and its flags came back.
-- Verifies: the only LuckPerms `false` nodes are admin's `mv.bypass.gamemode.*` set and `essentials.vanish.pickup`; builder FAWE/VoxelSniper only in
+- Verifies: the only LuckPerms `false` node is admin's `essentials.vanish.pickup`; builder FAWE/VoxelSniper only in
   `world=creative`; default has no FAWE/WorldEdit/VoxelSniper nodes; default has
   `multiverse.teleport.self.ll.survival` / `.creative`; the live
   Multiverse-Inventories config has the `last_location` share active.
@@ -305,7 +305,7 @@ nothing. Use them in-game, or read `regions.yml`.)
 |---|---|---|---|
 | `default` | GriefPrevention claims; no FAWE | Build by hand only; no FAWE / VoxelSniper | Chat, `/tpa` `/tpahere` `/tpaccept`, `/home` `/sethome` (Essentials `sethome-multiple.default`), `/spawn`, `/survival`, `/creative` |
 | `builder` (inherits default) | same as default (**no FAWE**) | `fawe.limit.builder` + `fawe.permpack.basic` + `fawe.bypass.regions` + FastAsyncVoxelSniper (`voxelsniper.%`); `/speed` | |
-| `admin` | `*` | `*` | `*` (minus `mv.bypass.gamemode.*`, see below, and `essentials.vanish.pickup`, so vanished admins don't pick up items) |
+| `admin` | `*` | `*` | `*` (minus `essentials.vanish.pickup`, so vanished admins don't pick up items; keeps their gamemode across worlds, see below) |
 
 Multiverse 5 nodes for world switch (finer teleport on by default):
 `multiverse.access.<world>`, `multiverse.teleport.self.ll.<world>` (what
@@ -355,12 +355,10 @@ Spots are only recorded from this point on, so everyone's first `/survival` /
 `/creative` after the update lands at spawn.
 
 **Admin gamemode vs inventories:** Multiverse-Core `enforce-gamemode` forces
-**everyone, admins included,** into each world's gamemode. Admin `*` would
-include Multiverse-Core's `mv.bypass.gamemode.<world>` (the node name in
-Multiverse-Core 5.8.2), so `groups.lp` sets explicit **false** nodes on `admin`
-for `mv.bypass.gamemode.survival`, `.survival_nether`, `.survival_the_end`,
-`.creative` and `.*` (an exact false node beats `*`). These are the only false
-nodes `setup.sh` accepts. Multiverse-Inventories
+players into each world's gamemode unless they have `mv.bypass.gamemode.<world>`
+(the node name in Multiverse-Core 5.8.2). Admin `*` includes it, so admins keep
+whatever gamemode they were in when they switch worlds; everyone else is forced.
+Multiverse-Inventories
 `share-handling.enable-bypass-permissions` is **false**, so admin `*` does
 **not** skip the survival ↔ creative inventory swap (that setting also gates
 `mvinv.bypass.gamemode.*`).

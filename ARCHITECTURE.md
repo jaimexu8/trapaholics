@@ -352,7 +352,8 @@ host networking, ports 7000/tcp control, 25565/tcp, 19132/tcp, 19133/udp) and
   - group `survival` = `survival`, `survival_nether`, `survival_the_end`;
   - group `creative` = `creative`;
   - each group has its own inventory, armour, ender chest, XP, health, hunger and
-    potion effects. Gamemode is forced per world for everyone, admins included.
+    potion effects. Gamemode is forced per world for everyone except admins,
+    who keep their current gamemode (admin `*` includes `mv.bypass.gamemode.*`).
   - **Test before launch:** an item taken in creative must never appear in survival
     after `/tpa`, `/survival`, death or relog, and ender chests must stay separate.
 - New players spawn in `survival`. Pre-generate the survival world with Chunky
@@ -427,11 +428,10 @@ Three groups to start. More may be added later as more plugins are added.
 - **FAWE and VoxelSniper nodes for `builder` are granted only with
   `world=creative`.** Survival players, builders included, never have them.
   Verify in game that `//set` is refused in survival for a builder.
-- No explicit `false` nodes (an exact `false` beats admin's `*`), with two
-  deliberate exceptions: `admin` has `mv.bypass.gamemode.<world>` and
-  `mv.bypass.gamemode.*` set **false**, so Multiverse-Core forces admins into
-  each world's gamemode like everyone else, and `essentials.vanish.pickup` set
-  **false**, so vanished admins don't pick up items.
+- No explicit `false` nodes (an exact `false` beats admin's `*`), with one
+  deliberate exception: `admin` has `essentials.vanish.pickup` set **false**, so
+  vanished admins don't pick up items. Admin `*` includes
+  `mv.bypass.gamemode.*`, so admins keep their gamemode across worlds.
 - The `builder` group's name is a placeholder; renaming it later
   (`/lp group builder rename <new>`) is cheap.
 - Bedrock players (via Floodgate) get the same groups as Java players.

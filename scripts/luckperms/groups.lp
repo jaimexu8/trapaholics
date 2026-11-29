@@ -10,17 +10,15 @@
 #
 # Contexts: world=survival | world=survival_nether | world=survival_the_end |
 #           world=creative. Nodes without a world context apply everywhere.
-# NO explicit false nodes (they beat admin's *), with TWO exceptions: admin's
-# mv.bypass.gamemode.* and essentials.vanish.pickup nodes below (setup.sh allows
-# exactly those).
+# NO explicit false nodes (they beat admin's *), with ONE exception: admin's
+# essentials.vanish.pickup node below (setup.sh allows exactly that).
 #
 # Multiverse 5 teleport (finer perms on by default for new installs):
 #   multiverse.teleport.self.w.<world>
 # Access: multiverse.access.<world>
-# Gamemode: Multiverse-Core enforce-gamemode forces EVERYONE, admins included,
-# into each world's gamemode. Admin `*` would include mv.bypass.gamemode.<world>
-# (Multiverse-Core 5.8.2 node name), so admin gets explicit false nodes for it
-# (an exact false node beats `*` in LuckPerms).
+# Gamemode: Multiverse-Core enforce-gamemode forces players into each world's
+# gamemode unless they have mv.bypass.gamemode.<world> (Multiverse-Core 5.8.2
+# node name). Admin `*` includes it, so admins keep their current gamemode.
 # Inventory bypass stays OFF (Multiverse-Inventories enable-bypass-permissions:
 # false) so admin `*` does NOT skip the survival/creative inventory swap.
 
@@ -114,18 +112,12 @@ lp group builder permission set voxelsniper.% true world=creative
 lp group builder permission set essentials.speed true world=creative
 
 # =============================================================================
-# admin — everything, everywhere (except keeping their gamemode across worlds
-# and picking up items while vanished).
+# admin — everything, everywhere (except picking up items while vanished).
+# `*` includes mv.bypass.gamemode.*, so admins keep their gamemode across worlds.
 # =============================================================================
 lp group admin permission set * true
-# Admins are forced into each world's gamemode like everyone else (see header).
-# These are the ONLY explicit false nodes allowed (checked by setup.sh).
-lp group admin permission set mv.bypass.gamemode.survival false
-lp group admin permission set mv.bypass.gamemode.survival_nether false
-lp group admin permission set mv.bypass.gamemode.survival_the_end false
-lp group admin permission set mv.bypass.gamemode.creative false
-lp group admin permission set mv.bypass.gamemode.* false
 # Vanished admins don't pick up items (Essentials allows it only with this node).
+# The ONLY explicit false node allowed (checked by setup.sh).
 lp group admin permission set essentials.vanish.pickup false
 
 lp sync

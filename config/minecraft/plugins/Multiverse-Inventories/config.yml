@@ -4,7 +4,7 @@
 #
 # The `mvinv.bypass.gamemode.*` node is gated by the same setting, so admin `*`
 # doesn't trigger it either. Gamemode itself is forced by Multiverse-Core for
-# everyone: admin gets explicit `mv.bypass.gamemode.*` false nodes
+# everyone except admins, whose `*` includes `mv.bypass.gamemode.*`
 # (scripts/luckperms/groups.lp). See DEPLOY.md.
 #
 # Last location (/survival and /creative, config/minecraft/commands.yml): the
