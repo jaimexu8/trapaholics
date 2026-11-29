@@ -10,3 +10,6 @@ GriefPrevention:
       survival_nether: Survival
       survival_the_end: Survival
       creative: Disabled
+  PvP:
+    # Spawn PvP is handled by the WorldGuard spawn region.
+    ProtectFreshSpawns: false
