@@ -91,6 +91,10 @@ lp group default permission set griefprevention.createclaims true world=survival
 lp group default permission set griefprevention.claims true world=survival_the_end
 lp group default permission set griefprevention.abandonallclaims true world=survival_the_end
 
+# Frameify map art: create only. `get` has no owner check (copies anyone's art),
+# `place` is disabled in config.toml, manage/delete/admin stay admin-only.
+lp group default permission set frameify.create true
+
 # Creative: build by hand only (gamemode forced by Multiverse). No FAWE nodes.
 
 # =============================================================================

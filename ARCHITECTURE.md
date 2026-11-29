@@ -327,6 +327,7 @@ host networking, ports 7000/tcp control, 25565/tcp, 19132/tcp, 19133/udp) and
 | Block logging / rollback | **CoreProtect** (26.3 source build, MariaDB) | Undo griefing in any world |
 | Bedrock | **Floodgate** (Paper) | Paired with the Geyser container (§5.7) |
 | Pre-generation | Chunky | Admin only |
+| Map art | **Frameify 1.0.0** | `/frameify create <name> <url> <w> <h>` bakes an image into vanilla maps. Players have `frameify.create` only; max 4x4, no animation, auto-place off (`config/minecraft/plugins/frameify/config.toml`) |
 | Performance | spark (built into Paper) | |
 
 ### 5.5 Worlds

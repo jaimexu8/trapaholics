@@ -125,7 +125,7 @@ plugins="$(docker exec "$MC" rcon-cli plugins | sed 's/\x1b\[[0-9;]*m//g')"
 echo "$plugins"
 for p in CoreProtect Essentials EssentialsSpawn FastAsyncVoxelSniper FastAsyncWorldEdit \
          floodgate GriefPrevention LuckPerms Multiverse-Core Multiverse-Inventories \
-         Multiverse-NetherPortals WorldGuard Chunky; do
+         Multiverse-NetherPortals WorldGuard Chunky frameify; do
   grep -qiE "(^|[ ,:])$p(,|$| )" <<<"$plugins" || die "plugin $p not enabled"
 done
 if docker logs "$MC" 2>&1 | grep -E 'Error occurred while enabling|Could not load|disabling plugin'; then
