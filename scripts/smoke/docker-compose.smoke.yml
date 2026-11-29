@@ -7,7 +7,7 @@
 #   with or be mistaken for the production `minecraft` / `geyser` / `mariadb`.
 # - Reduced heaps. No extra JVM flags: production JAVA_TOOL_OPTIONS are used as-is
 #   apart from heap size.
-# - playit is never started (profile-gated, and the script never names it).
+# - playit and frpc are never started (profile-gated, and the script never names them).
 
 services:
   minecraft:
@@ -30,7 +30,6 @@ services:
     volumes: !override
       - ./.smoke-data/geyser:/data
       - ./plugins-built/geyser/Geyser-Standalone.jar:/opt/Geyser-Standalone.jar:ro
-      - ./scripts/geyser/entrypoint.sh:/opt/geyser-entrypoint.sh:ro
 
   mariadb:
     container_name: !reset null
@@ -39,5 +38,9 @@ services:
       - ./config/mariadb/init:/docker-entrypoint-initdb.d:ro
 
   playit:
+    profiles: ["never-in-smoke"]
+    container_name: !reset null
+
+  frpc:
     profiles: ["never-in-smoke"]
     container_name: !reset null

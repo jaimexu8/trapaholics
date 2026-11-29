@@ -1,0 +1,41 @@
+# frpc on the home server: dials frps on the GCP relay and exposes the game
+# ports at mc.trapaholics.net. ARCHITECTURE.md §5.2.
+serverAddr = "mc.trapaholics.net"
+serverPort = 7000
+# Keep retrying if the relay is unreachable at start-up instead of exiting.
+loginFailExit = false
+
+auth.method = "token"
+auth.token = "{{ .Envs.FRP_AUTH_TOKEN }}"
+
+transport.tls.enable = true
+
+log.to = "console"
+log.level = "info"
+
+# Java -> Paper. PROXY v2 carries the player's real IP (Paper requires it).
+[[proxies]]
+name = "java"
+type = "tcp"
+localIP = "minecraft"
+localPort = 25565
+remotePort = 25565
+transport.proxyProtocolVersion = "v2"
+
+# Bedrock NetherNet signaling -> Geyser built-in signaling (HTTP over TCP).
+# PROXY v2 lets Geyser see the player's real IP (prefer-signaling-proxy-address).
+[[proxies]]
+name = "bedrock-signaling"
+type = "tcp"
+localIP = "172.28.10.10"
+localPort = 19132
+remotePort = 19132
+transport.proxyProtocolVersion = "v2"
+
+# Bedrock NetherNet media (WebRTC over UDP) -> Geyser.
+[[proxies]]
+name = "bedrock-media"
+type = "udp"
+localIP = "172.28.10.10"
+localPort = 19133
+remotePort = 19133

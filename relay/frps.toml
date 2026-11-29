@@ -1,0 +1,18 @@
+# frps on the GCP relay (35.208.35.157, mc.trapaholics.net). ARCHITECTURE.md §5.1.
+# frpc on the home server dials in on bindPort and exposes the game ports here.
+bindPort = 7000
+
+auth.method = "token"
+auth.token = "{{ .Envs.FRP_AUTH_TOKEN }}"
+
+transport.tls.force = true
+
+# Java (tcp), Bedrock signaling (tcp) and Bedrock NetherNet media (udp).
+allowPorts = [
+  { single = 25565 },
+  { single = 19132 },
+  { single = 19133 },
+]
+
+log.to = "console"
+log.level = "info"

@@ -1,0 +1,16 @@
+# Runs on the GCP relay VM from ~/trapaholics-relay (DEPLOY.md step 9).
+name: trapaholics-relay
+
+services:
+  frps:
+    image: fatedier/frps:v0.72.0
+    container_name: frps
+    restart: unless-stopped
+    # Host networking: game ports are bound directly on the VM, no docker-proxy
+    # in the UDP path.
+    network_mode: host
+    command: ["-c", "/etc/frp/frps.toml"]
+    environment:
+      FRP_AUTH_TOKEN: ${FRP_AUTH_TOKEN:?set in .env}
+    volumes:
+      - ./frps.toml:/etc/frp/frps.toml:ro

@@ -4,8 +4,11 @@
 > Owner: jaimexu
 > Scope: hosting a Paper-based Minecraft Java network on the Debian home server.
 > **Phase 1:** players connect through **playit.gg**.
-> **Phase 2:** players connect at `trapaholics.net` through a self-hosted cloud
-> reverse proxy (frp on a new Oracle Cloud instance). See §3.1.
+> **Phase 2 (live since 2026-11-29):** players connect at `mc.trapaholics.net`
+> through a self-hosted reverse proxy: frps on a GCP e2-small VM
+> (`35.208.35.157`), frpc on the home server. Java and Bedrock both use it; the
+> playit Java tunnel is still running as a legacy address. See §3.1, DEPLOY.md
+> step 9.
 >
 > **Location:** `~/mc` on the server (`/home/jt/mc`); git remote
 > `https://github.com/jaimexu8/trapaholics.git`. On 2026-11-22 the old NeoForge
@@ -273,7 +276,12 @@ Velocity proxy.
   in playit's docs.
 - No game port is published on the host, so the only way in is through the tunnel.
 
-#### Phase 2: frp (frps on relay ↔ frpc at home)
+#### Phase 2: frp (frps on relay ↔ frpc at home) - current
+
+Implemented on a GCP e2-small VM instead of Oracle: `relay/` (frps 0.72.0,
+host networking, ports 7000/tcp control, 25565/tcp, 19132/tcp, 19133/udp) and
+`frpc.toml` + the `frpc` compose service at home. Setup: DEPLOY.md step 9.
+
 - Reuses the approach already started in `mc/` (`frpc.toml`, `snowdreamtech/frpc`).
 - `frpc` forwards relay `:25565/tcp` → `minecraft:25565`, and `:19132/udp` →
   `geyser:19132`, on the home Docker network.
@@ -369,6 +377,13 @@ Velocity proxy.
   plugin. At research time Geyser's Paper plugin only declared support up to
   26.1.2, while the standalone/proxy build tracks the newest Java version (26.3).
   Verify again when implementing.
+- **Phase 2 (current):** Geyser runs **built-in signaling** (`signaling.mode:
+  builtin`) on TCP 19132 and advertises `mc.trapaholics.net:19133` for the
+  NetherNet media. frpc forwards the relay's `19132/tcp` (with PROXY v2) and
+  `19133/udp` to Geyser; players add `mc.trapaholics.net` port 19132. Geyser
+  trusts PROXY only from frpc (`172.28.10.11`) and takes Bedrock players' real
+  IPs from signaling (`prefer-signaling-proxy-address: true`). The playit NXS
+  setup below is no longer used.
 - Bedrock uses **NetherNet** only (`transport: nethernet`). Signaling is playit's
   **NXS** service (`signaling.mode: nxs`, endpoint `https://nethernet.playit.gg`,
   no `advertise-addresses`, STUN off); Geyser receives the UDP game traffic on

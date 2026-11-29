@@ -1,12 +1,14 @@
-# trapaholics.net — Phase 1 one-server stack (ARCHITECTURE.md §3, §5, §8, §9).
+# trapaholics.net - one-server stack (ARCHITECTURE.md §3, §5, §8, §9).
 #
-#   playit ──(shares minecraft's netns)──► 127.0.0.1:25565 (Paper)
-#        └─ Bedrock NetherNet (UDP) ────► 172.28.10.10:19133 (geyser on mc net;
-#                                          signaling via playit NXS)
+#   frpc ──► frps on the GCP relay (mc.trapaholics.net)
+#     ├─ :25565/tcp  ──► minecraft:25565    (Java, PROXY v2)
+#     ├─ :19132/tcp  ──► 172.28.10.10:19132 (Bedrock signaling, PROXY v2)
+#     └─ :19133/udp  ──► 172.28.10.10:19133 (Bedrock NetherNet media)
+#   playit ──(shares minecraft's netns)──► 127.0.0.1:25565 (legacy Java address)
 #   geyser ──► minecraft:25565 (PROXY protocol)
 #   minecraft ──► mariadb:3306 (LuckPerms + CoreProtect; `db` internal-only)
 #
-# No host ports are published: the only way in is the playit tunnel.
+# No host ports are published: the only ways in are the frp relay and playit.
 # Secrets come from .env (see .env.example). Every image and server/plugin
 # version is pinned; never use `latest`.
 #
@@ -102,8 +104,8 @@ services:
       - ./plugins-built/minecraft:/plugins:ro
 
   # On the normal `mc` network (NOT network_mode:service:minecraft) so a minecraft
-  # restart does not tear down Geyser's networking. Fixed IP so playit (in
-  # minecraft's netns) can target it without relying on Docker DNS.
+  # restart does not tear down Geyser's networking. Fixed IP so frpc can target
+  # it without relying on Docker DNS.
   geyser:
     image: eclipse-temurin:21.0.9_10-jre-alpine
     container_name: geyser
@@ -120,15 +122,10 @@ services:
     environment:
       TZ: Etc/UTC
       JAVA_TOOL_OPTIONS: "-Xms256M -Xmx512M"
-      # playit NXS signaling token. When set, scripts/geyser/entrypoint.sh writes
-      # it into bedrock.signaling.nxs.token of ./geyser/config.yml on every start;
-      # when unset, config.yml is left untouched. Never commit it.
-      GEYSER_NXS_TOKEN: ${GEYSER_NXS_TOKEN:-}
-    command: ["sh", "/opt/geyser-entrypoint.sh"]
+    command: ["java", "-jar", "/opt/Geyser-Standalone.jar", "--nogui"]
     volumes:
       - ./geyser:/data
       - ./plugins-built/geyser/Geyser-Standalone.jar:/opt/Geyser-Standalone.jar:ro
-      - ./scripts/geyser/entrypoint.sh:/opt/geyser-entrypoint.sh:ro
 
   mariadb:
     image: mariadb:12.3.3
@@ -161,8 +158,7 @@ services:
     container_name: playit
     restart: unless-stopped
     # Shares minecraft's network namespace: Java tunnel → 127.0.0.1:25565.
-    # The Bedrock (Geyser) tunnel targets geyser's fixed IP 172.28.10.10:19133
-    # (see DEPLOY.md step 9).
+    # Legacy address only; Bedrock goes through frpc.
     # restart: true re-attaches playit when minecraft is recreated.
     network_mode: "service:minecraft"
     depends_on:
@@ -174,9 +170,29 @@ services:
     environment:
       - SECRET_KEY=${PLAYIT_SECRET_KEY:?set in .env}
 
+  # Tunnel to frps on the GCP relay (relay/, ARCHITECTURE.md §5.2). Fixed IP
+  # because geyser trusts PROXY headers on its signaling port only from it.
+  frpc:
+    image: fatedier/frpc:v0.72.0
+    container_name: frpc
+    restart: unless-stopped
+    networks:
+      mc:
+        ipv4_address: 172.28.10.11
+    depends_on:
+      minecraft:
+        condition: service_started
+      geyser:
+        condition: service_started
+    command: ["-c", "/etc/frp/frpc.toml"]
+    environment:
+      FRP_AUTH_TOKEN: ${FRP_AUTH_TOKEN:?set in .env}
+    volumes:
+      - ./frpc.toml:/etc/frp/frpc.toml:ro
+
 networks:
-  # Game traffic. Fixed subnet so geyser keeps a stable IP for playit.
-  # Not `internal`: containers need outbound internet (Mojang, downloads, playit).
+  # Game traffic. Fixed subnet so geyser and frpc keep stable IPs.
+  # Not `internal`: containers need outbound internet (Mojang, downloads, tunnels).
   # No ports are published on the host.
   mc:
     ipam:

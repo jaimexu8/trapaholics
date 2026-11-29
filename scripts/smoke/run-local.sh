@@ -6,13 +6,13 @@
 #     (no fixed container names; data only under the gitignored .smoke-data/)
 #   - refuses to run if ./minecraft, ./geyser or ./mariadb exist, if compose
 #     project `trapaholics` has containers, or if containers named minecraft /
-#     geyser / mariadb / playit exist
-#   - throwaway .env under .smoke-data/ (never reads the real .env); playit is
-#     never started
+#     geyser / mariadb / playit / frpc exist
+#   - throwaway .env under .smoke-data/ (never reads the real .env); playit and
+#     frpc are never started
 #
 # Checks: compose config; all plugins enabled; luckperms + coreprotect DBs exist
-# and CoreProtect uses MySQL; Geyser NetherNet signaling (built-in here; playit
-# NXS in production) listens on TCP 19132 and media on UDP 19133; Geyser reaches
+# and CoreProtect uses MySQL; Geyser NetherNet built-in signaling
+# listens on TCP 19132 and media on UDP 19133; Geyser reaches
 # Paper over PROXY with no rejections;
 # scripts/luckperms/setup.sh passes its own checks. Then tears down and deletes
 # .smoke-data/.
@@ -40,7 +40,7 @@ command -v docker >/dev/null || die "docker not found"
 if [[ -n "$(docker ps -aq --filter label=com.docker.compose.project=trapaholics)" ]]; then
   die "compose project 'trapaholics' has containers: refusing to run beside the real stack"
 fi
-for p in minecraft geyser mariadb playit; do
+for p in minecraft geyser mariadb playit frpc; do
   if docker ps -a --format '{{.Names}}' | grep -qx "$p"; then
     die "a container named '$p' exists: refusing to run beside the real stack"
   fi
@@ -84,23 +84,21 @@ LUCKPERMS_DB_PASSWORD=smokelp0000
 COREPROTECT_DB_PASSWORD=smokecp0000
 MARIADB_ROOT_PASSWORD=smokeroot0000
 PLAYIT_SECRET_KEY=not-a-real-key
+FRP_AUTH_TOKEN=not-a-real-token
 EOF
 
-# Geyser config from the template. Production uses playit NXS signaling (needs
-# a real playit token), so locally switch to built-in signaling advertised on
-# loopback (host:port form) to get signaling up without playit.
-sed -e 's/^    mode: nxs$/    mode: builtin/' \
-    -e 's/^    advertise-addresses: \[\]$/    advertise-addresses: ["127.0.0.1:19133"]/' \
+# Geyser config from the template, advertising loopback instead of the relay.
+sed -e 's/^      - mc\.trapaholics\.net:19133$/      - 127.0.0.1:19133/' \
   config/geyser/config.yml >"$SMOKE_DATA/geyser/config.yml"
 if ! grep -q '^    mode: builtin$' "$SMOKE_DATA/geyser/config.yml" \
-   || ! grep -q '"127.0.0.1:19133"' "$SMOKE_DATA/geyser/config.yml"; then
+   || ! grep -q '^      - 127\.0\.0\.1:19133$' "$SMOKE_DATA/geyser/config.yml"; then
   die "signaling mode / advertise-addresses not found in config/geyser/config.yml"
 fi
 
 log "compose config -q"
 "${COMPOSE[@]}" config -q
 
-log "Starting mariadb + minecraft (no playit)"
+log "Starting mariadb + minecraft (no playit, no frpc)"
 "${COMPOSE[@]}" up -d mariadb minecraft
 MC="$("${COMPOSE[@]}" ps -q minecraft)"
 DB="$("${COMPOSE[@]}" ps -q mariadb)"
@@ -177,9 +175,9 @@ socks="$(docker exec "$GY" sh -c 'cat /proc/net/tcp /proc/net/tcp6 2>/dev/null |
 grep -qiE ':4ABC$' <<<"$socks" || die "nothing listening on TCP 19132 (signaling)"
 echo "TCP 19132 (signaling) listening; media configured on UDP 19133"
 
-log "Signaling reachable from minecraft's netns (where playit runs) at 172.28.10.10:19132"
+log "Signaling reachable on the mc network (where frpc runs) at 172.28.10.10:19132"
 docker exec "$MC" bash -c 'exec 3<>/dev/tcp/172.28.10.10/19132' \
-  || die "172.28.10.10:19132 not reachable from minecraft's network namespace"
+  || die "172.28.10.10:19132 not reachable on the mc network"
 
 log "Geyser -> Paper over PROXY"
 grep -q 'configured to use proxy protocol when connecting to the Java server' <<<"$glog" \

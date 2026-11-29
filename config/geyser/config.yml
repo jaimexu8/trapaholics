@@ -3,40 +3,31 @@
 # Keys verified against Geyser 2.12.1-b1307 (config-version 12).
 #
 # NetherNet is the ONLY Bedrock transport (Bedrock 26.60+ no longer connects over
-# RakNet). Signaling is provided by playit (NXS): Geyser registers with
-# nethernet.playit.gg and playit's "Minecraft Bedrock → Geyser or WaterdogPE"
-# tunnel (agent 1.2.0) carries only the UDP NetherNet game traffic to this
-# container's fixed compose IP 172.28.10.10:19133 (DEPLOY.md step 9).
+# RakNet). Geyser runs its own (built-in) signaling. frpc (172.28.10.11) forwards
+# mc.trapaholics.net:19132/tcp (signaling, with PROXY v2) and :19133/udp
+# (NetherNet media) from the GCP relay to this container's fixed compose IP
+# 172.28.10.10 (DEPLOY.md step 9).
 # Geyser connects to Paper at hostname `minecraft:25565` with PROXY protocol.
-#
-# The NXS token is a secret and is NOT stored here: put it in .env as
-# GEYSER_NXS_TOKEN; scripts/geyser/entrypoint.sh writes it into
-# bedrock.signaling.nxs.token of ./geyser/config.yml on every container start.
 
 bedrock:
   address: 0.0.0.0
-  # Port players connect to on the playit tunnel hostname (advertised by NXS).
+  # Built-in signaling (TCP). Players add mc.trapaholics.net, port 19132.
   port: 19132
-  # NetherNet game traffic (UDP); the playit tunnel targets 172.28.10.10:19133.
+  # NetherNet media (UDP), reached through the relay at mc.trapaholics.net:19133.
   webrtc-port: 19133
   # nethernet only; RakNet (old clients) is deliberately not offered.
   transport: nethernet
   signaling:
-    # playit provides signaling; no built-in TCP signaling listener.
-    mode: nxs
-    # No advertise-addresses / STUN: the NXS service handles addressing.
-    advertise-addresses: []
+    mode: builtin
+    # The relay's public address, sent to players for the media connection.
+    advertise-addresses:
+      - mc.trapaholics.net:19133
     stun-discovery: false
     builtin:
       https:
         certificate: ''
         private-key: ''
         password: ''
-    nxs:
-      # Filled from GEYSER_NXS_TOKEN (.env) by scripts/geyser/entrypoint.sh.
-      # Leave empty here; never commit the real token.
-      token: ''
-      endpoint: https://nethernet.playit.gg
 
 java:
   # Compose DNS name on the `mc` network (geyser is NOT in minecraft's netns).
@@ -89,13 +80,13 @@ advanced:
   bedrock:
     broadcast-port: 0
     compression-level: 6
-    # OFF (empty). The playit Bedrock (Geyser) tunnel runs with Proxy Protocol
-    # None, so leave these lists empty: listing any address turns HAProxy
-    # protocol on, and with relays set media is ONLY accepted with a PROXY header.
-    haproxy-protocol-whitelisted-ips: []
+    # frpc sends PROXY v2 on the signaling port only; the media (UDP) arrives
+    # from frpc's address, so take the player's IP from signaling instead.
+    haproxy-protocol-whitelisted-ips:
+      - 172.28.10.11
     signaling-trusted-proxies: []
     webrtc-proxy-protocol-relays: []
-    prefer-signaling-proxy-address: false
+    prefer-signaling-proxy-address: true
     use-waterdogpe-forwarding: false
     mtu: 1400
     validate-bedrock-login: true

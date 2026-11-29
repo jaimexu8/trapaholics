@@ -13,9 +13,13 @@ What runs (all from `docker-compose.yml`, every version pinned):
 | `minecraft` | Paper 26.3 build 258, 10 GB heap, all worlds | `./minecraft` |
 | `geyser` | Geyser Standalone 2.12.1-b1307 on the `mc` network (fixed IP `172.28.10.10`) | `./geyser` |
 | `mariadb` | MariaDB 12.3.3 (LTS), databases `luckperms` + `coreprotect` | `./mariadb` |
-| `playit` | playit agent 1.2.0, shares **minecraft's** network namespace only | — |
+| `frpc` | frp client 0.72.0 on the `mc` network (fixed IP `172.28.10.11`), tunnels to frps on the GCP relay | - |
+| `playit` | playit agent 1.2.0, shares **minecraft's** network namespace only (legacy Java address) | - |
 
-No host ports are published. The only way in is the playit tunnel.
+No host ports are published. Players connect at **`mc.trapaholics.net`**
+(Java `25565`, Bedrock `19132`), which points at the GCP relay VM
+(`35.208.35.157`) running frps from `relay/` (step 9). The old playit Java
+address still works while the `playit` service runs.
 
 Worlds on the single Paper server: `survival` (+ `survival_nether`,
 `survival_the_end`) and `creative`. Chat, tab list and `/tpa` are shared
@@ -26,11 +30,13 @@ natively. There is no Velocity.
 - `geyser` is on the normal Compose `mc` network with the fixed IP
   `172.28.10.10` and connects to Paper at `minecraft:25565` (with PROXY). A
   `minecraft` restart does **not** affect Geyser's networking.
+- `frpc` is on the `mc` network with the fixed IP `172.28.10.11`. It forwards
+  relay `25565/tcp` → `minecraft:25565` and `19132/tcp` → geyser
+  `172.28.10.10:19132` (both with PROXY v2), and `19133/udp` → geyser
+  `172.28.10.10:19133` (NetherNet media). Geyser trusts PROXY headers on its
+  signaling port only from `172.28.10.11`.
 - Only `playit` uses `network_mode: service:minecraft`. Inside that namespace
-  the Java tunnel targets `127.0.0.1:25565`, and the Bedrock (Geyser) tunnel
-  targets geyser at **`172.28.10.10:19133`** (UDP NetherNet game traffic;
-  signaling is playit's NXS service). minecraft (`172.28.10.2`) is on the `mc` network, so that IP is
-  reachable from playit. Use the IP, not the name `geyser`.
+  its Java tunnel targets `127.0.0.1:25565`.
 - **Ops rule: whenever `minecraft` restarts, restart `playit` too.** playit
   lives in minecraft's network namespace. When minecraft restarts (a manual
   restart, a recreate, or a crash restart by Docker), playit keeps the dead
@@ -149,14 +155,11 @@ cd ~/mc
 cp -n config/geyser/config.yml geyser/config.yml
 ```
 
-The template uses playit NXS signaling (`bedrock.signaling.mode: nxs`) with an
-**empty** token. Do not paste the token into the file: set `GEYSER_NXS_TOKEN`
-in `.env` (step 9). On every start the geyser container's entrypoint
-(`scripts/geyser/entrypoint.sh`) writes it into `bedrock.signaling.nxs.token`
-of `geyser/config.yml`; with the variable unset the file is left as it is.
-Until the token is set, Bedrock signaling won't register. That's expected for now.
+The template uses Geyser's built-in signaling (`bedrock.signaling.mode:
+builtin`) on TCP 19132 and advertises the relay, `mc.trapaholics.net:19133`,
+for the NetherNet media. Nothing in it is secret.
 
-Do **not** start `playit` yet. The Floodgate key does not exist until Paper has
+Do **not** start `frpc` or `playit` yet. The Floodgate key does not exist until Paper has
 started once (next steps).
 
 ## 7. Start everything except the tunnel
@@ -208,8 +211,9 @@ docker compose up -d geyser
 docker compose logs geyser | grep -iE 'Done|error|exception'
 ```
 
-Geyser should log `Done`. Bedrock signaling won't register until step 9 sets
-`GEYSER_NXS_TOKEN`.
+Geyser should log `Advertised address mc.trapaholics.net resolves to …`,
+`Built-in signaling started on http://0.0.0.0:19132, with NetherNet on UDP port
+19133` and `Done`.
 
 ### CoreProtect → MySQL (required check)
 
@@ -389,30 +393,89 @@ Avoid OPs. Keep `ops.json` for the owner only, as a break-glass fallback.
 > **Note:** `essentials.tp` is intentionally **not** granted to `builder`. That
 > node allows `/tp` to any player without asking. Use `/tpa` / `/tpahere`.
 
-## 9. playit tunnels (PROXY + Bedrock NetherNet), then start the agent
+## 9. Tunnels: frp relay (Java + Bedrock) and playit (legacy Java)
 
 Paper has `proxies.proxy-protocol: true`. From now on it **rejects every
-connection that doesn't start with a PROXY header**, so set playit up **before**
-starting the agent.
+connection that doesn't start with a PROXY header**, so set the tunnels up
+**before** starting them. frpc and playit both send PROXY v2.
 
-**Never** create a playit tunnel to RCON (`25575`). RCON stays internal
+**Never** tunnel RCON (`25575`). RCON stays internal
 (`docker exec minecraft rcon-cli` only).
 
 ### Pre-flight: Paper must already require PROXY (required)
 
 The itzg patch in `config/patches/minecraft/paper-global.json` only applies once
 Paper has written `config/paper-global.yml`, so after the first boot. Do **not**
-start playit until this prints `true`:
+start frpc or playit until this prints `true`:
 
 ```bash
 awk '/^proxies:/{p=1} p&&/proxy-protocol:/{print $2; exit}' minecraft/config/paper-global.yml
 ```
 
 If it prints `false` or nothing, restart `minecraft` once and check again.
-Otherwise, if playit sends PROXY headers into a Paper that doesn't expect them,
+Otherwise, if a tunnel sends PROXY headers into a Paper that doesn't expect them,
 every join fails.
 
-### Java tunnel (required)
+### frp relay on GCP (required: Java and Bedrock at mc.trapaholics.net)
+
+The relay is the GCP e2-small VM `instance-20261129-183318` (project
+`server-516218`, zone `us-central1-a`, external IP `35.208.35.157`, ssh
+`jaime@35.208.35.157`). DNS: `mc.trapaholics.net` **A** → `35.208.35.157`.
+The VM also runs an unrelated Caddy on 80/443; frps uses none of those ports.
+
+1. **GCP firewall** (Cloud Shell, as the project owner; the VM's own service
+   account cannot change firewall rules):
+
+   ```bash
+   gcloud compute firewall-rules create trapaholics-minecraft --project=server-516218 \
+     --network=default --direction=INGRESS --action=ALLOW \
+     --rules=tcp:25565,tcp:19132,udp:19133,tcp:7000 \
+     --source-ranges=0.0.0.0/0 --target-tags=minecraft
+   gcloud compute instances add-tags instance-20261129-183318 --project=server-516218 \
+     --zone=us-central1-a --tags=minecraft
+   ```
+
+   `7000/tcp` is the frp control port (token auth, TLS forced).
+
+2. **Token.** Add `FRP_AUTH_TOKEN=$(openssl rand -hex 24)` to `~/mc/.env`. The
+   relay needs the same value.
+
+3. **frps on the VM** (Docker, host networking, from `relay/`):
+
+   ```bash
+   ssh jaime@35.208.35.157 mkdir -p trapaholics-relay
+   scp relay/compose.yml relay/frps.toml relay/.env.example jaime@35.208.35.157:trapaholics-relay/
+   grep '^FRP_AUTH_TOKEN=' .env | ssh jaime@35.208.35.157 'umask 077; cat > trapaholics-relay/.env'
+   ssh jaime@35.208.35.157 'cd trapaholics-relay && sudo docker compose up -d && sudo docker compose logs frps'
+   # → frps tcp listen on 0.0.0.0:7000 / frps started successfully
+   ```
+
+4. **frpc at home:**
+
+   ```bash
+   docker compose up -d frpc
+   docker compose logs frpc
+   # → login to server success, then start proxy success for java,
+   #   bedrock-signaling and bedrock-media
+   ```
+
+Bedrock uses NetherNet only (Bedrock 26.60+ no longer connects over RakNet).
+Players add a server **`mc.trapaholics.net`**, port **`19132`**: the client
+talks to Geyser's built-in signaling over TCP 19132, and Geyser's answer tells
+it to send the WebRTC media to `mc.trapaholics.net:19133` (UDP), which frp
+carries to Geyser. Signaling is plain HTTP, so a Bedrock player sees a
+one-time "trust on first use" prompt on their first join.
+
+Real IPs: frpc sends PROXY v2 to Paper (Java) and to Geyser's signaling port.
+The media arrives from frpc's address, so Geyser takes the player's IP from
+signaling (`prefer-signaling-proxy-address: true`, with
+`haproxy-protocol-whitelisted-ips: [172.28.10.11]`).
+
+If the VM's external IP changes (an ephemeral IP changes on stop/start; reserve
+it as static to avoid this), update the `mc.trapaholics.net` A record and
+`docker compose restart geyser frpc`: both resolve the name at start.
+
+### playit Java tunnel (legacy address)
 
 `playit` uses `network_mode: "service:minecraft"`, so the Java local target is
 loopback inside that namespace.
@@ -425,47 +488,7 @@ Compose sets `USES_PROXY_PROTOCOL=true` on `minecraft` so the itzg healthcheck
 sends a PROXY header (`mc-health --use-proxy`). Without that, Paper rejects the
 probe and the container stays unhealthy once `proxies.proxy-protocol` is on.
 
-### Bedrock tunnel (required)
-
-Bedrock clients from **26.60** on no longer connect over RakNet, so NetherNet is
-the only Bedrock route here (Geyser `bedrock.transport: nethernet`,
-`config-version: 12`). RakNet is not offered. playit provides the NetherNet
-**signaling** (NXS, `https://nethernet.playit.gg`); the tunnel carries only the
-UDP game traffic. There is no TCP signaling tunnel and no `advertise-addresses`.
-
-> **Experimental:** playit's Bedrock/Geyser tunnel type is experimental. Its
-> addresses (and the token) may change; if Bedrock stops working, re-check the
-> tunnel page and re-copy the hostname and token.
-
-1. https://playit.gg/account/tunnels/ → create **one** tunnel of type
-   **Minecraft Bedrock → Geyser or WaterdogPE**.
-2. Local address **`172.28.10.10`**, port **`19133`**, **Proxy Protocol: None**.
-3. On the tunnel page open **Configuration help → Geyser** tab and copy the
-   `nxs` **token** into `.env`:
-
-   ```bash
-   GEYSER_NXS_TOKEN=<token from playit>
-   ```
-
-   Never put it in `config/geyser/config.yml` or commit it. The geyser
-   entrypoint writes it into `geyser/config.yml` on every start.
-4. `docker compose up -d geyser` (recreates it with the new env), then check:
-
-   ```bash
-   docker compose logs geyser | grep 'Registered with the external signaling service'
-   # → ... Players can join at https://<tunnel>.tun.ply.gg:19132
-   ```
-
-5. Bedrock players add a server with the **tunnel hostname** (`<tunnel>.tun.ply.gg`
-   as shown in that log line / on the tunnel page) and port **`19132`**.
-
-Bedrock players show up with the playit agent's address (`172.28.10.2`) rather
-than their real IP: the tunnel runs with Proxy Protocol None, so leave Geyser's
-`advanced.bedrock.haproxy-protocol-whitelisted-ips` and
-`webrtc-proxy-protocol-relays` **empty** (listing anything makes a PROXY header
-mandatory and breaks joins).
-
-### Start the agent
+### Start the playit agent
 
 ```bash
 cd ~/mc
@@ -527,23 +550,23 @@ Do this with two accounts or by switching worlds carefully:
 
 10. **Bedrock, current client.** On a phone or console with the newest Bedrock
     release (26.60 or later), from **outside** your home network (mobile data),
-    add a server with the playit Bedrock **tunnel hostname** and port `19132`
-    from step 9 and join. Check:
+    add a server `mc.trapaholics.net`, port `19132`, and join (accept the
+    one-time trust prompt). Check:
     - Geyser logs the player: `docker compose logs geyser | tail -20`
       (a `... has connected to the Java server` line).
     - The player appears in `docker exec minecraft rcon-cli list` with
       Floodgate's `.` prefix and lands in `survival`.
     - Walk, place a block, chat, `/creative`, `/survival`.
-    If the client hangs on "Locating server", check the geyser log for
-    `Registered with the external signaling service`, the `GEYSER_NXS_TOKEN`
-    in `.env`, and that the tunnel targets `172.28.10.10:19133` (step 9).
+    If the client hangs on "Locating server", check that frpc is logged in
+    (`docker compose logs frpc`), that the geyser log shows `Built-in
+    signaling started`, and that
+    `curl http://mc.trapaholics.net:19132/v1/join` returns the server's JSON.
 11. **Real-IP check.** Join over Java from outside your network and look up your
     public IP (e.g. `curl -s https://ifconfig.me` on that device). Then run
     `grep 'logged in with entity id' minecraft/logs/latest.log | tail -3`. The
     line must show **your public IP**, not `127.0.0.1` or `172.28.10.x`. If it
-    shows a local address, Proxy Protocol v2 is off on the Java tunnel. For
-    Bedrock, the IP is the agent's `172.28.10.2` (the Bedrock tunnel runs with
-    Proxy Protocol None, step 9).
+    shows a local address, PROXY v2 is off on the tunnel you joined through.
+    Bedrock players should show their public IP in the geyser log too.
 
 ## 12. Backups
 
@@ -596,10 +619,7 @@ docker compose up -d                        # apply compose/template changes
   `config/patches/minecraft/` is re-applied on **every** start.
 - **Geyser config** is not managed by itzg — edit `geyser/config.yml` (seeded once
   from `config/geyser/config.yml` with `cp -n`) and `docker compose restart geyser`.
-  The one exception is the playit NXS token: keep it in `.env` as
-  `GEYSER_NXS_TOKEN`; `scripts/geyser/entrypoint.sh` writes it into
-  `bedrock.signaling.nxs.token` on every start (and leaves the file alone when
-  unset). After changing it, `docker compose up -d geyser`. Geyser (and Paper)
+  Geyser (and Paper)
   run as `HOST_UID:HOST_GID` from `.env`; keep `./geyser` and `./minecraft` owned
   by that user.
 - **Never tunnel RCON (25575).** It stays inside Docker (`docker exec minecraft rcon-cli`).
