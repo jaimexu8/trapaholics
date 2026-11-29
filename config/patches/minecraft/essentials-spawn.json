@@ -7,6 +7,13 @@
         "value": "lowest",
         "value-type": "string"
       }
+    },
+    {
+      "$set": {
+        "path": "$.newbies.kit",
+        "value": "",
+        "value-type": "string"
+      }
     }
   ]
 }
