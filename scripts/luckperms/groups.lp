@@ -10,8 +10,9 @@
 #
 # Contexts: world=survival | world=survival_nether | world=survival_the_end |
 #           world=creative. Nodes without a world context apply everywhere.
-# NO explicit false nodes (they beat admin's *), with ONE exception: admin's
-# mv.bypass.gamemode.* nodes below (setup.sh allows exactly those).
+# NO explicit false nodes (they beat admin's *), with TWO exceptions: admin's
+# mv.bypass.gamemode.* and essentials.vanish.pickup nodes below (setup.sh allows
+# exactly those).
 #
 # Multiverse 5 teleport (finer perms on by default for new installs):
 #   multiverse.teleport.self.w.<world>
@@ -113,7 +114,8 @@ lp group builder permission set voxelsniper.% true world=creative
 lp group builder permission set essentials.speed true world=creative
 
 # =============================================================================
-# admin — everything, everywhere (except keeping their gamemode across worlds).
+# admin — everything, everywhere (except keeping their gamemode across worlds
+# and picking up items while vanished).
 # =============================================================================
 lp group admin permission set * true
 # Admins are forced into each world's gamemode like everyone else (see header).
@@ -123,5 +125,7 @@ lp group admin permission set mv.bypass.gamemode.survival_nether false
 lp group admin permission set mv.bypass.gamemode.survival_the_end false
 lp group admin permission set mv.bypass.gamemode.creative false
 lp group admin permission set mv.bypass.gamemode.* false
+# Vanished admins don't pick up items (Essentials allows it only with this node).
+lp group admin permission set essentials.vanish.pickup false
 
 lp sync

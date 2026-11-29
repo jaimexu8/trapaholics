@@ -427,10 +427,11 @@ Three groups to start. More may be added later as more plugins are added.
 - **FAWE and VoxelSniper nodes for `builder` are granted only with
   `world=creative`.** Survival players, builders included, never have them.
   Verify in game that `//set` is refused in survival for a builder.
-- No explicit `false` nodes (an exact `false` beats admin's `*`), with one
-  deliberate exception: `admin` has `mv.bypass.gamemode.<world>` and
+- No explicit `false` nodes (an exact `false` beats admin's `*`), with two
+  deliberate exceptions: `admin` has `mv.bypass.gamemode.<world>` and
   `mv.bypass.gamemode.*` set **false**, so Multiverse-Core forces admins into
-  each world's gamemode like everyone else.
+  each world's gamemode like everyone else, and `essentials.vanish.pickup` set
+  **false**, so vanished admins don't pick up items.
 - The `builder` group's name is a placeholder; renaming it later
   (`/lp group builder rename <new>`) is cheap.
 - Bedrock players (via Floodgate) get the same groups as Java players.

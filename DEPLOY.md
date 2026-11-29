@@ -281,7 +281,7 @@ scripts/luckperms/setup.sh --no-world
 - Seeds the WorldGuard **spawn** region for both `survival` and `creative` from
   `config/worldguard/spawn-regions.yml`, runs `wg reload`, then has WorldGuard
   re-save the regions and checks that the spawn region and its flags came back.
-- Verifies: the only LuckPerms `false` nodes are admin's `mv.bypass.gamemode.*` set; builder FAWE/VoxelSniper only in
+- Verifies: the only LuckPerms `false` nodes are admin's `mv.bypass.gamemode.*` set and `essentials.vanish.pickup`; builder FAWE/VoxelSniper only in
   `world=creative`; default has no FAWE/WorldEdit/VoxelSniper nodes; default has
   `multiverse.teleport.self.ll.survival` / `.creative`; the live
   Multiverse-Inventories config has the `last_location` share active.
@@ -305,7 +305,7 @@ nothing. Use them in-game, or read `regions.yml`.)
 |---|---|---|---|
 | `default` | GriefPrevention claims; no FAWE | Build by hand only; no FAWE / VoxelSniper | Chat, `/tpa` `/tpahere` `/tpaccept`, `/home` `/sethome` (Essentials `sethome-multiple.default`), `/spawn`, `/survival`, `/creative` |
 | `builder` (inherits default) | same as default (**no FAWE**) | `fawe.limit.builder` + `fawe.permpack.basic` + `fawe.bypass.regions` + FastAsyncVoxelSniper (`voxelsniper.%`); `/speed` | |
-| `admin` | `*` | `*` | `*` (minus `mv.bypass.gamemode.*`, see below) |
+| `admin` | `*` | `*` | `*` (minus `mv.bypass.gamemode.*`, see below, and `essentials.vanish.pickup`, so vanished admins don't pick up items) |
 
 Multiverse 5 nodes for world switch (finer teleport on by default):
 `multiverse.access.<world>`, `multiverse.teleport.self.ll.<world>` (what

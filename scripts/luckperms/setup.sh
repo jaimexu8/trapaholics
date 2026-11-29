@@ -95,15 +95,17 @@ install_wg_spawn() {
   echo "Wrote WorldGuard spawn region for $world -> $regions"
 }
 
-# The ONLY explicit false nodes allowed: admin's Multiverse-Core gamemode bypass
-# (global context), so admin `*` does not keep admins in their gamemode across
-# worlds. Everything else must be granted positively (false nodes beat `*`).
+# The ONLY explicit false nodes allowed (admin, global context): Multiverse-Core
+# gamemode bypass, so admin `*` does not keep admins in their gamemode across
+# worlds, and Essentials vanish pickup, so vanished admins don't pick up items.
+# Everything else must be granted positively (false nodes beat `*`).
 ALLOWED_FALSE_NODES=(
   mv.bypass.gamemode.survival
   mv.bypass.gamemode.survival_nether
   mv.bypass.gamemode.survival_the_end
   mv.bypass.gamemode.creative
   'mv.bypass.gamemode.*'
+  essentials.vanish.pickup
 )
 
 # Reads false nodes as TSV `group<TAB>permission<TAB>server<TAB>world` on stdin.
@@ -130,8 +132,8 @@ check_false_nodes() {
   for p in "${ALLOWED_FALSE_NODES[@]}"; do
     [[ "$seen" == *" $p "* ]] || { printf 'missing admin false node: %s\n' "$p" >&2; bad=1; }
   done
-  (( bad == 0 )) || die "explicit false nodes are wrong (only admin mv.bypass.gamemode.* allowed)"
-  echo "false nodes: only admin mv.bypass.gamemode.* (${#ALLOWED_FALSE_NODES[@]} nodes)"
+  (( bad == 0 )) || die "explicit false nodes are wrong (only the admin nodes in ALLOWED_FALSE_NODES allowed)"
+  echo "false nodes: only the allowed admin nodes (${#ALLOWED_FALSE_NODES[@]} nodes)"
 }
 
 # db <mariadb flags...>  — runs the SQL on stdin against the luckperms database.
