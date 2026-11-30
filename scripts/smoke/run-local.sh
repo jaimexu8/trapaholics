@@ -6,9 +6,9 @@
 #     (no fixed container names; data only under the gitignored .smoke-data/)
 #   - refuses to run if ./minecraft, ./geyser or ./mariadb exist, if compose
 #     project `trapaholics` has containers, or if containers named minecraft /
-#     geyser / mariadb / playit / frpc exist
-#   - throwaway .env under .smoke-data/ (never reads the real .env); playit and
-#     frpc are never started
+#     geyser / mariadb / frpc exist
+#   - throwaway .env under .smoke-data/ (never reads the real .env); frpc is
+#     never started
 #
 # Checks: compose config; all plugins enabled; luckperms + coreprotect DBs exist
 # and CoreProtect uses MySQL; Geyser NetherNet built-in signaling
@@ -40,7 +40,7 @@ command -v docker >/dev/null || die "docker not found"
 if [[ -n "$(docker ps -aq --filter label=com.docker.compose.project=trapaholics)" ]]; then
   die "compose project 'trapaholics' has containers: refusing to run beside the real stack"
 fi
-for p in minecraft geyser mariadb playit frpc; do
+for p in minecraft geyser mariadb frpc; do
   if docker ps -a --format '{{.Names}}' | grep -qx "$p"; then
     die "a container named '$p' exists: refusing to run beside the real stack"
   fi
@@ -83,7 +83,6 @@ MANAGEMENT_SERVER_SECRET=smokemanagement0000000000000000000000000
 LUCKPERMS_DB_PASSWORD=smokelp0000
 COREPROTECT_DB_PASSWORD=smokecp0000
 MARIADB_ROOT_PASSWORD=smokeroot0000
-PLAYIT_SECRET_KEY=not-a-real-key
 FRP_AUTH_TOKEN=not-a-real-token
 EOF
 
@@ -98,7 +97,7 @@ fi
 log "compose config -q"
 "${COMPOSE[@]}" config -q
 
-log "Starting mariadb + minecraft (no playit, no frpc)"
+log "Starting mariadb + minecraft (no frpc)"
 "${COMPOSE[@]}" up -d mariadb minecraft
 MC="$("${COMPOSE[@]}" ps -q minecraft)"
 DB="$("${COMPOSE[@]}" ps -q mariadb)"

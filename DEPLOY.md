@@ -13,12 +13,10 @@ What runs (all from `docker-compose.yml`, every version pinned):
 | `geyser` | Geyser Standalone 2.12.1-b1307 on the `mc` network (fixed IP `172.28.10.10`) | `./geyser` |
 | `mariadb` | MariaDB 12.3.3 (LTS), databases `luckperms` + `coreprotect` | `./mariadb` |
 | `frpc` | frp client 0.72.0 on the `mc` network (fixed IP `172.28.10.11`), tunnels to frps on the GCP relay | - |
-| `playit` | playit agent 1.2.0, shares **minecraft's** network namespace only (legacy Java address) | - |
 
 No host ports are published. Players connect at **`mc.trapaholics.net`**
 (Java `25565`, Bedrock `19132`), which points at the GCP relay VM
-(`35.208.35.157`) running frps from `relay/` (step 8). The old playit Java
-address still works while the `playit` service runs.
+(`35.208.35.157`) running frps from `relay/` (step 8).
 
 Worlds on the single Paper server: `survival` (+ `survival_nether`,
 `survival_the_end`) and `creative`. Chat, tab list and `/tpa` are shared
@@ -33,16 +31,8 @@ natively. There is no Velocity.
   relay `25565/tcp` → `minecraft:25565` and `19132/tcp` → geyser
   `172.28.10.10:19132` (both with PROXY v2), and `19133/udp` → geyser
   `172.28.10.10:19133` (NetherNet media). Geyser trusts PROXY headers on its
-  signaling port only from `172.28.10.11`.
-- Only `playit` uses `network_mode: service:minecraft`. Inside that namespace
-  its Java tunnel targets `127.0.0.1:25565`.
-- **Ops rule: whenever `minecraft` restarts, restart `playit` too.** playit
-  lives in minecraft's network namespace. When minecraft restarts (a manual
-  restart, a recreate, or a crash restart by Docker), playit keeps the dead
-  namespace and every tunnel goes silent. `depends_on.restart: true` only covers
-  restarts done through `docker compose`. Always run
-  `docker compose restart minecraft playit`, or `docker compose restart playit`
-  after a crash.
+  signaling port only from `172.28.10.11`. frpc reconnects on its own when
+  `minecraft` or `geyser` restart.
 
 ---
 
@@ -63,8 +53,8 @@ cd ~/trapaholics
 
 ## 2. Secrets (`.env`)
 
-Start from `.env.example`, fill in `PLAYIT_SECRET_KEY` and `DISCORD_WEBHOOK_URL`,
-and generate the rest as random hex values:
+Start from `.env.example`, fill in `DISCORD_WEBHOOK_URL`, and generate the rest
+as random hex values:
 
 ```bash
 cd ~/trapaholics
@@ -137,10 +127,10 @@ The template uses Geyser's built-in signaling (`bedrock.signaling.mode:
 builtin`) on TCP 19132 and advertises the relay, `mc.trapaholics.net:19133`,
 for the NetherNet media. Nothing in it is secret.
 
-Do **not** start `frpc` or `playit` yet. The Floodgate key does not exist until Paper has
+Do **not** start `frpc` yet. The Floodgate key does not exist until Paper has
 started once (next steps).
 
-## 6. Start everything except the tunnels
+## 6. Start everything except the tunnel
 
 ```bash
 cd ~/trapaholics
@@ -203,7 +193,7 @@ ls minecraft/plugins/CoreProtect/database.db 2>/dev/null && echo "WARNING: SQLit
 
 If the tables are missing, re-run `01-databases.sh` (above). It re-applies the
 `coreprotect` password from `.env`, which `CFG_COREPROTECT_DB_PASSWORD` also
-feeds into CoreProtect's config. Then run `docker compose restart minecraft playit`
+feeds into CoreProtect's config. Then run `docker compose restart minecraft`
 and check again.
 
 ### Plugins
@@ -229,8 +219,7 @@ Harmless log lines you may see:
 cd ~/trapaholics
 scripts/luckperms/setup.sh
 # Restart once: FAWE writes config.yml, then the limits patch applies, and the
-# creative paper-world.yml + spigot.yml hopper settings load. (The tunnels are not
-# up yet; later, always restart playit together with minecraft.)
+# creative paper-world.yml + spigot.yml hopper settings load.
 docker compose restart minecraft
 # After restart, wait for RCON, then re-apply groups if you like:
 scripts/luckperms/setup.sh --no-world
@@ -352,11 +341,11 @@ Avoid OPs. Keep `ops.json` for the owner only, as a break-glass fallback.
 > **Note:** `essentials.tp` is intentionally **not** granted to `builder`. That
 > node allows `/tp` to any player without asking. Use `/tpa` / `/tpahere`.
 
-## 8. Tunnels: frp relay (Java + Bedrock) and playit (legacy Java)
+## 8. Tunnel: frp relay (Java + Bedrock)
 
 Paper has `proxies.proxy-protocol: true`. From now on it **rejects every
-connection that doesn't start with a PROXY header**, so set the tunnels up
-**before** starting them. frpc and playit both send PROXY v2.
+connection that doesn't start with a PROXY header**, so set the tunnel up
+**before** starting it. frpc sends PROXY v2.
 
 **Never** tunnel RCON (`25575`). RCON stays internal
 (`docker exec minecraft rcon-cli` only).
@@ -365,7 +354,7 @@ connection that doesn't start with a PROXY header**, so set the tunnels up
 
 The itzg patch in `config/patches/minecraft/paper-global.json` only applies once
 Paper has written `config/paper-global.yml`, so after the first boot. Do **not**
-start frpc or playit until this prints `true`:
+start frpc until this prints `true`:
 
 ```bash
 awk '/^proxies:/{p=1} p&&/proxy-protocol:/{print $2; exit}' minecraft/config/paper-global.yml
@@ -434,30 +423,11 @@ If the VM's external IP changes (an ephemeral IP changes on stop/start; reserve
 it as static to avoid this), update the `mc.trapaholics.net` A record and
 `docker compose restart geyser frpc`: both resolve the name at start.
 
-### playit Java tunnel (legacy address)
-
-`playit` uses `network_mode: "service:minecraft"`, so the Java local target is
-loopback inside that namespace.
-
-1. https://playit.gg/account/tunnels/ → your **Minecraft Java** tunnel (or create one).
-2. Local address: `127.0.0.1`, port `25565`.
-3. **Proxy Protocol → Version 2**, then save. Do this **before** `docker compose up -d playit`.
+### Healthcheck with PROXY
 
 Compose sets `USES_PROXY_PROTOCOL=true` on `minecraft` so the itzg healthcheck
 sends a PROXY header (`mc-health --use-proxy`). Without that, Paper rejects the
 probe and the container stays unhealthy once `proxies.proxy-protocol` is on.
-
-### Start the playit agent
-
-```bash
-cd ~/trapaholics
-awk '/^proxies:/{p=1} p&&/proxy-protocol:/{print $2; exit}' minecraft/config/paper-global.yml  # must print true
-docker compose up -d playit
-docker compose logs -f playit      # tunnels connected
-```
-
-From now on: **`docker compose restart minecraft playit`**, never minecraft
-alone (see "Networking" at the top).
 
 ## 9. Survival spawn, WorldGuard, Chunky pregen
 
@@ -568,7 +538,7 @@ and **[docs/BACKUPS.md](docs/BACKUPS.md)**. It expects containers `minecraft`,
 docker compose ps
 docker compose logs -f <service>
 docker exec minecraft rcon-cli <command>
-docker compose restart minecraft playit   # always bounce playit with minecraft
+docker compose restart minecraft
 docker compose up -d                        # apply compose/template changes
 ```
 

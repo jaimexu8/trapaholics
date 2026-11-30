@@ -161,7 +161,7 @@ MariaDB notes:
 
 ## What each backup contains
 
-Single Paper server layout (containers: `minecraft`, `geyser`, `mariadb`, `playit`):
+Single Paper server layout (containers: `minecraft`, `geyser`, `mariadb`, `frpc`):
 
 - `minecraft/` — all worlds (`survival`, `survival_nether`, `survival_the_end`,
   `creative`, …) plus plugins and plugin data

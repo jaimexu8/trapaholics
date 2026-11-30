@@ -79,8 +79,6 @@
  │      │                                                                  │
  │      ▼                                                                  │
  │  mariadb:3306 (LuckPerms, CoreProtect; internal network only)           │
- │                                                                         │
- │  playit (legacy Java address, shares minecraft's network namespace)     │
  └─────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -143,11 +141,6 @@ Accepted trade-offs and how they're handled:
   - `19133/udp` → Geyser NetherNet media `172.28.10.10:19133`.
 - **Real player IPs:** Paper has `proxies.proxy-protocol: true` and rejects any
   connection without a PROXY header, including direct LAN joins.
-- **playit** (legacy Java address): `playit` agent 1.2.0 with
-  `network_mode: "service:minecraft"`, Java tunnel to `127.0.0.1:25565` with
-  PROXY v2. Its key is `PLAYIT_SECRET_KEY` in `.env`. Restart it whenever
-  `minecraft` restarts (DEPLOY.md "Networking"). Remove the service and revoke the
-  key once nobody uses the old address.
 - No game port is published on the host.
 
 ### 5.3 DNS
@@ -269,7 +262,7 @@ contexts.
 | minecraft | 10G | ~12 GB | All worlds on one server |
 | geyser | 512M | ~0.7 GB | Bedrock translation |
 | mariadb | - | ~0.4 GB | `innodb-buffer-pool-size=192M` |
-| frpc / playit | - | negligible | |
+| frpc | - | negligible | |
 | **Total** | | **~13 GB** | Leaves ~3 GB for Debian, Docker and disk cache |
 
 - JVM memory use runs ~15-25% above the heap setting; don't let the host swap.
@@ -285,7 +278,7 @@ contexts.
 trapaholics/
 ├── ARCHITECTURE.md          ← this file
 ├── DEPLOY.md                ← deploy steps and operations
-├── docker-compose.yml       ← minecraft, geyser, mariadb, frpc, playit
+├── docker-compose.yml       ← minecraft, geyser, mariadb, frpc
 ├── frpc.toml                ← frp client config
 ├── relay/                   ← frps config deployed to the GCP VM
 ├── .env                     ← secrets (gitignored)
@@ -304,8 +297,7 @@ trapaholics/
 
 ## 9. Operations
 
-- **Restarts:** `restart: unless-stopped`. Restart `playit` together with
-  `minecraft` (DEPLOY.md "Networking").
+- **Restarts:** `restart: unless-stopped`; `docker compose restart minecraft`.
 - **Updates:** pin versions, back up, then bump.
 - **Console:** `docker exec -i minecraft rcon-cli`.
 - **Monitoring:** spark for lag; usher posts start/stop to Discord; backup
@@ -340,8 +332,8 @@ restore steps: [docs/BACKUPS.md](docs/BACKUPS.md).
 
 ## 11. Security Notes
 
-- No game port is published on the host; only frpc and playit reach
-  `minecraft:25565` and Geyser. MariaDB is on an internal network. RCON and the
+- No game port is published on the host; only frpc reaches `minecraft:25565`
+  and Geyser. MariaDB is on an internal network. RCON and the
   management server are never tunnelled.
 - frp: token auth on both sides and TLS forced on the control connection.
 - `online-mode=true`: every Java player is verified by Mojang. Bedrock players
@@ -349,8 +341,6 @@ restore steps: [docs/BACKUPS.md](docs/BACKUPS.md).
 - The Floodgate `key.pem` lets whoever holds it log in as any Bedrock player. It
   lives in the gitignored `./geyser` and `./minecraft/plugins/floodgate` and is in
   the backups.
-- The playit key moved from `docker-compose.yml` to `.env` before the first commit
-  and has never been in git. Revoke it when the `playit` service is removed.
 - The server is **open to anyone**, so protection comes from GriefPrevention
   claims in survival, WorldGuard at both spawns, CoreProtect rollback,
   Multiverse-Inventories keeping creative items out of survival, FAWE limited to

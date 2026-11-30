@@ -4,11 +4,10 @@
 #     ├─ :25565/tcp  ──► minecraft:25565    (Java, PROXY v2)
 #     ├─ :19132/tcp  ──► 172.28.10.10:19132 (Bedrock signaling, PROXY v2)
 #     └─ :19133/udp  ──► 172.28.10.10:19133 (Bedrock NetherNet media)
-#   playit ──(shares minecraft's netns)──► 127.0.0.1:25565 (legacy Java address)
 #   geyser ──► minecraft:25565 (PROXY protocol)
 #   minecraft ──► mariadb:3306 (LuckPerms + CoreProtect; `db` internal-only)
 #
-# No host ports are published: the only ways in are the frp relay and playit.
+# No host ports are published: the only way in is the frp relay.
 # Secrets come from .env (see .env.example). Every image and server/plugin
 # version is pinned; never use `latest`.
 #
@@ -59,7 +58,7 @@ services:
       ENABLE_RCON: "true"
       RCON_PASSWORD: ${RCON_PASSWORD:?set in .env}
       # Vanilla management protocol (JSON-RPC over WebSocket) for the usher Discord
-      # bot. Only reachable on the Docker networks: no host port, no playit tunnel.
+      # bot. Only reachable on the Docker networks: no host port, not tunnelled.
       MANAGEMENT_SERVER_ENABLED: "true"
       MANAGEMENT_SERVER_HOST: 0.0.0.0
       MANAGEMENT_SERVER_PORT: "25585"
@@ -153,24 +152,6 @@ services:
       retries: 12
       start_period: 30s
 
-  playit:
-    # >= 0.15.26 is required for PROXY protocol v2; 1.2.0 is the newest 1.x release.
-    image: ghcr.io/playit-cloud/playit-agent:1.2.0
-    container_name: playit
-    restart: unless-stopped
-    # Shares minecraft's network namespace: Java tunnel → 127.0.0.1:25565.
-    # Legacy address only; Bedrock goes through frpc.
-    # restart: true re-attaches playit when minecraft is recreated.
-    network_mode: "service:minecraft"
-    depends_on:
-      minecraft:
-        condition: service_started
-        restart: true
-      geyser:
-        condition: service_started
-    environment:
-      - SECRET_KEY=${PLAYIT_SECRET_KEY:?set in .env}
-
   # Tunnel to frps on the GCP relay (relay/, ARCHITECTURE.md §5.2). Fixed IP
   # because geyser trusts PROXY headers on its signaling port only from it.
   frpc:
@@ -193,7 +174,7 @@ services:
 
 networks:
   # Game traffic. Fixed subnet so geyser and frpc keep stable IPs.
-  # Not `internal`: containers need outbound internet (Mojang, downloads, tunnels).
+  # Not `internal`: containers need outbound internet (Mojang, downloads, the frp relay).
   # No ports are published on the host.
   mc:
     ipam:
