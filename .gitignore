@@ -8,7 +8,6 @@ rclone.conf
 
 # Server data (worlds, plugin data, logs, jars) — backed up by the backup system, not git.
 # Tracked config templates for these live in config/<service>/ instead.
-/data/
 /minecraft/
 /geyser/
 /mariadb/
@@ -19,6 +18,4 @@ rclone.conf
 /.build/
 
 # Local smoke-test artefacts (never commit)
-/.smoke-env
-/.smoke-compose.override.yml
 /.smoke-data/

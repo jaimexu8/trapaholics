@@ -86,7 +86,7 @@ backup_load_config() {
 
   REPO_ROOT=""
   BACKUP_SUBDIR="backups"
-  SAFETY_MARGIN_BYTES=$((5 * 1024 * 1024 * 1024))
+  SAFETY_MARGIN_BYTES=$((1 * 1024 * 1024 * 1024))
   BACKUP_SIZE_MULTIPLIER="1.25"
   RCLONE_REMOTE="gdrive-crypt:"
   RCLONE_BWLIMIT="8M"

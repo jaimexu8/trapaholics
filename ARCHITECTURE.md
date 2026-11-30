@@ -85,7 +85,7 @@
 **Key idea:** one Paper server holds every world, so chat, the tab list, `/tpa`
 and every plugin are shared natively. No proxy and no network plugins.
 
-### 3.2 Why one server (owner's decision, 2026-11-22)
+### 3.2 Why one server
 
 Chosen over separate survival and creative servers behind Velocity: shared chat,
 tab and `/tpa` with no extra plugins, one set of configs, less RAM than three JVMs.
@@ -101,7 +101,7 @@ Accepted trade-offs and how they're handled:
 - **One restart or crash affects everyone, and every world runs one version.**
 
 > If creative lag ever hurts survival badly, the fallback is splitting creative
-> into its own Paper server behind Velocity. PR #2 contains that design.
+> into its own Paper server behind Velocity.
 
 ---
 
@@ -115,7 +115,6 @@ Accepted trade-offs and how they're handled:
 - **CoreProtect 25.0** is built from source (the public release stops at 26.2).
 - **Geyser runs as a standalone container**, because the Geyser Paper plugin
   lagged behind on version support.
-- **PlotSquared is dropped** until it supports 26.3.
 
 > Minecraft world upgrades are one-way. Back up before bumping `VERSION`.
 
@@ -164,13 +163,13 @@ Accepted trade-offs and how they're handled:
 | Purpose | Plugin | Notes |
 |---|---|---|
 | Permissions | **LuckPerms** (MariaDB storage) | Per-world rules with `world=` contexts (§6) |
-| Worlds | **Multiverse-Core 5.8.2** | Manages the `creative` world; per-world gamemode |
+| Worlds | **Multiverse-Core 5.8.2** (+ Multiverse-NetherPortals 5.1.0) | Manages the `creative` world, per-world gamemode, and unlinked creative portals |
 | Inventory separation | **Multiverse-Inventories 5.3.6** | Separate survival and creative inventories, ender chests, XP, health/hunger and effects (§5.5) |
 | Teleports, homes, spawn | **EssentialsX 2.22.1-dev** (+ EssentialsXSpawn) | `/tpa`, `/home` work across worlds |
 | World editing | **FastAsyncWorldEdit 2.16.3** | **Not** regular WorldEdit; limited by world context (§6) |
 | Terrain tools | **FastAsyncVoxelSniper 3.2.5** | Goes through FAWE |
 | Protection | **WorldGuard 7.0.21** | Spawn regions in survival and creative |
-| Player claims | **GriefPrevention 16.18.8** | **Survival worlds only** |
+| Player claims | **GriefPrevention 16.18.8** | **Survival worlds only** (creeper terrain damage and fire spread allowed outside claims) |
 | Block logging / rollback | **CoreProtect 25.0** (source build, MariaDB) | Any world |
 | Bedrock | **Floodgate** | Paired with the Geyser container (§5.7) |
 | Pre-generation | Chunky | Admin only |
@@ -276,6 +275,7 @@ contexts.
 
 ```
 trapaholics/
+├── README.md                ← overview and quick reference
 ├── ARCHITECTURE.md          ← this file
 ├── DEPLOY.md                ← deploy steps and operations
 ├── docker-compose.yml       ← minecraft, geyser, mariadb, frpc
@@ -289,7 +289,6 @@ trapaholics/
 ├── minecraft/               ← Paper data: all worlds + plugins (gitignored)
 ├── geyser/                  ← Geyser data incl. Floodgate key (gitignored)
 ├── mariadb/                 ← MariaDB datadir (gitignored; backed up via dump)
-├── data/                    ← old 26.2 server data, unused (gitignored)
 └── backups/                 ← local backup archives (≤ ~24 h old, gitignored)
 ```
 

@@ -85,7 +85,7 @@ install_wg_spawn() {
     cp "$template" "$regions"
   else
     grep -qE '^regions:[[:space:]]*$' "$regions" \
-      || die "unexpected layout in $regions; add the spawn region by hand (DEPLOY step 10)"
+      || die "unexpected layout in $regions; add the spawn region by hand (DEPLOY.md step 9)"
     unit="$(grep -m1 -oE '^ +' "$regions")"
     sed -n '/^  spawn:/,$p' "$template" | awk -v u="$unit" '{
       match($0, /^ */); n = RLENGTH / 2; pre = ""
@@ -287,7 +287,7 @@ if (( DO_WORLD )); then
   # Paper per-world limits for creative (ARCHITECTURE §5.6). Paper 26.3 keeps
   # every dimension under the level folder (LEVEL=survival in compose). Keep the
   # header + `_version` Paper wrote, then append our overrides (idempotent).
-  # Takes effect on the next minecraft restart (DEPLOY step 8).
+  # Takes effect on the next minecraft restart (DEPLOY.md step 7).
   paper_src="$ROOT/config/paper/creative-paper-world.yml"
   paper_dst="$MC_DATA_DIR/survival/dimensions/minecraft/creative/paper-world.yml"
   [[ -f "$paper_src" ]] || die "missing $paper_src"

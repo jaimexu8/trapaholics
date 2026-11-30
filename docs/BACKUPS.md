@@ -167,15 +167,14 @@ Single Paper server layout (containers: `minecraft`, `geyser`, `mariadb`, `frpc`
   `creative`, …) plus plugins and plugin data
 - `geyser/` — Geyser Standalone data, including Floodgate `key.pem` (archives are
   mode `600`)
-- `config/`, `scripts/`, `systemd/`, `docs/`, `docker-compose.yml`, `.env`, and
-  `frpc.toml` / `relay/` if present
+- `config/`, `scripts/`, `systemd/`, `docs/`, `docker-compose.yml`, `.env`,
+  `frpc.toml`, and `relay/`
 - MariaDB logical dumps at `.backup-staging/<db>.sql` for each name in
   `MARIADB_DATABASES` (default `luckperms` and `coreprotect`), via
   `docker exec mariadb mariadb-dump --single-transaction --databases <db>`
-- **Not** included: live `mariadb/` datadir and legacy top-level `data/` (not on
-  the include list). Optional excludes in `backup.conf` are **anchored** paths
-  such as `minecraft/libraries` (never bare `data`, which would strip world/plugin
-  data directories).
+- **Not** included: live `mariadb/` datadir (not on the include list). Optional
+  excludes in `backup.conf` are **anchored** paths such as `minecraft/libraries`
+  (never bare `data`, which would strip world/plugin data directories).
 
 `backup.sh` dumps MariaDB **before** pausing autosave, then runs `save-off` +
 `save-all flush` on the running Paper container (`minecraft`) over `rcon-cli`,
@@ -219,7 +218,7 @@ rclone delete gdrive-crypt: --min-age 31d --drive-use-trash=false \
 
 ## Restore procedure
 
-Practise this from a Drive copy before launch, and periodically after.
+Practise this from a Drive copy periodically.
 
 1. **Recreate rclone remotes** on the restore machine with the saved crypt
    password and salt (see §2). Without them, Drive backups cannot be decrypted.
@@ -271,7 +270,7 @@ Practise this from a Drive copy before launch, and periodically after.
 
 ## Testing without production
 
-### Automated harness (laptop)
+### Automated harness
 
 From the worktree / repo:
 

@@ -154,7 +154,7 @@ docker exec mariadb sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" -N -e "SHOW
 # Expect both names. Re-run any time after rotating a DB password in .env.
 ```
 
-Then start Paper + Geyser:
+Then start Paper:
 
 ```bash
 docker compose up -d minecraft
@@ -270,7 +270,7 @@ nothing. Use them in-game, or read `regions.yml`.)
 
 | Group | Survival worlds | Creative world | Everywhere |
 |---|---|---|---|
-| `default` | GriefPrevention claims; no FAWE | Build by hand only; no FAWE / VoxelSniper | Chat, `/tpa` `/tpahere` `/tpaccept`, `/home` `/sethome` (Essentials `sethome-multiple.default`), `/spawn`, `/survival`, `/creative` |
+| `default` | GriefPrevention claims; no FAWE | Build by hand only; no FAWE / VoxelSniper | Chat, `/tpa` `/tpahere` `/tpaccept`, `/home` `/sethome` (Essentials `sethome-multiple.default`), `/spawn`, `/survival`, `/creative`, `/frameify create` |
 | `builder` (inherits default) | same as default (**no FAWE**) | `fawe.limit.builder` + `fawe.permpack.basic` + `fawe.bypass.regions` + FastAsyncVoxelSniper (`voxelsniper.%`); `/speed` | |
 | `admin` | `*` | `*` | `*` (minus `essentials.vanish.pickup`, so vanished admins don't pick up items; keeps their gamemode across worlds, see below) |
 
@@ -334,9 +334,10 @@ docker exec minecraft rcon-cli "lp user <name> parent add builder"
 
 Avoid OPs. Keep `ops.json` for the owner only, as a break-glass fallback.
 
-> ⚠️ **Don't give one user both `admin` and `builder`**, and never add explicit
+> **Don't give one user both `admin` and `builder`**, and never add explicit
 > `false` nodes to `default` or `builder`. In LuckPerms an exact `false` beats
-> admin's `*`. `groups.lp` contains **no** `false` nodes.
+> admin's `*`. The only `false` node in `groups.lp` is admin's
+> `essentials.vanish.pickup` (checked by `setup.sh`).
 
 > **Note:** `essentials.tp` is intentionally **not** granted to `builder`. That
 > node allows `/tp` to any player without asking. Use `/tpa` / `/tpahere`.
@@ -522,13 +523,6 @@ and **[docs/BACKUPS.md](docs/BACKUPS.md)**. It expects containers `minecraft`,
 
 5. Run one backup by hand:
    `sudo systemctl start trapaholics-backup.service && journalctl -u trapaholics-backup -n 50`.
-
-## 12. After go-live
-
-- The old **`data/`** dir (the previous 26.2 server) is unused and not backed up.
-  Archive it if you want, then `rm -rf ~/trapaholics/data`.
-- **Plots later:** when PlotSquared supports 26.3, add a plot world as another
-  Multiverse world on this same server. No Velocity required.
 
 ---
 

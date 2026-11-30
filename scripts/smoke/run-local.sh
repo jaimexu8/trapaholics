@@ -188,7 +188,7 @@ plain="$(docker exec "$GY" sh -c 'printf "\020\000\377\005\011minecraft\143\335\
 # every 3 s with a PROXY v2 header) inside geyser's network namespace.
 reply="$(docker run --rm --net "container:$GY" nicolaka/netshoot:v0.13 \
   tcpdump -nn -A -c 2 -s 0 'tcp src port 25565 and (tcp[tcpflags] & tcp-push != 0)' 2>/dev/null)"
-grep -q '"description":"trapaholics"' <<<"$reply" \
+grep -q 'we not from 63rd' <<<"$reply" \
   || die "Paper did not answer Geyser's PROXY ping with a status response"
 mlog="$(docker logs --since "$(docker inspect -f '{{.State.StartedAt}}' "$GY")" "$MC" 2>&1)"
 if grep -iE 'DecoderException|invalid proxy|proxy.*(reject|fail|invalid)|lost connection' <<<"$mlog"; then
