@@ -1,12 +1,12 @@
 # Geyser Standalone — Bedrock → Paper (ARCHITECTURE.md §5.7).
-# Seed into ./geyser/config.yml on first deploy (see DEPLOY.md step 6).
+# Seed into ./geyser/config.yml on first deploy (see DEPLOY.md step 5).
 # Keys verified against Geyser 2.12.1-b1307 (config-version 12).
 #
 # NetherNet is the ONLY Bedrock transport (Bedrock 26.60+ no longer connects over
 # RakNet). Geyser runs its own (built-in) signaling. frpc (172.28.10.11) forwards
 # mc.trapaholics.net:19132/tcp (signaling, with PROXY v2) and :19133/udp
 # (NetherNet media) from the GCP relay to this container's fixed compose IP
-# 172.28.10.10 (DEPLOY.md step 9).
+# 172.28.10.10 (DEPLOY.md step 8).
 # Geyser connects to Paper at hostname `minecraft:25565` with PROXY protocol.
 
 bedrock:

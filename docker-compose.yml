@@ -1,4 +1,4 @@
-# trapaholics.net - one-server stack (ARCHITECTURE.md §3, §5, §8, §9).
+# trapaholics.net - one-server stack (ARCHITECTURE.md §3, §5, §7, §8).
 #
 #   frpc ──► frps on the GCP relay (mc.trapaholics.net)
 #     ├─ :25565/tcp  ──► minecraft:25565    (Java, PROXY v2)

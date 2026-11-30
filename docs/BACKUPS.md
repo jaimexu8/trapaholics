@@ -1,6 +1,6 @@
 # trapaholics backups
 
-Automatic full-network backups (ARCHITECTURE.md §11). Scripts live under
+Automatic full-network backups (ARCHITECTURE.md §10). Scripts live under
 `scripts/backup/`; systemd units under `systemd/`.
 
 | Script | Timer (UTC) | What it does |
@@ -185,7 +185,7 @@ and is not paused.
 ## Low-disk behaviour (B4 / B5)
 
 Before creating a new archive, `backup.sh` estimates need ≈ newest archive × 1.25
-(or live data size if none) + `SAFETY_MARGIN_BYTES` (default 5 GiB). While free
+(or live data size if none) + `SAFETY_MARGIN_BYTES` (1 GiB). While free
 space is short it offloads the **oldest** local archive (ignoring the 24 h rule)
 through the same upload→cryptcheck→delete path. If Drive is unreachable or
 nothing remains to move, it **aborts without deleting anything** and Discord-alerts.

@@ -1,4 +1,4 @@
-# Runs on the GCP relay VM from ~/trapaholics-relay (DEPLOY.md step 9).
+# Runs on the GCP relay VM from ~/trapaholics-relay (DEPLOY.md step 8).
 name: trapaholics-relay
 
 services:

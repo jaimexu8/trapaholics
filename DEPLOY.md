@@ -1,10 +1,9 @@
-# Deploying the Phase 1 one-server stack
+# Deploying the trapaholics server
 
-Step-by-step go-live on the Debian host (`ssh moth`, user `jt`, repo at
-`/home/jt/mc`). Design background: [ARCHITECTURE.md](ARCHITECTURE.md). Backups
-are a separate system (PR #1): scripts in `scripts/backup/`, systemd units in
-`systemd/`, full guide in [docs/BACKUPS.md](docs/BACKUPS.md). Step 12 below sets
-them up.
+Step-by-step setup on the Debian host (`ssh moth`, user `jt`, repo at
+`/home/jt/trapaholics`). Design background: [ARCHITECTURE.md](ARCHITECTURE.md).
+Backups: scripts in `scripts/backup/`, systemd units in `systemd/`, full guide in
+[docs/BACKUPS.md](docs/BACKUPS.md). Step 11 below sets them up.
 
 What runs (all from `docker-compose.yml`, every version pinned):
 
@@ -18,7 +17,7 @@ What runs (all from `docker-compose.yml`, every version pinned):
 
 No host ports are published. Players connect at **`mc.trapaholics.net`**
 (Java `25565`, Bedrock `19132`), which points at the GCP relay VM
-(`35.208.35.157`) running frps from `relay/` (step 9). The old playit Java
+(`35.208.35.157`) running frps from `relay/` (step 8). The old playit Java
 address still works while the `playit` service runs.
 
 Worlds on the single Paper server: `survival` (+ `survival_nether`,
@@ -55,49 +54,33 @@ natively. There is no Velocity.
 - Internet access from the host (Paper, plugins and Maven dependencies are
   downloaded on first start/build).
 
-## 1. Stop the old stack *before* pulling
-
-The previous layout had `velocity` / `survival` / `creative` (or the even older
-`mc` + `playit` prepucio compose). Stop it while that file is still on disk, so
-two playit agents never run with the same key:
+## 1. Get the repo
 
 ```bash
-cd ~/mc
-docker compose down          # with the OLD compose file
-docker ps -a                 # nothing from the old stack should remain
+git clone https://github.com/jaimexu8/trapaholics.git ~/trapaholics
+cd ~/trapaholics
 ```
 
-If you already pulled, remove leftovers by name (`docker rm -f velocity survival
-creative …`).
+## 2. Secrets (`.env`)
 
-## 2. Pull the new layout
-
-```bash
-cd ~/mc
-git fetch origin && git checkout main && git pull
-```
-
-## 3. Secrets (`.env`)
-
-`.env` already holds `PLAYIT_SECRET_KEY` and `DISCORD_WEBHOOK_URL`. Add the new
-variables listed in `.env.example`, using random hex values. Drop any stale
-`VELOCITY_*` / `RCON_PASSWORD_SURVIVAL` / `RCON_PASSWORD_CREATIVE` lines:
+Start from `.env.example`, fill in `PLAYIT_SECRET_KEY` and `DISCORD_WEBHOOK_URL`,
+and generate the rest as random hex values:
 
 ```bash
-cd ~/mc
-for v in MARIADB_ROOT_PASSWORD LUCKPERMS_DB_PASSWORD COREPROTECT_DB_PASSWORD \
-         RCON_PASSWORD; do
-  grep -q "^$v=." .env || echo "$v=$(openssl rand -hex 24)" >> .env
-done
-# Containers run as you (jt), so data dirs stay owned by you:
-# The management server secret must be exactly 40 characters:
-grep -q '^MANAGEMENT_SERVER_SECRET=.' .env \
-  || echo "MANAGEMENT_SERVER_SECRET=$(openssl rand -hex 20)" >> .env
-grep -q '^HOST_UID=.' .env || echo "HOST_UID=$(id -u)" >> .env
-grep -q '^HOST_GID=.' .env || echo "HOST_GID=$(id -g)" >> .env
+cd ~/trapaholics
+[ -e .env ] || cp .env.example .env
 chmod 600 .env
-diff <(grep -oE '^[A-Z_]+=' .env.example | sort) <(grep -oE '^[A-Z_]+=' .env | sort) \
-  && echo "all variables present"
+fill() { grep -q "^$1=." .env || sed -i "s|^$1=\$|$1=$2|" .env; }
+for v in MARIADB_ROOT_PASSWORD LUCKPERMS_DB_PASSWORD COREPROTECT_DB_PASSWORD \
+         RCON_PASSWORD FRP_AUTH_TOKEN; do
+  fill "$v" "$(openssl rand -hex 24)"
+done
+# The management server secret must be exactly 40 characters:
+fill MANAGEMENT_SERVER_SECRET "$(openssl rand -hex 20)"
+# Containers run as you (jt), so data dirs stay owned by you:
+fill HOST_UID "$(id -u)"
+fill HOST_GID "$(id -g)"
+grep -E '^[A-Z_]+=$' .env   # anything listed here is still empty
 ```
 
 Keep hex (or other `[A-Za-z0-9]`) values. Store a copy of `.env` in your password
@@ -106,31 +89,26 @@ manager.
 > If you change `LUCKPERMS_DB_PASSWORD`, `COREPROTECT_DB_PASSWORD` or
 > `MARIADB_ROOT_PASSWORD` **after** `./mariadb` was initialised, MariaDB keeps
 > the old ones: change them in SQL too (`ALTER USER`), or re-run
-> `01-databases.sh` (step 7).
+> `01-databases.sh` (step 6).
 
-## 4. Create the data dirs (owned by you)
+## 3. Create the data dirs (owned by you)
 
 If Docker creates missing bind-mount dirs itself, they end up owned by root.
 Create them yourself first. `minecraft` and `geyser` run as `HOST_UID:HOST_GID`
-from `.env` (your `id -u`/`id -g`, set in step 3; jt is 1002 on the Debian host),
+from `.env` (your `id -u`/`id -g`, set in step 2; jt is 1002 on the Debian host),
 so `./minecraft` and `./geyser` must be owned by you:
 
 ```bash
-cd ~/mc
+cd ~/trapaholics
 mkdir -p minecraft geyser mariadb
 sudo chown -R "$(id -u):$(id -g)" geyser minecraft
 chmod -R u+rwX geyser minecraft
 ```
 
-> **Already ran the old steps** (`sudo chown -R 1000:1000 geyser`, or containers
-> already wrote files as uid 1000)? Make sure `HOST_UID`/`HOST_GID` are in `.env`
-> (step 3), then reclaim the dirs and continue:
-> `sudo chown -R "$(id -u):$(id -g)" geyser minecraft`
-
-## 5. Build the source-built / CI plugins
+## 4. Build the source-built / CI plugins
 
 ```bash
-cd ~/mc
+cd ~/trapaholics
 scripts/build-plugins.sh
 ```
 
@@ -148,10 +126,10 @@ Pins are in `scripts/plugins/versions.env`. Re-run after changing a pin.
 All other plugins are downloaded by the `minecraft` container from Modrinth,
 pinned by version ID in `docker-compose.yml`.
 
-## 6. Seed the Geyser config (before first start)
+## 5. Seed the Geyser config (before first start)
 
 ```bash
-cd ~/mc
+cd ~/trapaholics
 cp -n config/geyser/config.yml geyser/config.yml
 ```
 
@@ -162,10 +140,10 @@ for the NetherNet media. Nothing in it is secret.
 Do **not** start `frpc` or `playit` yet. The Floodgate key does not exist until Paper has
 started once (next steps).
 
-## 7. Start everything except the tunnel
+## 6. Start everything except the tunnels
 
 ```bash
-cd ~/mc
+cd ~/trapaholics
 docker compose config -q && echo compose OK
 docker compose up -d mariadb
 docker compose ps mariadb          # repeat until (healthy)
@@ -238,21 +216,21 @@ docker exec minecraft rcon-cli plugins
 Expected (names may vary slightly): CoreProtect, Essentials, EssentialsSpawn,
 FastAsyncVoxelSniper, FastAsyncWorldEdit, Floodgate, GriefPrevention, LuckPerms,
 Multiverse-Core, Multiverse-Inventories, Multiverse-NetherPortals, WorldGuard,
-Chunky. **No** ViaVersion, PlotSquared, regular WorldEdit, or Velocity plugins.
+Chunky, frameify. **No** ViaVersion, PlotSquared, regular WorldEdit, or Velocity plugins.
 
 Harmless log lines you may see:
 
 - Essentials' "LuckPerms without Vault".
 - An `Unable to write eula` line on the very first start of a fresh data dir.
 
-## 8. LuckPerms + creative world + WorldGuard spawns
+## 7. LuckPerms + creative world + WorldGuard spawns
 
 ```bash
-cd ~/mc
+cd ~/trapaholics
 scripts/luckperms/setup.sh
 # Restart once: FAWE writes config.yml, then the limits patch applies, and the
-# creative paper-world.yml + spigot.yml hopper settings load. (playit is not up yet;
-# later, always restart it together with minecraft.)
+# creative paper-world.yml + spigot.yml hopper settings load. (The tunnels are not
+# up yet; later, always restart playit together with minecraft.)
 docker compose restart minecraft
 # After restart, wait for RCON, then re-apply groups if you like:
 scripts/luckperms/setup.sh --no-world
@@ -328,7 +306,7 @@ location** destination (no extra plugin):
 - `/survival` from creative goes back to the last spot **anywhere in the survival
   group**: if you left from the nether, you return to the nether spot.
   `/creative` from survival goes back to your last creative spot.
-- No saved spot (first visit, or before this change) → that world's **spawn**.
+- No saved spot (first visit) → that world's **spawn**.
 - Running `/survival` while already in a survival world (or `/creative` in
   creative) does not cross groups: you go to the world spawn (from the nether /
   end: to the spot where you last left the overworld, else its spawn).
@@ -336,23 +314,6 @@ location** destination (no extra plugin):
   `sharables.apply-last-location-for-all-teleports: false` keeps it to these two
   commands: `/spawn`, `/home`, `/tpa`, portals still go where they point.
 - The location is used exactly as saved (no safety check), like a `/back`.
-
-**Applying it to a running server** (after merging):
-
-```bash
-cd ~/mc
-git pull
-# Re-syncs commands.yml + Multiverse-Inventories config.yml (templates are newer
-# than the live files after the pull); playit always restarts with minecraft.
-docker compose restart minecraft playit
-# After RCON is up: grants multiverse.teleport.self.ll.* to default and checks
-# the last_location share is active.
-scripts/luckperms/setup.sh --no-world
-grep -A3 'active-optional-shares' minecraft/plugins/Multiverse-Inventories/config.yml
-```
-
-Spots are only recorded from this point on, so everyone's first `/survival` /
-`/creative` after the update lands at spawn.
 
 **Admin gamemode vs inventories:** Multiverse-Core `enforce-gamemode` forces
 players into each world's gamemode unless they have `mv.bypass.gamemode.<world>`
@@ -375,7 +336,7 @@ FAWE limits (tune in `config/patches/minecraft/fawe-limits.json`, then restart
 
 ### Staff
 
-Join once through playit (so LuckPerms knows your UUID), then:
+Join once (so LuckPerms knows your UUID), then:
 
 ```bash
 docker exec minecraft rcon-cli "lp user <name> parent add admin"
@@ -391,7 +352,7 @@ Avoid OPs. Keep `ops.json` for the owner only, as a break-glass fallback.
 > **Note:** `essentials.tp` is intentionally **not** granted to `builder`. That
 > node allows `/tp` to any player without asking. Use `/tpa` / `/tpahere`.
 
-## 9. Tunnels: frp relay (Java + Bedrock) and playit (legacy Java)
+## 8. Tunnels: frp relay (Java + Bedrock) and playit (legacy Java)
 
 Paper has `proxies.proxy-protocol: true`. From now on it **rejects every
 connection that doesn't start with a PROXY header**, so set the tunnels up
@@ -435,8 +396,8 @@ The VM also runs an unrelated Caddy on 80/443; frps uses none of those ports.
 
    `7000/tcp` is the frp control port (token auth, TLS forced).
 
-2. **Token.** Add `FRP_AUTH_TOKEN=$(openssl rand -hex 24)` to `~/mc/.env`. The
-   relay needs the same value.
+2. **Token.** `FRP_AUTH_TOKEN` in `.env` (generated in step 2). The relay needs
+   the same value.
 
 3. **frps on the VM** (Docker, host networking, from `relay/`):
 
@@ -489,7 +450,7 @@ probe and the container stays unhealthy once `proxies.proxy-protocol` is on.
 ### Start the playit agent
 
 ```bash
-cd ~/mc
+cd ~/trapaholics
 awk '/^proxies:/{p=1} p&&/proxy-protocol:/{print $2; exit}' minecraft/config/paper-global.yml  # must print true
 docker compose up -d playit
 docker compose logs -f playit      # tunnels connected
@@ -498,9 +459,9 @@ docker compose logs -f playit      # tunnels connected
 From now on: **`docker compose restart minecraft playit`**, never minecraft
 alone (see "Networking" at the top).
 
-## 10. Survival spawn, WorldGuard, Chunky pregen
+## 9. Survival spawn, WorldGuard, Chunky pregen
 
-`setup.sh` (step 8) creates and verifies a **spawn** region (±48 blocks around
+`setup.sh` (step 7) creates and verifies a **spawn** region (±48 blocks around
 0,0, no PvP/explosions/fire/mob spawning) in both `survival` and `creative`.
 It's a **required** step: if `setup.sh` failed or was run with `--no-world`,
 don't open the server until both `regions.yml` files contain `spawn:`. Once
@@ -522,7 +483,7 @@ docker exec minecraft rcon-cli "chunky radius 1000" && docker exec minecraft rco
 Watch disk space (`df -h /home`). Chunky pauses on shutdown and resumes with
 `chunky continue`.
 
-## 11. Pre-launch checks (inventory + Bedrock + real IP)
+## 10. Pre-launch checks (inventory + Bedrock + real IP)
 
 ### Inventory separation
 
@@ -566,9 +527,9 @@ Do this with two accounts or by switching worlds carefully:
     shows a local address, PROXY v2 is off on the tunnel you joined through.
     Bedrock players should show their public IP in the geyser log too.
 
-## 12. Backups
+## 11. Backups
 
-The backup system comes from PR #1: `scripts/backup/` (`backup.sh`, `offload.sh`,
+The backup system is `scripts/backup/` (`backup.sh`, `offload.sh`,
 `prune-drive.sh`, `backup.conf`), `systemd/` (three `.service` + `.timer` pairs)
 and **[docs/BACKUPS.md](docs/BACKUPS.md)**. It expects containers `minecraft`,
 `geyser`, `mariadb` and dumps databases **`luckperms`** and **`coreprotect`**.
@@ -580,7 +541,7 @@ and **[docs/BACKUPS.md](docs/BACKUPS.md)**. It expects containers `minecraft`,
 4. Enable the three timers:
 
    ```bash
-   cd ~/mc
+   cd ~/trapaholics
    sudo cp systemd/trapaholics-*.service systemd/trapaholics-*.timer /etc/systemd/system/
    sudo systemctl daemon-reload
    sudo systemctl enable --now trapaholics-backup.timer
@@ -592,13 +553,12 @@ and **[docs/BACKUPS.md](docs/BACKUPS.md)**. It expects containers `minecraft`,
 5. Run one backup by hand:
    `sudo systemctl start trapaholics-backup.service && journalctl -u trapaholics-backup -n 50`.
 
-## 13. After go-live
+## 12. After go-live
 
-- The old **`data/`** dir (26.2 world from `prepucio/`) is unused. Once the new
-  stack is live and backed up, archive it if you want, then `rm -rf ~/mc/data`.
+- The old **`data/`** dir (the previous 26.2 server) is unused and not backed up.
+  Archive it if you want, then `rm -rf ~/trapaholics/data`.
 - **Plots later:** when PlotSquared supports 26.3, add a plot world as another
-  Multiverse world on this same server (see ARCHITECTURE §5.5 / git history for
-  the earlier plan). No Velocity required.
+  Multiverse world on this same server. No Velocity required.
 
 ---
 
