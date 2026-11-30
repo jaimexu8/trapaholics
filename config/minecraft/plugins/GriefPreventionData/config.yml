@@ -16,3 +16,9 @@ GriefPrevention:
   PvP:
     # Spawn PvP is handled by the WorldGuard spawn region.
     ProtectFreshSpawns: false
+  # Allow vanilla creeper terrain damage and fire spread/burning outside claims.
+  # Claims stay protected via BlockLandClaimExplosions and Claims.Fire*InClaims;
+  # spawn stays protected by WorldGuard.
+  BlockSurfaceCreeperExplosions: false
+  FireSpreads: true
+  FireDestroys: true
