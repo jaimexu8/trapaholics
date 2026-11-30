@@ -880,6 +880,80 @@ test_s_touch_failures_alert() {
   teardown_fixture
 }
 
+test_u_world_metadata_changed_during_tar() {
+  echo "TEST (u): tar exit 1 accepted only for world metadata rewritten under save-off"
+  setup_fixture
+  local world="${FIX}/repo/minecraft/survival"
+  mkdir -p "${world}/dimensions/minecraft/overworld/data/minecraft" \
+    "${world}/dimensions/minecraft/overworld/region"
+  echo "level" >"${world}/level.dat"
+  echo "weather" >"${world}/dimensions/minecraft/overworld/data/minecraft/weather.dat"
+  echo "chunks" >"${world}/dimensions/minecraft/overworld/region/r.0.0.mca"
+
+  export TAR_BIN="${FIX}/stubs/tar-warn"
+  cat >"$TAR_BIN" <<'EOF'
+#!/usr/bin/env bash
+tar "$@" || exit
+while IFS= read -r path; do
+  [[ -n "$path" ]] && printf 'tar: %s: %s\n' "$path" "${STUB_TAR_MESSAGE:-file changed as we read it}" >&2
+done <<<"$STUB_TAR_WARNINGS"
+exit "${STUB_TAR_RC:-1}"
+EOF
+  chmod +x "$TAR_BIN"
+
+  local archive rc
+  export STUB_TAR_WARNINGS=$'minecraft/survival\nminecraft/survival/level.dat\nminecraft/survival/dimensions/minecraft/overworld/data/minecraft'
+  export BACKUP_ARCHIVE_STAMP="2026-01-20_1600"
+  set +e
+  archive="$(backup_create_archive 2>"${FIX}/state/u1.err")"
+  rc=$?
+  set -e
+  assert_true "level.dat and dimension data changes accepted" test "$rc" -eq 0
+  assert_true "archive created" test -f "${FIX}/repo/backups/trapaholics-2026-01-20_1600.tar.zst"
+  assert_true "archive verifies" zstd -tq "${FIX}/repo/backups/trapaholics-2026-01-20_1600.tar.zst"
+  assert_file_contains "tar warnings still logged" "${FIX}/state/u1.err" 'minecraft/survival: file changed as we read it'
+
+  export STUB_TAR_MESSAGE="File removed before we read it"
+  export STUB_TAR_WARNINGS="minecraft/survival/level2081163840.dat"
+  export BACKUP_ARCHIVE_STAMP="2026-01-20_1601"
+  set +e
+  backup_create_archive >/dev/null 2>&1
+  rc=$?
+  set -e
+  assert_true "removed level temp file accepted" test "$rc" -eq 0
+  unset STUB_TAR_MESSAGE
+
+  local bad
+  for bad in \
+    "minecraft/survival/dimensions/minecraft/overworld/region/r.0.0.mca" \
+    "minecraft/plugins" \
+    "minecraft/survival/players/data/abc.dat"
+  do
+    export STUB_TAR_WARNINGS="$bad"
+    export BACKUP_ARCHIVE_STAMP="2026-01-20_1602"
+    set +e
+    backup_create_archive >/dev/null 2>&1
+    rc=$?
+    set -e
+    assert_true "change to ${bad} fails" test "$rc" -ne 0
+    assert_false "no archive for ${bad}" test -f "${FIX}/repo/backups/trapaholics-2026-01-20_1602.tar.zst"
+    assert_false "no partial for ${bad}" bash -c "ls '${FIX}/repo/backups'/*.partial >/dev/null 2>&1"
+  done
+
+  export STUB_TAR_WARNINGS="minecraft/survival"
+  export STUB_TAR_RC=2
+  set +e
+  backup_create_archive >/dev/null 2>&1
+  rc=$?
+  set -e
+  assert_true "tar exit 2 still fails" test "$rc" -ne 0
+  assert_false "no archive on tar exit 2" test -f "${FIX}/repo/backups/trapaholics-2026-01-20_1602.tar.zst"
+
+  unset TAR_BIN STUB_TAR_WARNINGS STUB_TAR_RC BACKUP_ARCHIVE_STAMP
+  TAR_BIN=tar
+  teardown_fixture
+}
+
 test_t_mariadb_database_name_validation() {
   echo "TEST (t): invalid MARIADB_DATABASES entry refused at config load"
   setup_fixture
@@ -920,6 +994,7 @@ test_q_release_lock_preserves_stderr
 test_r_orphan_sha256_and_stamp_validation
 test_s_touch_failures_alert
 test_t_mariadb_database_name_validation
+test_u_world_metadata_changed_during_tar
 
 echo ""
 echo "Results: ${PASS} passed, ${FAIL} failed, ${SKIP} skipped"

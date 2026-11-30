@@ -569,6 +569,32 @@ backup_build_tar_args() {
   done
 }
 
+# Paper rewrites level.dat and each dimension's data/ files every autosave
+# interval even under save-off; chunks and player data stay paused.
+_tar_path_is_world_metadata() {
+  local path="$1" world rest
+  [[ "$path" =~ ^([^/]+/[^/]+)(/.*)?$ ]] || return 1
+  world="${BASH_REMATCH[1]}"
+  rest="${BASH_REMATCH[2]}"
+  [[ -f "${REPO_ROOT}/${world}/level.dat" ]] || return 1
+  [[ -z "$rest" ]] && return 0
+  [[ "$rest" =~ ^/level[^/]*\.dat(_old)?$ ]] && return 0
+  [[ "$rest" =~ ^/dimensions/[^/]+/[^/]+/data(/[^/]+)*$ ]]
+}
+
+tar_warnings_only_world_metadata() {
+  local file="$1" line seen=0
+  local re='^[^:]+: (.+): (file changed as we read it|File removed before we read it)$'
+  while IFS= read -r line; do
+    if [[ "$line" =~ $re ]] && _tar_path_is_world_metadata "${BASH_REMATCH[1]}"; then
+      seen=1
+    else
+      return 1
+    fi
+  done <"$file"
+  [[ "$seen" -eq 1 ]]
+}
+
 # Ensure STAGING_DIR exists (dumps land here before save-off).
 backup_prepare_staging() {
   mkdir -p "$STAGING_DIR" || return 1
@@ -648,11 +674,26 @@ backup_create_archive() {
 
   log_info "Creating archive ${name} (via .partial)"
   rm -f "$partial"
-  if ! "$TAR_BIN" -C "$REPO_ROOT" "${tar_excludes[@]}" -cf - "${include_args[@]}" \
+  local tar_err="${STAGING_DIR}/tar.stderr" pipe_rc=()
+  if "$TAR_BIN" -C "$REPO_ROOT" "${tar_excludes[@]}" -cf - "${include_args[@]}" 2>"$tar_err" \
       | "$ZSTD_BIN" -T0 -q -o "$partial"; then
+    pipe_rc=("${PIPESTATUS[@]}")
+  else
+    pipe_rc=("${PIPESTATUS[@]}")
+  fi
+  cat "$tar_err" >&2
+  local tar_ok=0
+  if [[ "${pipe_rc[0]}" -eq 0 ]]; then
+    tar_ok=1
+  elif [[ "${pipe_rc[0]}" -eq 1 ]] && tar_warnings_only_world_metadata "$tar_err"; then
+    log_warn "World metadata changed during tar (Paper saves it under save-off); archive kept"
+    tar_ok=1
+  fi
+  rm -f "$tar_err"
+  if [[ "$tar_ok" -ne 1 || "${pipe_rc[1]}" -ne 0 ]]; then
     rm -f "$partial"
     rm -rf "$stage_link"
-    log_error "tar|zstd failed"
+    log_error "tar|zstd failed (tar=${pipe_rc[0]} zstd=${pipe_rc[1]})"
     return 1
   fi
   rm -rf "$stage_link" || true
