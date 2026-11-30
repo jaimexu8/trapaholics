@@ -4,7 +4,7 @@
 #   1. Applies scripts/luckperms/groups.lp (LuckPerms groups default/builder/admin)
 #      through the minecraft console over RCON.
 #   2. Creates the Multiverse `creative` world (normal terrain, forced creative,
-#      peaceful, nether/end portals disabled) if missing; copies Paper per-world
+#      easy, nether/end portals disabled) if missing; copies Paper per-world
 #      limits; installs WorldGuard spawn regions for survival + creative.
 #   3. Ensures Multiverse-Inventories groups are loaded; prints LuckPerms result.
 #
@@ -255,10 +255,10 @@ if (( DO_WORLD )); then
     rcon_ok "$MC_CONTAINER" mv create creative normal --seed 4354585255707245098
   fi
 
-  log "Configuring creative world (gamemode creative, peaceful, no nether/end portals)"
+  log "Configuring creative world (gamemode creative, easy, no nether/end portals)"
   # Multiverse-Core 5: mv modify [world] set <property> <value>
   rcon_ok "$MC_CONTAINER" mv modify creative set gamemode creative
-  rcon_ok "$MC_CONTAINER" mv modify creative set difficulty peaceful
+  rcon_ok "$MC_CONTAINER" mv modify creative set difficulty easy
   rcon_ok "$MC_CONTAINER" mv modify creative set pvp false
   rcon_ok "$MC_CONTAINER" mv modify creative set allow-flight true
   rcon_ok "$MC_CONTAINER" mv modify creative set hunger false
@@ -269,11 +269,11 @@ if (( DO_WORLD )); then
   mv_worlds="$MC_DATA_DIR/plugins/Multiverse-Core/worlds.yml"
   [[ -f "$mv_worlds" ]] || die "missing $mv_worlds"
   creative_cfg="$(awk '/^[^ #]/{p=($0 ~ /^(minecraft:)?creative:/)} p' "$mv_worlds")"
-  for kv in 'gamemode: creative' 'difficulty: peaceful' 'portal-form: none'; do
+  for kv in 'gamemode: creative' 'difficulty: easy' 'portal-form: none'; do
     grep -qE "^  ${kv}\$" <<<"$creative_cfg" \
       || die "creative world: expected '${kv}' in $mv_worlds after mv modify"
   done
-  echo "creative read back: gamemode creative, difficulty peaceful, portal-form none"
+  echo "creative read back: gamemode creative, difficulty easy, portal-form none"
 
   # Multiverse-NetherPortals: unlink so any leftover links go nowhere.
   # Fail loudly if the plugin is missing; "already unlinked" is OK.

@@ -182,7 +182,7 @@ Accepted trade-offs and how they're handled:
 | World | Gamemode | Difficulty | Who builds | FAWE / VoxelSniper | Claims |
 |---|---|---|---|---|---|
 | **`survival`** (default/spawn world) + `survival_nether` + `survival_the_end` | survival | **hard** | everyone | admins only | GriefPrevention |
-| **`creative`** | creative (forced) | peaceful | everyone, by hand | **builders + admins** | none (CoreProtect for rollback) |
+| **`creative`** | creative (forced) | easy | everyone, by hand | **builders + admins** | none (CoreProtect for rollback) |
 
 - `level-name=survival`, so the vanilla nether and end are `survival_nether` and
   `survival_the_end`. Nether and end portals are disabled in `creative`.

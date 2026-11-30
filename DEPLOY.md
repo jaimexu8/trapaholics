@@ -234,7 +234,7 @@ scripts/luckperms/setup.sh --no-world
   MariaDB (LuckPerms writes asynchronously) until every `groups.lp` node is present
   and stable over 3 reads, failing after ~120 s with the missing nodes listed.
   Offline test of that logic: `scripts/luckperms/test/test-setup-wait.sh`.
-- Creates Multiverse world `creative` (normal terrain), forces creative + peaceful,
+- Creates Multiverse world `creative` (normal terrain), forces creative + easy,
   `portal-form none`, unlinks nether/end portals via Multiverse-NetherPortals, and
   **reads back** gamemode / difficulty / portal-form from Multiverse's `worlds.yml`.
 - Appends the creative Paper per-world limits (`config/paper/creative-paper-world.yml`)
