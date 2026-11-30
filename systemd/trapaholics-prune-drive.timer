@@ -1,6 +1,6 @@
 [Unit]
 Description=Daily trapaholics Drive backup prune at 03:30 UTC
-Documentation=file:///home/jt/mc/docs/BACKUPS.md
+Documentation=file:///home/jt/trapaholics/docs/BACKUPS.md
 
 [Timer]
 OnCalendar=*-*-* 03:30:00 UTC

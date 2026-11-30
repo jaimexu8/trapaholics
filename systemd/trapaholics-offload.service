@@ -1,6 +1,6 @@
 [Unit]
 Description=trapaholics backup offload to encrypted Google Drive
-Documentation=file:///home/jt/mc/docs/BACKUPS.md
+Documentation=file:///home/jt/trapaholics/docs/BACKUPS.md
 After=network-online.target
 Wants=network-online.target
 
@@ -8,10 +8,10 @@ Wants=network-online.target
 Type=oneshot
 User=jt
 Group=jt
-WorkingDirectory=/home/jt/mc
+WorkingDirectory=/home/jt/trapaholics
 Environment=HOME=/home/jt
 UMask=0077
-ExecStart=/home/jt/mc/scripts/backup/offload.sh
+ExecStart=/home/jt/trapaholics/scripts/backup/offload.sh
 Nice=10
 IOSchedulingClass=best-effort
 IOSchedulingPriority=7

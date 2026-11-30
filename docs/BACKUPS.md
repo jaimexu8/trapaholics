@@ -25,7 +25,7 @@ Do **not** commit these. Put them in the repo-root `.env` (mode 600):
 
 Tunables (non-secret) live in `scripts/backup/backup.conf`.
 
-## Install on the host (`jt@` Debian, repo at `/home/jt/mc`)
+## Install on the host (`jt@` Debian, repo at `/home/jt/trapaholics`)
 
 ### 1. Prerequisites
 
@@ -110,7 +110,7 @@ rm /tmp/rclone-crypt-test.txt
 From the repo root after deploy:
 
 ```bash
-cd /home/jt/mc
+cd /home/jt/trapaholics
 sudo cp systemd/trapaholics-*.service systemd/trapaholics-*.timer /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now trapaholics-backup.timer
@@ -128,16 +128,16 @@ sudo systemctl start trapaholics-prune-drive.service
 journalctl -u trapaholics-backup.service -u trapaholics-offload.service -u trapaholics-prune-drive.service -n 100 --no-pager
 ```
 
-Units run as user `jt` with `WorkingDirectory=/home/jt/mc`.
+Units run as user `jt` with `WorkingDirectory=/home/jt/trapaholics`.
 
 ### 4. Permissions
 
 ```bash
-mkdir -p /home/jt/mc/backups
-chmod 700 /home/jt/mc/backups
-chmod 755 /home/jt/mc/scripts/backup
-chmod 644 /home/jt/mc/scripts/backup/backup.conf /home/jt/mc/scripts/backup/lib.sh
-chmod 755 /home/jt/mc/scripts/backup/*.sh
+mkdir -p /home/jt/trapaholics/backups
+chmod 700 /home/jt/trapaholics/backups
+chmod 755 /home/jt/trapaholics/scripts/backup
+chmod 644 /home/jt/trapaholics/scripts/backup/backup.conf /home/jt/trapaholics/scripts/backup/lib.sh
+chmod 755 /home/jt/trapaholics/scripts/backup/*.sh
 ```
 
 ### 5. Pre-deploy readability check
@@ -147,7 +147,7 @@ Backups run as user `jt`. Root-owned unreadable files under `minecraft/` or
 fail. Before enabling timers:
 
 ```bash
-sudo -u jt tar -cf /dev/null -C /home/jt/mc minecraft geyser
+sudo -u jt tar -cf /dev/null -C /home/jt/trapaholics minecraft geyser
 ```
 
 That must succeed. Fix ownership (`chown -R jt:jt …`) if it does not.
@@ -241,26 +241,26 @@ Practise this from a Drive copy before launch, and periodically after.
 4. **Stop the stack** (on the host that will receive the restore):
 
    ```bash
-   cd /home/jt/mc
+   cd /home/jt/trapaholics
    docker compose down
    ```
 5. **Extract** over the repo root (or into a fresh directory you then promote):
 
    ```bash
    # Destructive — know what you are overwriting.
-   zstd -dc /tmp/restore/trapaholics-YYYY-MM-DD_HHMM.tar.zst | tar -x -C /home/jt/mc
+   zstd -dc /tmp/restore/trapaholics-YYYY-MM-DD_HHMM.tar.zst | tar -x -C /home/jt/trapaholics
    ```
 6. **Start MariaDB only**, load the dump, then bring the rest up:
 
    ```bash
-   cd /home/jt/mc
+   cd /home/jt/trapaholics
    set -a
    # shellcheck disable=SC1091
    source .env
    set +a
    docker compose up -d mariadb
    # wait until healthy, then load every dump (LuckPerms, CoreProtect, …):
-   for f in /home/jt/mc/.backup-staging/*.sql; do
+   for f in /home/jt/trapaholics/.backup-staging/*.sql; do
      MYSQL_PWD="$MARIADB_ROOT_PASSWORD" docker exec -e MYSQL_PWD -i mariadb \
        mariadb -uroot < "$f" || { echo "load failed: $f"; break; }
    done
@@ -292,7 +292,7 @@ invalid `RCLONE_REMOTE`, same-minute rerun, and `.partial` skip.
 ```bash
 # Temporarily set a huge SAFETY_MARGIN_BYTES in backup.conf (e.g. several TB),
 # put at least one archive in backups/, then:
-/home/jt/mc/scripts/backup/backup.sh
+/home/jt/trapaholics/scripts/backup/backup.sh
 # Expect: offload of oldest → either enough space and a new archive, or abort + Discord.
 # Restore SAFETY_MARGIN_BYTES afterwards.
 ```
@@ -303,7 +303,7 @@ invalid `RCLONE_REMOTE`, same-minute rerun, and `.partial` skip.
 # Append a fake old line (upload time 31+ days ago), with a disposable remote file:
 echo "trapaholics-2000-01-01_0000.tar.zst 2000-01-01T00:00:00Z" >> backups/.uploaded.log
 # Upload a tiny matching file first if you want a real delete, then:
-/home/jt/mc/scripts/backup/prune-drive.sh
+/home/jt/trapaholics/scripts/backup/prune-drive.sh
 # Confirm the line is gone (or kept if deletefile failed) and journal looks clean.
 ```
 
