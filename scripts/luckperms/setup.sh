@@ -297,7 +297,7 @@ if (( DO_WORLD )); then
   mv "$paper_dst.new" "$paper_dst"
   echo "Wrote $paper_dst"
 
-  # Multiverse-Inventories: groups.yml is seeded via /config sync with shares: [all].
+  # Multiverse-Inventories: groups.yml is seeded via /config sync with shares: [all, -bed_spawn].
   # Reload so a live server picks up template changes; fail if mvinv is missing.
   mvinv_out="$(rcon "$MC_CONTAINER" mvinv reload)"
   printf '%s\n' "$mvinv_out"

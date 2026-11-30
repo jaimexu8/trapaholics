@@ -4,7 +4,7 @@
     {
       "$set": {
         "path": "$['respawn-listener-priority']",
-        "value": "lowest",
+        "value": "none",
         "value-type": "string"
       }
     },

@@ -50,6 +50,7 @@ lp group default permission set essentials.tpaccept true
 lp group default permission set essentials.tpdeny true
 lp group default permission set essentials.tpacancel true
 lp group default permission set essentials.home true
+lp group default permission set essentials.home.bed true
 lp group default permission set essentials.sethome true
 lp group default permission set essentials.delhome true
 lp group default permission set essentials.sethome.multiple true
