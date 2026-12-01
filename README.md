@@ -73,6 +73,45 @@ docker exec minecraft rcon-cli "lp user <name> parent add builder"
 
 Every image, Paper build, Modrinth plugin, and source/CI plugin is pinned in `docker-compose.yml` and `scripts/plugins/versions.env`. Back up before bumping versions; Minecraft world upgrades are one-way.
 
+## Useful Docker Commands
+
+Run compose commands from the repository root (`~/trapaholics`). Container-name commands (`docker logs`, `docker exec`) work from any directory.
+
+```bash
+# Status and resource usage
+docker compose ps
+docker stats --no-stream
+
+# Start, apply changes, restart, or stop
+docker compose config -q                  # validate docker-compose.yml and .env
+docker compose up -d                      # start or recreate changed services
+docker compose up -d minecraft            # recreate minecraft only (e.g. after plugin/env change)
+docker compose restart minecraft          # restart Paper in place
+docker compose down                       # stop and remove containers (keeps data dirs)
+
+# Follow live logs (Ctrl-c exits safely)
+docker logs -f --tail 100 minecraft
+docker logs -f --tail 100 geyser
+docker logs -f --tail 100 frpc
+docker logs -f --tail 100 mariadb
+
+# Filter Minecraft logs
+docker logs -f --tail 100 minecraft | grep --line-buffered 'Grim »'     # GrimAC alerts only
+docker logs -f --tail 100 minecraft | grep --line-buffered -v 'Grim »'  # hide GrimAC alerts
+
+# RCON console and one-off commands
+docker exec -it minecraft rcon-cli
+docker exec minecraft rcon-cli list
+docker exec minecraft rcon-cli plugins
+docker exec minecraft rcon-cli "say Server restarting in 15 seconds."
+
+# MariaDB check / re-apply DB users and grants
+docker exec mariadb /docker-entrypoint-initdb.d/01-databases.sh
+docker exec mariadb sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" -e "SHOW DATABASES;"'
+```
+
+Prefer `docker logs -f` and `rcon-cli` over `docker attach minecraft`: pressing `Ctrl-c` inside `docker attach` sends `SIGINT` and stops the server (if attached, detach with `Ctrl-p` then `Ctrl-q`).
+
 ## Backups
 
 Systemd timers run every 4 hours (`backup.sh`), offload archives older than 24 hours to encrypted Google Drive via `rclone crypt` (`offload.sh`), and prune Drive archives after 30 days (`prune-drive.sh`). Alerts go to Discord via `DISCORD_WEBHOOK_URL`. See [docs/BACKUPS.md](docs/BACKUPS.md) for setup and restore instructions.
