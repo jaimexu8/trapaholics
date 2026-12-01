@@ -174,6 +174,7 @@ Accepted trade-offs and how they're handled:
 | Bedrock | **Floodgate** | Paired with the Geyser container (§5.7) |
 | Pre-generation | Chunky | Admin only |
 | Map art | **Frameify 1.0.0** | `/frameify create <name> <url> <w> <h>` bakes an image into vanilla maps. Players have `frameify.create` only; max 4x4, no animation, auto-place off (`config/minecraft/plugins/frameify/config.toml`) |
+| Anticheat | **GrimAC 2.3.74** | Async simulation anticheat (bundles PacketEvents 2.0); automatically exempts Bedrock players via Floodgate |
 | Performance | spark (built into Paper) | |
 
 ### 5.5 Worlds
@@ -246,9 +247,10 @@ contexts.
 
 - **FAWE and VoxelSniper nodes for `builder` are granted only with
   `world=creative`.** Survival players, builders included, never have them.
-- No explicit `false` nodes (an exact `false` beats admin's `*`), with one
-  deliberate exception: `admin` has `essentials.vanish.pickup` set **false**, so
-  vanished admins don't pick up items. `setup.sh` fails on any other `false` node.
+- No explicit `false` nodes (an exact `false` beats admin's `*`), except two
+  deliberate admin opt-outs: `essentials.vanish.pickup` (vanished admins don't
+  pick up items) and `grim.verbose.enable-on-join` (no raw GrimAC verbose spam
+  on join; real alerts stay on). `setup.sh` fails on any other `false` node.
 - Avoid OPs; `ops.json` only for the owner as a break-glass fallback.
 - Promotion is manual: `/lp user <name> parent add builder`.
 
@@ -343,8 +345,10 @@ restore steps: [docs/BACKUPS.md](docs/BACKUPS.md).
 - The server is **open to anyone**, so protection comes from GriefPrevention
   claims in survival, WorldGuard at both spawns, CoreProtect rollback,
   Multiverse-Inventories keeping creative items out of survival, FAWE limited to
-  builders in `creative`, and minimal `default` permissions. There is no
-  anticheat plugin, and Paper's anti-xray is off.
+  builders in `creative`, minimal `default` permissions, **GrimAC 2.3.74**
+  (Bedrock players exempt via Floodgate), and **Paper anti-xray** (`engine-mode:
+  3` in `survival` and `survival_nether`, disabled in `survival_the_end` and
+  `creative`).
 - Backups contain secrets (`.env`, the Floodgate key) and player data. Local
   archives aren't encrypted, so `backups/` is owner-only; Drive copies are always
   encrypted.

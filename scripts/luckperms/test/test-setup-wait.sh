@@ -51,7 +51,7 @@ make_full_db "$d/final.db"; cp "$d/final.db" "$d/live.db"
 sqlite3 "$d/live.db" "DELETE FROM luckperms_group_permissions WHERE name='admin'
   AND permission NOT LIKE 'weight.%' AND permission NOT LIKE 'displayname.%';"
 if run_case partial 0 STUB_PARTIAL_CALLS=3 LP_WAIT_TIMEOUT=30; then
-  grep -q 'waiting (0s): 2 missing' "$d/out" || { echo "FAIL: partial did not wait"; fail=1; }
+  grep -q 'waiting (0s): 3 missing' "$d/out" || { echo "FAIL: partial did not wait"; fail=1; }
   grep -q 'LuckPerms settled' "$d/out" || { echo "FAIL: partial never settled"; fail=1; }
 fi
 

@@ -95,11 +95,11 @@ install_wg_spawn() {
   echo "Wrote WorldGuard spawn region for $world -> $regions"
 }
 
-# The ONLY explicit false nodes allowed (admin, global context): Essentials
-# vanish pickup, so vanished admins don't pick up items. Everything else must be
-# granted positively (false nodes beat `*`).
+# The ONLY explicit false nodes allowed (admin, global context). Everything else
+# must be granted positively (false nodes beat `*`).
 ALLOWED_FALSE_NODES=(
   essentials.vanish.pickup
+  grim.verbose.enable-on-join
 )
 
 # Reads false nodes as TSV `group<TAB>permission<TAB>server<TAB>world` on stdin.

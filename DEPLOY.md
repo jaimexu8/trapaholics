@@ -204,9 +204,10 @@ docker exec minecraft rcon-cli plugins
 ```
 
 Expected (names may vary slightly): CoreProtect, Essentials, EssentialsSpawn,
-FastAsyncVoxelSniper, FastAsyncWorldEdit, Floodgate, GriefPrevention, LuckPerms,
-Multiverse-Core, Multiverse-Inventories, Multiverse-NetherPortals, WorldGuard,
-Chunky, frameify. **No** ViaVersion, PlotSquared, regular WorldEdit, or Velocity plugins.
+FastAsyncVoxelSniper, FastAsyncWorldEdit, Floodgate, GriefPrevention, GrimAC,
+LuckPerms, Multiverse-Core, Multiverse-Inventories, Multiverse-NetherPortals,
+WorldGuard, Chunky, frameify. **No** ViaVersion, PlotSquared, regular WorldEdit,
+or Velocity plugins.
 
 Harmless log lines you may see:
 
@@ -248,7 +249,7 @@ scripts/luckperms/setup.sh --no-world
 - Seeds the WorldGuard **spawn** region for both `survival` and `creative` from
   `config/worldguard/spawn-regions.yml`, runs `wg reload`, then has WorldGuard
   re-save the regions and checks that the spawn region and its flags came back.
-- Verifies: the only LuckPerms `false` node is admin's `essentials.vanish.pickup`; builder FAWE/VoxelSniper only in
+- Verifies: the only LuckPerms `false` nodes are admin's `essentials.vanish.pickup` and `grim.verbose.enable-on-join`; builder FAWE/VoxelSniper only in
   `world=creative`; default has no FAWE/WorldEdit/VoxelSniper nodes; default has
   `multiverse.teleport.self.ll.survival` / `.creative`; the live
   Multiverse-Inventories config has the `last_location` share active.
@@ -272,7 +273,7 @@ nothing. Use them in-game, or read `regions.yml`.)
 |---|---|---|---|
 | `default` | GriefPrevention claims; no FAWE | Build by hand only; no FAWE / VoxelSniper | Chat, `/tpa` `/tpahere` `/tpaccept`, `/home` `/sethome` (Essentials `sethome-multiple.default`), `/spawn`, `/survival`, `/creative`, `/frameify create` |
 | `builder` (inherits default) | same as default (**no FAWE**) | `fawe.limit.builder` + `fawe.permpack.basic` + `fawe.bypass.regions` + FastAsyncVoxelSniper (`voxelsniper.%`); `/speed` | |
-| `admin` | `*` | `*` | `*` (minus `essentials.vanish.pickup`, so vanished admins don't pick up items; keeps their gamemode across worlds, see below) |
+| `admin` | `*` | `*` | `*` (minus `essentials.vanish.pickup` and `grim.verbose.enable-on-join`; keeps their gamemode across worlds, see below) |
 
 Multiverse 5 nodes for world switch (finer teleport on by default):
 `multiverse.access.<world>`, `multiverse.teleport.self.ll.<world>` (what
@@ -336,8 +337,9 @@ Avoid OPs. Keep `ops.json` for the owner only, as a break-glass fallback.
 
 > **Don't give one user both `admin` and `builder`**, and never add explicit
 > `false` nodes to `default` or `builder`. In LuckPerms an exact `false` beats
-> admin's `*`. The only `false` node in `groups.lp` is admin's
-> `essentials.vanish.pickup` (checked by `setup.sh`).
+> admin's `*`. The only `false` nodes in `groups.lp` are admin's
+> `essentials.vanish.pickup` and `grim.verbose.enable-on-join` (checked by
+> `setup.sh`).
 
 > **Note:** `essentials.tp` is intentionally **not** granted to `builder`. That
 > node allows `/tp` to any player without asking. Use `/tpa` / `/tpahere`.

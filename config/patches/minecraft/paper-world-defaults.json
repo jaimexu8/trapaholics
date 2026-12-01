@@ -1,6 +1,52 @@
 {
   "file": "/data/config/paper-world-defaults.yml",
   "ops": [
-    { "$set": { "path": "$.chunks['max-auto-save-chunks-per-tick']", "value": 8, "value-type": "int" } }
+    { "$set": { "path": "$.chunks['max-auto-save-chunks-per-tick']", "value": 8, "value-type": "int" } },
+    { "$set": { "path": "$.anticheat['anti-xray'].enabled", "value": true, "value-type": "bool" } },
+    { "$set": { "path": "$.anticheat['anti-xray']['engine-mode']", "value": 3, "value-type": "int" } },
+    { "$set": { "path": "$.anticheat['anti-xray']['max-block-height']", "value": 64, "value-type": "int" } },
+    { "$set": { "path": "$.anticheat['anti-xray']['lava-obscures']", "value": false, "value-type": "bool" } },
+    { "$set": { "path": "$.anticheat['anti-xray']['update-radius']", "value": 2, "value-type": "int" } },
+    { "$set": { "path": "$.anticheat['anti-xray']['use-permission']", "value": false, "value-type": "bool" } },
+    {
+      "$set": {
+        "path": "$.anticheat['anti-xray']['hidden-blocks']",
+        "value": [
+          "copper_ore",
+          "deepslate_copper_ore",
+          "raw_copper_block",
+          "gold_ore",
+          "deepslate_gold_ore",
+          "iron_ore",
+          "deepslate_iron_ore",
+          "raw_iron_block",
+          "coal_ore",
+          "deepslate_coal_ore",
+          "lapis_ore",
+          "deepslate_lapis_ore",
+          "mossy_cobblestone",
+          "obsidian",
+          "diamond_ore",
+          "deepslate_diamond_ore",
+          "redstone_ore",
+          "deepslate_redstone_ore",
+          "emerald_ore",
+          "deepslate_emerald_ore"
+        ]
+      }
+    },
+    {
+      "$set": {
+        "path": "$.anticheat['anti-xray']['replacement-blocks']",
+        "value": [
+          "stone",
+          "deepslate",
+          "oak_planks",
+          "chest",
+          "ender_chest",
+          "spawner"
+        ]
+      }
+    }
   ]
 }

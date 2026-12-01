@@ -8,6 +8,9 @@
 # Keys checked against Paper 26.3 build 258 config/paper-world-defaults.yml.
 # Hopper transfer rate/amount and spawner nerfing are Spigot settings: see
 # config/patches/minecraft/spigot-creative.json (spigot.yml world-settings.creative).
+anticheat:
+  anti-xray:
+    enabled: false
 chunks:
   auto-save-interval: 6000
 entities:

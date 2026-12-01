@@ -1,0 +1,16 @@
+{
+  "file": "/data/survival/dimensions/minecraft/the_end/paper-world.yml",
+  "ops": [
+    {
+      "$put": {
+        "path": "$",
+        "key": "anticheat",
+        "value": {
+          "anti-xray": {
+            "enabled": false
+          }
+        }
+      }
+    }
+  ]
+}

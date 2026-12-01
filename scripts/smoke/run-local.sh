@@ -123,7 +123,7 @@ log "Plugins"
 plugins="$(docker exec "$MC" rcon-cli plugins | sed 's/\x1b\[[0-9;]*m//g')"
 echo "$plugins"
 for p in CoreProtect Essentials EssentialsSpawn FastAsyncVoxelSniper FastAsyncWorldEdit \
-         floodgate GriefPrevention LuckPerms Multiverse-Core Multiverse-Inventories \
+         floodgate GriefPrevention GrimAC LuckPerms Multiverse-Core Multiverse-Inventories \
          Multiverse-NetherPortals WorldGuard Chunky frameify; do
   grep -qiE "(^|[ ,:])$p(,|$| )" <<<"$plugins" || die "plugin $p not enabled"
 done

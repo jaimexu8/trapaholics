@@ -10,8 +10,8 @@
 #
 # Contexts: world=survival | world=survival_nether | world=survival_the_end |
 #           world=creative. Nodes without a world context apply everywhere.
-# NO explicit false nodes (they beat admin's *), with ONE exception: admin's
-# essentials.vanish.pickup node below (setup.sh allows exactly that).
+# NO explicit false nodes (they beat admin's *), except admin's explicit
+# opt-out nodes below (setup.sh allows only ALLOWED_FALSE_NODES).
 #
 # Multiverse 5 teleport (finer perms on by default for new installs):
 #   multiverse.teleport.self.w.<world>
@@ -121,8 +121,11 @@ lp group builder permission set essentials.speed true world=creative
 # `*` includes mv.bypass.gamemode.*, so admins keep their gamemode across worlds.
 # =============================================================================
 lp group admin permission set * true
-# Vanished admins don't pick up items (Essentials allows it only with this node).
-# The ONLY explicit false node allowed (checked by setup.sh).
+# Explicit false nodes allowed on admin (checked by setup.sh ALLOWED_FALSE_NODES):
+# - essentials.vanish.pickup: vanished admins don't pick up items.
+# - grim.verbose.enable-on-join: keep raw GrimAC debug spam off on join (real
+#   alerts stay on via grim.alerts.enable-on-join; /grim verbose still works).
 lp group admin permission set essentials.vanish.pickup false
+lp group admin permission set grim.verbose.enable-on-join false
 
 lp sync

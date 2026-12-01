@@ -15,13 +15,13 @@ A single Paper 26.3 server hosts both Survival and Creative worlds so chat, tab 
 
 ### Worlds and Permissions
 
-- **Survival** (`survival`, `survival_nether`, `survival_the_end`): hard difficulty, GriefPrevention claims (wilderness allows creeper damage and fire spread), WorldGuard spawn protection, vanilla bed/anchor respawn.
+- **Survival** (`survival`, `survival_nether`, `survival_the_end`): hard difficulty, GriefPrevention claims (wilderness allows creeper damage and fire spread), WorldGuard spawn protection, vanilla bed/anchor respawn, Paper anti-xray (`engine-mode: 3` in overworld and nether), and GrimAC anticheat (Bedrock players automatically exempt via Floodgate).
 - **Creative** (`creative`): forced creative mode, easy difficulty, portals disabled, stricter per-world Paper/Spigot limits, CoreProtect logging.
 - **Switching worlds:** `/survival` and `/creative` return players to their last location in that world group while Multiverse-Inventories swaps inventories, ender chests, XP, health, hunger, and potion effects.
 - **LuckPerms groups** (`scripts/luckperms/groups.lp`):
   - `default` — chat, `/tpa`, `/home`, `/spawn`, `/survival`, `/creative`, `/frameify create`, GriefPrevention claims in survival, hand-building in creative.
   - `builder` — inherits `default`; adds FastAsyncWorldEdit and FastAsyncVoxelSniper in `world=creative` only.
-  - `admin` — `*` everywhere (except `essentials.vanish.pickup: false`), keeps gamemode across world switches while still swapping inventories.
+  - `admin` — `*` everywhere (except `essentials.vanish.pickup` and `grim.verbose.enable-on-join`), keeps gamemode across world switches while still swapping inventories.
 
 ## Repository Layout
 

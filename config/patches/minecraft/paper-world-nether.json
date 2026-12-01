@@ -1,0 +1,36 @@
+{
+  "file": "/data/survival/dimensions/minecraft/the_nether/paper-world.yml",
+  "ops": [
+    {
+      "$put": {
+        "path": "$",
+        "key": "anticheat",
+        "value": {
+          "anti-xray": {
+            "enabled": true,
+            "engine-mode": 3,
+            "max-block-height": 128,
+            "lava-obscures": true,
+            "update-radius": 2,
+            "use-permission": false,
+            "hidden-blocks": [
+              "ancient_debris",
+              "nether_gold_ore",
+              "nether_quartz_ore",
+              "gilded_blackstone"
+            ],
+            "replacement-blocks": [
+              "netherrack",
+              "blackstone",
+              "basalt",
+              "soul_sand",
+              "soul_soil",
+              "gravel",
+              "chest"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}
