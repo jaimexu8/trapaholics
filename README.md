@@ -15,7 +15,7 @@ A single Paper 26.3 server hosts both Survival and Creative worlds so chat, tab 
 
 ### Worlds and Permissions
 
-- **Survival** (`survival`, `survival_nether`, `survival_the_end`): hard difficulty, GriefPrevention claims (wilderness allows creeper damage and fire spread), WorldGuard spawn protection, vanilla bed/anchor respawn, Paper anti-xray (`engine-mode: 3` in overworld and nether), and GrimAC anticheat (Bedrock players automatically exempt via Floodgate).
+- **Survival** (`survival`, `survival_nether`, `survival_the_end`): hard difficulty, GriefPrevention claims (wilderness allows creeper damage and fire spread), WorldGuard spawn protection, vanilla bed/anchor respawn, Paper anti-xray (`engine-mode: 3` in overworld and nether), and GrimAC anticheat (Bedrock players automatically exempt via Floodgate; auto-kick thresholds in `config/minecraft/plugins/GrimAC/punishments.yml`, no auto-bans).
 - **Creative** (`creative`): forced creative mode, easy difficulty, portals disabled, stricter per-world Paper/Spigot limits, CoreProtect logging.
 - **Switching worlds:** `/survival` and `/creative` return players to their last location in that world group while Multiverse-Inventories swaps inventories, ender chests, XP, health, hunger, and potion effects.
 - **LuckPerms groups** (`scripts/luckperms/groups.lp`):
@@ -103,6 +103,7 @@ docker logs -f --tail 100 minecraft | grep --line-buffered -v 'Grim »'  # hide 
 docker exec -it minecraft rcon-cli
 docker exec minecraft rcon-cli list
 docker exec minecraft rcon-cli plugins
+docker exec minecraft rcon-cli "grim reload"
 docker exec minecraft rcon-cli "say Server restarting in 15 seconds."
 
 # MariaDB check / re-apply DB users and grants
