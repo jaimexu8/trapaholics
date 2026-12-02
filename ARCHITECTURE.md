@@ -201,11 +201,12 @@ Accepted trade-offs and how they're handled:
   `sharables.validate-bed-anchor-respawn-location: false` (excluding
   `-bed_spawn` made Multiverse-Inventories separate `bed_spawn` per world and
   call `setBedSpawnLocation(world.getSpawnLocation(), true)` on every nether/end
-  entry). Multiverse-Inventories still restores a forced `bed_spawn` when a
-  player switches between survival and creative; `trapaholics-spawn` cancels
-  every forced plugin-initiated `PlayerSetSpawnEvent` and logs it
+  entry). Forced plugin-initiated respawn writes still happen on world changes
+  (seen on survival/creative switches and on nether/end entry, pointing at the
+  destination world's spawn); `trapaholics-spawn` cancels every forced
+  plugin-initiated `PlayerSetSpawnEvent` and logs it
   (`Cancelled forced plugin respawn write ...`), so player NBT respawn points
-  are never corrupted on group switches.
+  are never corrupted.
 - **Gamemode** is forced per world for everyone except admins, who keep their
   current gamemode (admin `*` includes `mv.bypass.gamemode.*`).
 - **Spawn, homes, beds, and respawn (`trapaholics-spawn`):**
