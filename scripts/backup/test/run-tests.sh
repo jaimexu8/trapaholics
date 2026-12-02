@@ -105,7 +105,8 @@ setup_fixture() {
   echo "fake-compose" >"$FIX/repo/docker-compose.yml"
   cat >"$FIX/repo/.env" <<'EOF'
 MARIADB_ROOT_PASSWORD=test-secret
-DISCORD_WEBHOOK_URL=https://discord.test/webhook/fake
+USHER_ALERT_URL=http://127.0.0.1:1790/alert
+USHER_ALERT_TOKEN=test-alert-token-123456
 EOF
   echo "world-marker" >"$FIX/repo/minecraft/survival/data/KEEP_ME"
   echo "creative-marker" >"$FIX/repo/minecraft/creative/level.dat"
@@ -682,16 +683,17 @@ test_j_env_overrides_take_effect() {
   teardown_fixture
 }
 
-test_k_webhook_warning_at_startup() {
-  echo "TEST (k): missing webhook warned at startup"
+test_k_alert_config_warning_at_startup() {
+  echo "TEST (k): missing usher alert config warned at startup"
   setup_fixture
   cat >"$ENV_FILE" <<'EOF'
 MARIADB_ROOT_PASSWORD=test-secret
-DISCORD_WEBHOOK_URL=
+USHER_ALERT_URL=
+USHER_ALERT_TOKEN=
 EOF
   local out
-  out="$(backup_warn_missing_webhook 2>&1)"
-  assert_true "startup warns" grep -q 'DISCORD_WEBHOOK_URL unset' <<<"$out"
+  out="$(backup_warn_missing_alert_config 2>&1)"
+  assert_true "startup warns" grep -q 'USHER_ALERT_URL/USHER_ALERT_TOKEN unset' <<<"$out"
   teardown_fixture
 }
 
@@ -965,6 +967,42 @@ test_t_mariadb_database_name_validation() {
   teardown_fixture
 }
 
+test_v_estimate_excludes_and_last_archive() {
+  echo "TEST (v): live estimate excludes BACKUP_EXCLUDES and preserves last archive size after offload"
+  setup_fixture
+  unset TRAPAHOLICS_BACKUP_LIB_LOADED
+  # shellcheck source=../lib.sh disable=SC1091
+  source "${SCRIPTS}/lib.sh"
+  backup_load_config
+
+  # Put a large file inside an excluded directory; live estimate must ignore it.
+  dd if=/dev/zero of="${FIX}/repo/minecraft/libraries/big.jar" bs=1024 count=2048 2>/dev/null
+  local live_bytes
+  live_bytes="$(backup_live_data_bytes)"
+  assert_true "live_data_bytes excludes 2 MiB libraries file" test "$live_bytes" -lt 1048576
+
+  # Seed one small archive, offload it via backup_ensure_space, then verify
+  # estimate still uses the recorded archive size instead of jumping to live_data_bytes.
+  local arch arch_bytes est_after
+  arch="$(make_fake_archive 'trapaholics-2026-01-01_0000.tar.zst')"
+  arch_bytes="$(wc -c <"$arch" | tr -d ' ')"
+  local df_calls="${FIX}/state/df_v_calls"
+  cat >"${FIX}/stubs/df" <<EOF
+#!/usr/bin/env bash
+n=\$(( \$(cat "${df_calls}" 2>/dev/null || echo 0) + 1 ))
+echo "\$n" >"${df_calls}"
+if [[ "\$n" -le 2 ]]; then avail=0; else avail=999999999; fi
+echo "Filesystem 1024-blocks Used Available Capacity Mounted on"
+echo "/dev/test 1000000000 1 \${avail} 1% /"
+EOF
+  chmod +x "${FIX}/stubs/df"
+  assert_true "ensure_space offloads single archive" backup_ensure_space
+  assert_false "single archive removed after offload" test -f "$arch"
+  est_after="$(backup_estimate_bytes)"
+  assert_true "estimate after offload stays at archive size (${est_after} == ${arch_bytes})" test "$est_after" -eq "$arch_bytes"
+  teardown_fixture
+}
+
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
@@ -984,7 +1022,7 @@ test_g_rclone_remote_validation_and_join
 test_h_same_minute_frozen_stamp
 test_i_locking
 test_j_env_overrides_take_effect
-test_k_webhook_warning_at_startup
+test_k_alert_config_warning_at_startup
 test_l_low_space_success_offloads_oldest_only
 test_m_upload_fail_then_retry_by_filename_age
 test_n_ensure_space_lock_timeout
@@ -995,6 +1033,7 @@ test_r_orphan_sha256_and_stamp_validation
 test_s_touch_failures_alert
 test_t_mariadb_database_name_validation
 test_u_world_metadata_changed_during_tar
+test_v_estimate_excludes_and_last_archive
 
 echo ""
 echo "Results: ${PASS} passed, ${FAIL} failed, ${SKIP} skipped"

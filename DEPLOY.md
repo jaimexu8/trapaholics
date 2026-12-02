@@ -53,7 +53,8 @@ cd ~/trapaholics
 
 ## 2. Secrets (`.env`)
 
-Start from `.env.example`, fill in `DISCORD_WEBHOOK_URL`, and generate the rest
+Start from `.env.example`, fill in `USHER_ALERT_URL` / `USHER_ALERT_TOKEN`
+(same token as usher `ALERT_TOKEN`), and generate the rest
 as random hex values:
 
 ```bash
@@ -510,7 +511,7 @@ and **[docs/BACKUPS.md](docs/BACKUPS.md)**. It expects containers `minecraft`,
 1. Install tools: `sudo apt-get install -y rclone zstd curl`.
 2. Create rclone remotes `gdrive` and `gdrive-crypt` as in docs/BACKUPS.md §2.
    Store the crypt password and salt in your password manager.
-3. `.env` must contain `DISCORD_WEBHOOK_URL` and `MARIADB_ROOT_PASSWORD`.
+3. `.env` must contain `USHER_ALERT_URL`, `USHER_ALERT_TOKEN`, and `MARIADB_ROOT_PASSWORD`.
 4. Enable the three timers:
 
    ```bash

@@ -11,7 +11,7 @@ source "${SCRIPT_DIR}/lib.sh"
 
 backup_load_config || exit 1
 backup_ensure_dirs || exit 1
-backup_warn_missing_webhook
+backup_warn_missing_alert_config
 
 MODE="aged"
 if [[ "${1:-}" == "--oldest-one" ]]; then

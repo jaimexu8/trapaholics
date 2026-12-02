@@ -1,5 +1,5 @@
 # CoreProtect — MariaDB storage (database `coreprotect`).
-# ${CFG_COREPROTECT_DB_PASSWORD} is filled by the itzg image from compose env.
+# CFG_COREPROTECT_DB_PASSWORD is filled by the itzg image from compose env.
 
 # Database engine used by CoreProtect. Valid values are duckdb, clickhouse, sqlite, and mysql.
 database-type: mysql

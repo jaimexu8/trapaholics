@@ -20,7 +20,8 @@ Do **not** commit these. Put them in the repo-root `.env` (mode 600):
 
 | Variable | Used by | Purpose |
 |---|---|---|
-| `DISCORD_WEBHOOK_URL` | all three scripts | Admin-only Discord channel for failure / low-space / prune alerts. If unset, scripts log a warning and continue. |
+| `USHER_ALERT_URL` | all three scripts | Usher localhost alert endpoint (default `http://127.0.0.1:1790/alert`). If unset with the token, scripts log a warning and continue. |
+| `USHER_ALERT_TOKEN` | all three scripts | Same value as usher's `ALERT_TOKEN`. Bearer auth for backup → Discord admin-log posts. |
 | `MARIADB_ROOT_PASSWORD` | `backup.sh` | Password for `mariadb-dump` of each database in `MARIADB_DATABASES` (default: `luckperms` and `coreprotect`). |
 
 Tunables (non-secret) live in `scripts/backup/backup.conf`.
@@ -183,11 +184,18 @@ and is not paused.
 
 ## Low-disk behaviour (B4 / B5)
 
-Before creating a new archive, `backup.sh` estimates need ≈ newest archive × 1.25
-(or live data size if none) + `SAFETY_MARGIN_BYTES` (1 GiB). While free
-space is short it offloads the **oldest** local archive (ignoring the 24 h rule)
-through the same upload→cryptcheck→delete path. If Drive is unreachable or
-nothing remains to move, it **aborts without deleting anything** and Discord-alerts.
+New backups are always written **locally** first (`backups/trapaholics-….tar.zst`).
+Drive is not an alternate create target; it only receives archives that already
+exist on disk.
+
+Before creating a new archive, `backup.sh` estimates need ≈ last archive size ×
+`BACKUP_SIZE_MULTIPLIER` (1.25; falls back to a recorded `.last-archive-bytes`
+after the last local copy was offloaded, or live data size if none) +
+`SAFETY_MARGIN_BYTES` (1 GiB). While free space is short it offloads the
+**oldest** local archive (ignoring the 24 h rule) through the same
+upload→cryptcheck→delete path to free room for the new file. If Drive is
+unreachable or nothing remains to move, it **aborts without deleting anything**
+and Discord-alerts — even when Drive itself has plenty of space.
 
 ## Offload details (B2 / B3 / B5 / B6)
 

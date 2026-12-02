@@ -323,8 +323,9 @@ restore steps: [docs/BACKUPS.md](docs/BACKUPS.md).
 | B6 | Every backup is **encrypted before it leaves the server** (rclone crypt). |
 | B7 | A backup is **permanently deleted from Google Drive 30 days after it was uploaded**. |
 
-- Alerts (failed backup, failed upload, skipped backup, failed prune) go to the
-  admin Discord channel through `DISCORD_WEBHOOK_URL` in `.env`.
+- Alerts (failed backup, failed upload, skipped backup, failed prune) are posted
+  by the usher Discord bot to the admin-log channel via `USHER_ALERT_URL` /
+  `USHER_ALERT_TOKEN` in `.env` (usher `ALERT_TOKEN` + localhost `POST /alert`).
 - The rclone crypt password and salt must be stored off the server (password
   manager). Without them every Drive backup is unrecoverable.
 - The owner's Drive has 5 TB, so Drive capacity isn't a concern.

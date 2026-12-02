@@ -42,9 +42,15 @@ docker exec mariadb sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" -e "SHOW DA
 
 Prefer `docker logs -f` and `rcon-cli` over `docker attach minecraft`: pressing `Ctrl-c` inside `docker attach` sends `SIGINT` and stops the server (if attached, detach with `Ctrl-p` then `Ctrl-q`).
 
+## Ops Constraints (do not “helpfully” change these)
+
+- **Keep vanilla farm behavior.** Do not lower `max-entity-collisions`, add `entity-per-chunk-save-limit`, shorten arrow/projectile despawn, enable `optimize-explosions`, `ignore-occluding-blocks`, `prevent-moving-into-unloaded-chunks`, or other Paper/Spigot “anti-lag” knobs that change entity, hopper, explosion, or redstone behavior unless explicitly asked. Prefer investigating with spark / `/paper entity list` / `/stoplag` and removing the lag source.
+- **Do not create or suggest a WorldGuard `spawn` region in `creative`.** Survival spawn protection is intentional; creative spawn region is not requested.
+- **Backups always need local free space** for one new archive (≈ last archive size + 1 GiB margin). Google Drive offload only uploads **existing local** archives to free that space; it does not write the new backup straight to Drive. If `/home` is full and nothing local remains to offload, `backup.sh` aborts. See [docs/BACKUPS.md](docs/BACKUPS.md).
+
 ## Anti-Lag and Lag Investigation
 
-Paper bundles `spark` with a continuous background profiler already running, alongside `/paper entity list`, WorldGuard (`/stoplag`), and CoreProtect. Run these commands in-game as an admin (when run over `rcon-cli`, `spark` posts its output asynchronously in `docker logs minecraft` 1–2 seconds later).
+Paper bundles `spark` with a continuous background profiler already running, alongside `/paper entity list`, WorldGuard (`/stoplag`), and CoreProtect. Run these commands in-game as an admin (when run over `rcon-cli`, `spark` posts its output asynchronously in `docker logs minecraft` 1–2 seconds later). Investigate and remove the lag source; do not retune Paper collision/entity/hopper defaults unless asked.
 
 ```text
 # Live health and profiling (spark)
@@ -145,7 +151,9 @@ Every image, Paper build, Modrinth plugin, and source/CI plugin is pinned in `do
 
 ## Backups
 
-Systemd timers run every 4 hours (`backup.sh`), offload archives older than 24 hours to encrypted Google Drive via `rclone crypt` (`offload.sh`), and prune Drive archives after 30 days (`prune-drive.sh`). Alerts go to Discord via `DISCORD_WEBHOOK_URL`. See [docs/BACKUPS.md](docs/BACKUPS.md) for setup and restore instructions.
+Systemd timers run every 4 hours (`backup.sh`), offload archives older than 24 hours to encrypted Google Drive via `rclone crypt` (`offload.sh`), and prune Drive archives after 30 days (`prune-drive.sh`). Alerts are posted by the **usher** Discord bot (`USHER_ALERT_URL` / `USHER_ALERT_TOKEN` → usher `POST /alert` → admin-log channel). Do not use a Discord webhook for backup alerts.
+
+Low disk does **not** mean “create this backup on Drive instead.” `backup.sh` still builds a local `.tar.zst` first. When free space is short it offloads the **oldest local** archive to Drive (ignoring the 24 h age rule) to make room; if that still cannot free enough space (or nothing local is left), the run fails and Discord alerts. See [docs/BACKUPS.md](docs/BACKUPS.md).
 
 ## Testing
 

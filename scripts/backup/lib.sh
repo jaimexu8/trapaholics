@@ -35,6 +35,7 @@ _BACKUP_OVERRIDE_KEYS=(
   OFFLOAD_LOCK_WAIT_SEC PRUNE_LOCK_WAIT_SEC
   LOCK_NAME OFFLOAD_LOCK_NAME PRUNE_LOCK_NAME
   UPLOADED_LOG_NAME OFFLOAD_FAIL_COUNT_NAME OFFLOAD_TOUCH_FAIL_COUNT_NAME OFFLOAD_LOCK_SKIP_COUNT_NAME
+  LAST_ARCHIVE_BYTES_NAME
   DOCKER_BIN RCLONE_BIN TAR_BIN ZSTD_BIN DF_BIN DATE_BIN CURL_BIN TIMEOUT_BIN FLOCK_BIN
   SHA256SUM_BIN BACKUP_ARCHIVE_STAMP
 )
@@ -81,6 +82,15 @@ _detect_gnu_tar() {
   fi
 }
 
+_detect_gnu_du() {
+  local ver
+  DU_IS_GNU=0
+  ver="$(du --version 2>/dev/null)" || true
+  if [[ "$ver" == *GNU\ coreutils* ]]; then
+    DU_IS_GNU=1
+  fi
+}
+
 backup_load_config() {
   _backup_snapshot_env_overrides
 
@@ -98,7 +108,7 @@ backup_load_config() {
   PAPER_CONTAINERS="minecraft"
   MARIADB_CONTAINER="mariadb"
   MARIADB_DATABASES="luckperms coreprotect"
-  BACKUP_EXCLUDES="minecraft/libraries minecraft/cache minecraft/versions minecraft/logs/*.log.gz"
+  BACKUP_EXCLUDES="minecraft/libraries minecraft/cache minecraft/versions minecraft/logs/*.log.gz minecraft/.cache minecraft/plugins/spark/tmp"
   BACKUP_INCLUDE_PATHS="minecraft geyser config scripts systemd docs docker-compose.yml .env frpc.toml relay"
   DOCKER_TIMEOUT_SEC=60
   SAVE_ALL_FLUSH_TIMEOUT_SEC=300
@@ -115,6 +125,7 @@ backup_load_config() {
   OFFLOAD_FAIL_COUNT_NAME=".offload-fail-count"
   OFFLOAD_TOUCH_FAIL_COUNT_NAME=".offload-touch-fail-count"
   OFFLOAD_LOCK_SKIP_COUNT_NAME=".offload-lock-skip-count"
+  LAST_ARCHIVE_BYTES_NAME=".last-archive-bytes"
   BACKUP_ARCHIVE_STAMP="${BACKUP_ARCHIVE_STAMP:-}"
 
   if [[ -f "$BACKUP_CONF" ]]; then
@@ -137,6 +148,7 @@ backup_load_config() {
   OFFLOAD_FAIL_COUNT_FILE="${BACKUP_DIR}/${OFFLOAD_FAIL_COUNT_NAME}"
   OFFLOAD_TOUCH_FAIL_COUNT_FILE="${BACKUP_DIR}/${OFFLOAD_TOUCH_FAIL_COUNT_NAME}"
   OFFLOAD_LOCK_SKIP_COUNT_FILE="${BACKUP_DIR}/${OFFLOAD_LOCK_SKIP_COUNT_NAME}"
+  LAST_ARCHIVE_BYTES_FILE="${BACKUP_DIR}/${LAST_ARCHIVE_BYTES_NAME}"
   # shellcheck disable=SC2034
   LOCK_FILE="${BACKUP_DIR}/${LOCK_NAME}"
   # shellcheck disable=SC2034
@@ -167,6 +179,7 @@ backup_load_config() {
   OFFLOAD_FAIL_COUNT_FILE="${BACKUP_DIR}/${OFFLOAD_FAIL_COUNT_NAME}"
   OFFLOAD_TOUCH_FAIL_COUNT_FILE="${BACKUP_DIR}/${OFFLOAD_TOUCH_FAIL_COUNT_NAME}"
   OFFLOAD_LOCK_SKIP_COUNT_FILE="${BACKUP_DIR}/${OFFLOAD_LOCK_SKIP_COUNT_NAME}"
+  LAST_ARCHIVE_BYTES_FILE="${BACKUP_DIR}/${LAST_ARCHIVE_BYTES_NAME}"
   # shellcheck disable=SC2034
   LOCK_FILE="${BACKUP_DIR}/${LOCK_NAME}"
   # shellcheck disable=SC2034
@@ -175,6 +188,7 @@ backup_load_config() {
   PRUNE_LOCK_FILE="${BACKUP_DIR}/${PRUNE_LOCK_NAME}"
 
   _detect_gnu_tar
+  _detect_gnu_du
 
   if ! backup_validate_rclone_remote; then
     return 1
@@ -201,10 +215,11 @@ backup_validate_mariadb_databases() {
   return 0
 }
 
-backup_warn_missing_webhook() {
-  local webhook=""
-  if ! backup_get_env DISCORD_WEBHOOK_URL webhook || [[ -z "$webhook" ]]; then
-    log_warn "DISCORD_WEBHOOK_URL unset; Discord alerts disabled"
+backup_warn_missing_alert_config() {
+  local url="" token=""
+  if ! backup_get_env USHER_ALERT_URL url || [[ -z "$url" ]] \
+    || ! backup_get_env USHER_ALERT_TOKEN token || [[ -z "$token" ]]; then
+    log_warn "USHER_ALERT_URL/USHER_ALERT_TOKEN unset; Discord alerts disabled"
   fi
 }
 
@@ -251,20 +266,20 @@ _ts() { "$DATE_BIN" -u '+%Y-%m-%dT%H:%M:%SZ'; }
 discord_alert() {
   local title="$1"
   local message="$2"
-  local webhook=""
-  backup_get_env DISCORD_WEBHOOK_URL webhook || true
-  if [[ -z "$webhook" ]]; then
-    log_warn "DISCORD_WEBHOOK_URL unset; skipping Discord alert: ${title}"
+  local url="" token=""
+  backup_get_env USHER_ALERT_URL url || true
+  backup_get_env USHER_ALERT_TOKEN token || true
+  if [[ -z "$url" || -z "$token" ]]; then
+    log_warn "USHER_ALERT_URL/USHER_ALERT_TOKEN unset; skipping Discord alert: ${title}"
     return 0
   fi
-  local body payload
-  body="$(printf '%s\n%s' "**trapaholics backup:** ${title}" "${message}" \
-    | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' | awk '{printf "%s\\n", $0}' | sed 's/\\n$//')"
-  payload="$(printf '{"content":"%s"}' "$body")"
-  if ! printf 'url = "%s"\n' "$webhook" | "$CURL_BIN" -fsS -K - \
-      -H 'Content-Type: application/json' \
-      -d "$payload" >/dev/null; then
-    log_warn "Discord alert delivery failed (webhook URL not logged)"
+  local content payload
+  content="$(printf '%s\n%s' "**trapaholics backup:** ${title}" "${message}")"
+  payload="$(CONTENT="$content" python3 -c 'import json,os; print(json.dumps({"content": os.environ["CONTENT"]}))')"
+  # Keep URL and bearer token out of process argv (curl -K).
+  if ! printf 'url = "%s"\nheader = "Authorization: Bearer %s"\nheader = "Content-Type: application/json"\n' \
+      "$url" "$token" | "$CURL_BIN" -fsS -K - -d "$payload" >/dev/null; then
+    log_warn "Discord alert delivery via usher failed"
     return 1
   fi
   # shellcheck disable=SC2034
@@ -311,12 +326,17 @@ backup_free_bytes() {
 
 backup_live_data_bytes() {
   local total=0
-  local item path kb
+  local item kb du_excludes=() ex
+  if [[ "${DU_IS_GNU:-0}" -eq 1 ]]; then
+    # shellcheck disable=SC2086
+    for ex in $BACKUP_EXCLUDES; do
+      du_excludes+=(--exclude="$ex")
+    done
+  fi
   # shellcheck disable=SC2086
   for item in $BACKUP_INCLUDE_PATHS; do
-    path="${REPO_ROOT}/${item}"
-    if [[ -e "$path" ]]; then
-      kb="$(du -sk "$path" 2>/dev/null | awk '{print $1}')"
+    if [[ -e "${REPO_ROOT}/${item}" ]]; then
+      kb="$(cd "$REPO_ROOT" && du -sk "${du_excludes[@]}" -- "$item" 2>/dev/null | awk '{print $1}')"
       total=$((total + kb * 1024))
     fi
   done
@@ -333,6 +353,26 @@ backup_newest_archive_bytes() {
   wc -c <"$newest" | tr -d ' '
 }
 
+backup_record_archive_bytes() {
+  local bytes="$1"
+  [[ -n "${LAST_ARCHIVE_BYTES_FILE:-}" && "$bytes" =~ ^[0-9]+$ && "$bytes" -gt 0 ]] || return 0
+  [[ -d "$BACKUP_DIR" ]] || return 0
+  printf '%s\n' "$bytes" >"$LAST_ARCHIVE_BYTES_FILE" 2>/dev/null || return 0
+  chmod 600 "$LAST_ARCHIVE_BYTES_FILE" 2>/dev/null || true
+}
+
+backup_last_archive_bytes() {
+  local val=""
+  if [[ -f "${LAST_ARCHIVE_BYTES_FILE:-}" ]]; then
+    val="$(tr -d '[:space:]' <"$LAST_ARCHIVE_BYTES_FILE" 2>/dev/null || true)"
+  fi
+  if [[ "$val" =~ ^[0-9]+$ && "$val" -gt 0 ]]; then
+    printf '%s' "$val"
+  else
+    printf '0'
+  fi
+}
+
 # Bytes of SQL dumps already sitting in STAGING_DIR (0 if none).
 backup_dump_bytes() {
   local total=0 f
@@ -347,6 +387,11 @@ backup_dump_bytes() {
 backup_estimate_bytes() {
   local newest base dump_bytes
   newest="$(backup_newest_archive_bytes)"
+  if [[ "$newest" -gt 0 ]]; then
+    backup_record_archive_bytes "$newest"
+  else
+    newest="$(backup_last_archive_bytes)"
+  fi
   if [[ "$newest" -gt 0 ]]; then
     base="$(awk -v n="$newest" -v m="$BACKUP_SIZE_MULTIPLIER" 'BEGIN { printf "%d", n * m }')"
   else
@@ -739,7 +784,10 @@ backup_create_archive() {
   fi
 
   rm -rf "$STAGING_DIR" || true
-  log_info "Archive ready: ${archive} ($(wc -c <"$archive" | tr -d ' ') bytes)"
+  local archive_bytes
+  archive_bytes="$(wc -c <"$archive" | tr -d ' ')"
+  backup_record_archive_bytes "$archive_bytes"
+  log_info "Archive ready: ${archive} (${archive_bytes} bytes)"
   printf '%s\n' "$archive"
 }
 
@@ -1015,9 +1063,9 @@ backup_ensure_space() {
   while [[ "$free" -lt "$needed" ]]; do
     log_warn "Insufficient free space (${free} < ${needed}); offloading oldest local backup"
     if ! offload_oldest_one; then
-      log_error "Cannot free enough space (Drive unreachable or nothing left to move)"
+      log_error "Cannot free enough space for a new local archive (needed ${needed}, free ${free}; offload failed or no local archives left). Drive is not used as a create target."
       discord_alert "backup skipped (low disk)" \
-        "Needed ${needed} bytes, free ${free}. Offload failed or no archives left. Aborting without deleting anything."
+        "Needed ${needed} bytes free locally to create the next archive; only ${free} free. Offload failed or no local archives left to move to Drive. Aborting without deleting anything."
       release_offload_lock
       return 1
     fi

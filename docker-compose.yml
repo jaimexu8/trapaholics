@@ -24,11 +24,18 @@
 # scripts/smoke/run-local.sh runs as the separate project `trapaholics-smoke`.
 name: trapaholics
 
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   minecraft:
     image: itzg/minecraft-server:2026.11.0-java25
     container_name: minecraft
     restart: unless-stopped
+    logging: *default-logging
     tty: true
     stdin_open: true
     networks:
@@ -119,6 +126,7 @@ services:
     image: eclipse-temurin:21.0.9_10-jre-alpine
     container_name: geyser
     restart: unless-stopped
+    logging: *default-logging
     # Same uid/gid as the deploy user so ./geyser stays writable by it.
     user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     networks:
@@ -140,6 +148,7 @@ services:
     image: mariadb:12.3.3
     container_name: mariadb
     restart: unless-stopped
+    logging: *default-logging
     networks: [db]
     environment:
       TZ: Etc/UTC
@@ -167,6 +176,7 @@ services:
     image: fatedier/frpc:v0.72.0
     container_name: frpc
     restart: unless-stopped
+    logging: *default-logging
     networks:
       mc:
         ipv4_address: 172.28.10.11
