@@ -57,6 +57,12 @@ services:
       USES_PROXY_PROTOCOL: "true"
       ENABLE_RCON: "true"
       RCON_PASSWORD: ${RCON_PASSWORD:?set in .env}
+      # keep_inventory is a per-dimension game rule; set it in every dimension
+      RCON_CMDS_STARTUP: |
+        execute in minecraft:overworld run gamerule keep_inventory true
+        execute in minecraft:the_nether run gamerule keep_inventory true
+        execute in minecraft:the_end run gamerule keep_inventory true
+        execute in minecraft:creative run gamerule keep_inventory true
       # Vanilla management protocol (JSON-RPC over WebSocket) for the usher Discord
       # bot. Only reachable on the Docker networks: no host port, not tunnelled.
       MANAGEMENT_SERVER_ENABLED: "true"
