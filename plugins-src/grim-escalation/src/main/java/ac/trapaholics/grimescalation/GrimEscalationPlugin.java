@@ -6,7 +6,6 @@ import ac.grim.grimac.api.event.events.FlagEvent;
 import ac.grim.grimac.api.event.events.GrimReloadEvent;
 import ac.grim.grimac.api.plugin.GrimPlugin;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
@@ -15,7 +14,6 @@ import java.util.UUID;
 import java.util.logging.Level;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
-import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -33,7 +31,7 @@ public final class GrimEscalationPlugin extends JavaPlugin implements Listener, 
     private EscalationService service;
     private GrimAbstractAPI grimApi;
     private GrimPlugin grimPlugin;
-    private volatile GroupRules cachedGroupRules = GroupRules.EMPTY;
+    private GroupRulesCache groupRulesCache;
 
     @Override
     public void onEnable() {
@@ -62,7 +60,9 @@ public final class GrimEscalationPlugin extends JavaPlugin implements Listener, 
 
         usher = new UsherClient(config.usherAlertUrl(), config.usherAlertToken(), getLogger());
         flags = new FlagContext(config.flagContext().toMillis());
-        cachedGroupRules = loadGroupRules();
+        Path punishmentsFile = getDataFolder().toPath().getParent().resolve("GrimAC").resolve("punishments.yml");
+        groupRulesCache = new GroupRulesCache(punishmentsFile, getLogger());
+        groupRulesCache.refresh();
         service = new EscalationService(clock, config, ledger, flags, this);
 
         grimApi = GrimAPIProvider.get();
@@ -78,7 +78,7 @@ public final class GrimEscalationPlugin extends JavaPlugin implements Listener, 
         });
         grimApi.getEventBus().get(GrimReloadEvent.class).onReload(grimPlugin, success -> {
             if (success) {
-                cachedGroupRules = loadGroupRules();
+                groupRulesCache.refresh();
             }
         });
 
@@ -150,16 +150,6 @@ public final class GrimEscalationPlugin extends JavaPlugin implements Listener, 
 
     @Override
     public GroupRules groupRules() {
-        return cachedGroupRules;
-    }
-
-    private GroupRules loadGroupRules() {
-        Path punishments = getDataFolder().toPath().getParent().resolve("GrimAC").resolve("punishments.yml");
-        try {
-            return GroupRules.parse(Files.readString(punishments));
-        } catch (IOException | InvalidConfigurationException | RuntimeException e) {
-            getLogger().warning("Could not read " + punishments + " for group context: " + e.getMessage());
-            return GroupRules.EMPTY;
-        }
+        return groupRulesCache == null ? GroupRules.EMPTY : groupRulesCache.get();
     }
 }
