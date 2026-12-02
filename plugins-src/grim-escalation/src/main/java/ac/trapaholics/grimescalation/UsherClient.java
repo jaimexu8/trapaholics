@@ -51,19 +51,19 @@ public final class UsherClient implements AutoCloseable {
     }
 
     private void send(String content) {
-        HttpRequest request = HttpRequest.newBuilder(url)
-                .timeout(TIMEOUT)
-                .header("Authorization", "Bearer " + token)
-                .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(body(content)))
-                .build();
         try {
+            HttpRequest request = HttpRequest.newBuilder(url)
+                    .timeout(TIMEOUT)
+                    .header("Authorization", "Bearer " + token)
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(body(content)))
+                    .build();
             HttpResponse<Void> response = http.send(request, HttpResponse.BodyHandlers.discarding());
             int status = response.statusCode();
             if (status < 200 || status >= 300) {
                 logger.warning("usher alert failed: HTTP " + status);
             }
-        } catch (IOException e) {
+        } catch (IOException | RuntimeException e) {
             logger.warning("usher alert failed: " + e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -71,15 +71,27 @@ public final class UsherClient implements AutoCloseable {
         }
     }
 
+    boolean isHttpTerminated() {
+        return http.isTerminated();
+    }
+
     @Override
     public void close() {
         executor.shutdown();
+        boolean terminated = false;
         try {
-            if (!executor.awaitTermination(TIMEOUT.toSeconds() + 1, TimeUnit.SECONDS)) {
+            terminated = executor.awaitTermination(TIMEOUT.toSeconds() + 1, TimeUnit.SECONDS);
+            if (!terminated) {
                 executor.shutdownNow();
             }
         } catch (InterruptedException e) {
+            executor.shutdownNow();
             Thread.currentThread().interrupt();
+        }
+        if (terminated) {
+            http.close();
+        } else {
+            http.shutdownNow();
         }
     }
 }

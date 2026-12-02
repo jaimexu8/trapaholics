@@ -224,8 +224,9 @@ Grim group hits kick threshold
   `depend: [GrimAC]`. Register the `FlagEvent` handler through
   `GrimAPI`'s event bus (`EventBus.get(FlagEvent.class)` → `onFlag…`), and
   never cancel the event.
-- **Command `grimescalate`:** console only. Reject any other sender, and give
-  the permission `default: false`.
+- **Command `grimescalate`:** console only (registered via Paper `BasicCommand`,
+  hidden from non-console senders in Brigadier, and guarded in code to accept only
+  direct console/RCON senders with no entity executor).
   - `grimescalate kick <player> <group> <check> <reason...>`
   - `grimescalate test-alert`: posts a test message to usher, for deploy
     verification.
@@ -247,7 +248,7 @@ Grim group hits kick threshold
   The escalation decision is a pure function
   `shouldBan(kickTimes, now) = count(t ≥ now − 24h) ≥ 2`, including the
   current kick. Put it in its own class with an injected `Clock` for tests.
-- **Ban:** `player.ban(reason, Duration.ofHours(12), "GrimEscalation")` from
+- **Ban:** `player.ban(reason, Duration.ofHours(12), "GrimEscalation", true)` from
   the Paper API. That writes the vanilla profile ban list (so Essentials
   `/unban` and vanilla `pardon` work) and disconnects the player with the ban
   screen. Ban reason: `Cheating detected (2 anticheat kicks in 24h). Ban
@@ -269,7 +270,7 @@ Grim group hits kick threshold
 
   ```yaml
   usher-alert-url: http://usher:1790/alert
-  usher-alert-token: ${CFG_USHER_ALERT_TOKEN}
+  usher-alert-token: "${CFG_USHER_ALERT_TOKEN}"
   kicks-before-ban: 2
   kick-window-hours: 24
   ban-hours: 12
@@ -365,7 +366,7 @@ Cause: 2 Grim kicks within 24h
 - <t:1796088461:f> Misc (FastBreak): Suspicious activity
 - <t:1796089114:f> Combat (AimDuplicateLook): Unfair combat advantage
 Flags in last 5 min: FastBreak 26, AimDuplicateLook 10, RotationPlace 4, PositionPlace 3, PositionBreakB 2, AirLiquidPlace 2
-Undo: /unban BrapChimp
+Undo: `/unban BrapChimp`
 ```
 
 **First kick** (XsisT_, 2026-11-30 20:32:30). The result line reads

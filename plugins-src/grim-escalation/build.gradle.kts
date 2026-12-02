@@ -22,6 +22,7 @@ dependencies {
     compileOnly("ac.grim.grimac:GrimAPI:1.6.0.13")
 
     testImplementation("io.papermc.paper:paper-api:26.3.build.258-stable")
+    testImplementation("ac.grim.grimac:GrimAPI:1.6.0.13")
     testImplementation(platform("org.junit:junit-bom:5.13.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")

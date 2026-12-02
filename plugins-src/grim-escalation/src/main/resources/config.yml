@@ -1,5 +1,5 @@
 usher-alert-url: http://usher:1790/alert
-usher-alert-token: ""
+usher-alert-token: "${CFG_USHER_ALERT_TOKEN}"
 kicks-before-ban: 2
 kick-window-hours: 24
 ban-hours: 12

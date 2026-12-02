@@ -47,6 +47,23 @@ class EscalationConfigTest {
     @Test
     void unresolvedPlaceholderCountsAsEmptyToken() throws Exception {
         assertFalse(parse("usher-alert-token: ${CFG_USHER_ALERT_TOKEN}\n").hasToken());
+        assertFalse(parse("usher-alert-token: \"${CFG_USHER_ALERT_TOKEN}\"\n").hasToken());
+    }
+
+    @Test
+    void quotedSpecialTokensStayExactStrings() throws Exception {
+        assertEquals("012345", parse("usher-alert-token: \"012345\"\n").usherAlertToken());
+        assertEquals("true", parse("usher-alert-token: \"true\"\n").usherAlertToken());
+    }
+
+    @Test
+    void bundledConfigQuotesTokenPlaceholder() throws Exception {
+        try (var in = EscalationConfig.class.getResourceAsStream("/config.yml")) {
+            assertTrue(in != null);
+            String raw = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            assertTrue(raw.contains("usher-alert-token: \"${CFG_USHER_ALERT_TOKEN}\""), raw);
+            assertFalse(parse(raw).hasToken());
+        }
     }
 
     @Test

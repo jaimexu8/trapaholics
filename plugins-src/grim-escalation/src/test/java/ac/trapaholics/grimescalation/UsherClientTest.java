@@ -143,4 +143,21 @@ class UsherClientTest {
     void bodyHasOnlyContentField() {
         assertEquals("{\"content\":\"a\"}", UsherClient.body("a"));
     }
+
+    @Test
+    void warnsOnRuntimeExceptionWithoutThrowing() throws Exception {
+        try (UsherClient client = new UsherClient("ftp://127.0.0.1/alert", "t", logger)) {
+            client.post("x").get(10, TimeUnit.SECONDS);
+        }
+        assertEquals(1, warnings.size());
+        assertTrue(warnings.get(0).startsWith("usher alert failed: "), warnings.get(0));
+    }
+
+    @Test
+    void closeShutsDownHttpClient() throws Exception {
+        UsherClient client = new UsherClient(url(), "secret-token", logger);
+        client.post("ping").get(10, TimeUnit.SECONDS);
+        client.close();
+        assertTrue(client.isHttpTerminated());
+    }
 }
