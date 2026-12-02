@@ -9,6 +9,19 @@
       }
     },
     {
+      "$put": {
+        "path": "$",
+        "key": "disabled-commands",
+        "value": [
+          "home",
+          "sethome",
+          "delhome",
+          "renamehome",
+          "spawn"
+        ]
+      }
+    },
+    {
       "$set": {
         "path": "$.protect.blacklist.usage",
         "value": "",

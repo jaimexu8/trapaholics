@@ -17,8 +17,9 @@
   - **Survival** - mostly vanilla on **hard** difficulty, with quality-of-life
     plugins: TPA, homes, spawn, player land claims (GriefPrevention), and
     WorldGuard protecting spawn.
-  - **Creative** - **one creative world** (normal terrain). Everyone builds by
-    hand; **builders** get **FastAsyncWorldEdit (FAWE)** and terrain tools.
+  - **Creative** - **creative worlds** (`creative`, `creative_nether`,
+    `creative_the_end`). Everyone builds by hand; **builders** get
+    **FastAsyncWorldEdit (FAWE)** and terrain tools.
 - **One server:** survival and creative are separate **worlds on a single Paper
   server**, so chat, the tab list and `/tpa` are shared natively (§3.2).
 - **Java and Bedrock, vanilla clients only.** Bedrock players join through Geyser
@@ -75,7 +76,7 @@
  │           geyser ──► minecraft:25565 (PROXY)                            │
  │                                                                         │
  │  minecraft = ONE Paper 26.3 server                                      │
- │    worlds: survival, survival_nether, survival_the_end, creative        │
+ │    worlds: survival (+ nether/end), creative (+ nether/end)             │
  │      │                                                                  │
  │      ▼                                                                  │
  │  mariadb:3306 (LuckPerms, CoreProtect; internal network only)           │
@@ -97,7 +98,7 @@ Accepted trade-offs and how they're handled:
 - **Inventory separation.** Creative items must never reach survival:
   Multiverse-Inventories groups (§5.5).
 - **WorldEdit isolation.** FAWE is server-wide, so its use is restricted with
-  LuckPerms `world=creative` contexts (§6).
+  LuckPerms `world=creative` / `creative_nether` / `creative_the_end` contexts (§6).
 - **One restart or crash affects everyone, and every world runs one version.**
 
 > If creative lag ever hurts survival badly, the fallback is splitting creative
@@ -163,9 +164,10 @@ Accepted trade-offs and how they're handled:
 | Purpose | Plugin | Notes |
 |---|---|---|
 | Permissions | **LuckPerms** (MariaDB storage) | Per-world rules with `world=` contexts (§6) |
-| Worlds | **Multiverse-Core 5.8.2** (+ Multiverse-NetherPortals 5.1.0) | Manages the `creative` world, per-world gamemode, and unlinked creative portals |
-| Inventory separation | **Multiverse-Inventories 5.3.6** | Separate survival and creative inventories, ender chests, XP, health/hunger and effects (§5.5) |
-| Teleports, homes, spawn | **EssentialsX 2.22.1-dev** (+ EssentialsXSpawn) | `/tpa`, `/home` work across worlds |
+| Worlds | **Multiverse-Core 5.8.2** (+ Multiverse-NetherPortals 5.1.0) | Manages `creative`, `creative_nether`, and `creative_the_end`, per-world gamemode, and linked creative portals |
+| Inventory separation | **Multiverse-Inventories 5.3.6** | Separate survival (`survival` + nether/end) and creative (`creative` + nether/end) inventories, ender chests, XP, health/hunger and effects (§5.5) |
+| Teleports & utilities | **EssentialsX 2.22.1-dev** (+ EssentialsXSpawn) | `/tpa`, `/msg`, `/list` work across worlds (`home`/`sethome`/`delhome`/`renamehome`/`spawn` disabled in favor of `trapaholics-spawn`; respawn handler `none`) |
+| Spawn, homes & respawn | **trapaholics-spawn 1.0.0** (ours, `plugins-src/trapaholics-spawn`) | Per-world-group `/spawn`, `/home`, `/sethome`, `/delhome`, bed home/respawn sync, and respawn logging (§5.5) |
 | World editing | **FastAsyncWorldEdit 2.16.3** | **Not** regular WorldEdit; limited by world context (§6) |
 | Terrain tools | **FastAsyncVoxelSniper 3.2.5** | Goes through FAWE |
 | Protection | **WorldGuard 7.0.21** | Spawn regions in survival and creative |
@@ -183,33 +185,58 @@ Accepted trade-offs and how they're handled:
 | World | Gamemode | Difficulty | Who builds | FAWE / VoxelSniper | Claims |
 |---|---|---|---|---|---|
 | **`survival`** (default/spawn world) + `survival_nether` + `survival_the_end` | survival | **hard** | everyone | admins only | GriefPrevention |
-| **`creative`** | creative (forced) | easy | everyone, by hand | **builders + admins** | none (CoreProtect for rollback) |
+| **`creative`** + `creative_nether` + `creative_the_end` | creative (forced) | easy | everyone, by hand | **builders + admins** | none (CoreProtect for rollback) |
 
 - `level-name=survival`, so the vanilla nether and end are `survival_nether` and
-  `survival_the_end`. Nether and end portals are disabled in `creative`.
+  `survival_the_end`. Creative has its own linked `creative_nether` and
+  `creative_the_end` (Multiverse-Core + Multiverse-NetherPortals); portals never
+  cross between creative and survival.
 - **Moving between worlds:** `/survival` and `/creative` alias
   `mv tp ll:survival` / `mv tp ll:creative`, Multiverse-Inventories'
   last-location destination: players return to where they last were in that
   group, or to its spawn if nothing is saved.
-- **Inventory groups (Multiverse-Inventories):** `survival` = the three survival
-  worlds, `creative` = `creative`. Shares are `all` minus `bed_spawn`: beds stay
-  vanilla, because per-group bed profiles reset players' beds to world spawn on
-  every survival/creative switch.
+- **Inventory groups (Multiverse-Inventories):** `survival` = `survival`,
+  `survival_nether`, `survival_the_end`; `creative` = `creative`,
+  `creative_nether`, `creative_the_end`. Both groups use `shares: [all]` and
+  `sharables.validate-bed-anchor-respawn-location: false` (excluding
+  `-bed_spawn` made Multiverse-Inventories separate `bed_spawn` per world and
+  call `setBedSpawnLocation(world.getSpawnLocation(), true)` on every nether/end
+  entry). `trapaholics-spawn` also cancels forced plugin-initiated
+  `PlayerSetSpawnEvent` overwrites so player NBT respawn points are never
+  corrupted on group switches.
 - **Gamemode** is forced per world for everyone except admins, who keep their
   current gamemode (admin `*` includes `mv.bypass.gamemode.*`).
-- **Respawn is vanilla:** at the player's bed or anchor if it's still valid, else
-  the spawn of the world they died in (survival spawn when dying in the nether or
-  end, Multiverse-Core). EssentialsXSpawn's respawn handler is turned off
-  (`respawn-listener-priority: none` in `config/patches/minecraft/essentials-spawn.json`),
-  because it sent every death to the Essentials spawn point.
+- **Spawn, homes, beds, and respawn (`trapaholics-spawn`):**
+  - World groups are resolved by Multiverse naming (`%overworld%_nether` and
+    `%overworld%_the_end` map to `%overworld%`), keeping survival and creative
+    strictly isolated.
+  - `/spawn` teleports to the current world group's **overworld** spawn (read
+    via Multiverse-Core API), never to a nether/end spawn and never across
+    groups.
+  - **One home per world group** (`plugins/trapaholics-spawn/homes/<uuid>.yml`):
+    survival and creative homes are independent. Running `/sethome`,
+    `/sethome <name>`, or right-clicking a bed in an overworld sets or replaces
+    that group's single home and respawn point (multiple homes are disallowed;
+    beds still explode in nether/end as in vanilla).
+  - `/home` teleports to the current group's home, or falls back to that
+    group's overworld spawn when no home is set. `/delhome` removes the current
+    group's home.
+  - **Respawn:** dying (or exiting the End) in any dimension of a group respawns
+    the player at that group's home, or at that group's overworld spawn if no
+    home is set. Stale forced non-overworld respawn points in player NBT are
+    ignored and cleared. Every respawn logs player, reason, death world, group,
+    source (`home` or `group-spawn`), and final respawn coordinates.
+  - EssentialsX's `home`, `sethome`, `delhome`, `renamehome`, and `spawn`
+    commands are disabled and `respawn-listener-priority` is `none` in
+    `config/patches/minecraft/essentials-spawn.json` so two systems never fight.
 - Pre-generate survival with Chunky (DEPLOY.md step 9).
 
 ### 5.6 FAWE limits and lag control
 - FAWE limits per rank in `config/patches/minecraft/fawe-limits.json`: max blocks
   changed, radius, history and concurrent operations.
-- `creative` per-world limits: Paper settings in
-  `config/paper/creative-paper-world.yml` (spawn caps, Alternate Current redstone,
-  tick rates) and Spigot hopper/spawner settings in
+- Creative per-world limits (`creative`, `creative_nether`, `creative_the_end`):
+  Paper settings in `config/paper/creative-paper-world.yml` (spawn caps,
+  Alternate Current redstone, tick rates) and Spigot hopper/spawner settings in
   `config/patches/minecraft/spigot-creative.json`.
 - Watch with spark. If creative still hurts survival, see the fallback in §3.2.
 
@@ -240,14 +267,15 @@ Groups are defined in `scripts/luckperms/groups.lp` and applied with
 `scripts/luckperms/setup.sh`. Rules are scoped per world with LuckPerms `world=`
 contexts.
 
-| Group | Inherits | Survival worlds | Creative world | Everywhere |
+| Group | Inherits | Survival worlds | Creative worlds | Everywhere |
 |---|---|---|---|---|
-| `default` | - | GriefPrevention claims | Build by hand. **No FAWE or VoxelSniper** | Chat, `/tpa`, `/tpahere`, `/tpaccept`, `/home`, `/sethome`, `/spawn`, `/survival`, `/creative`, `/frameify create` |
+| `default` | - | GriefPrevention claims | Build by hand. **No FAWE or VoxelSniper** | Chat, `/tpa`, `/tpahere`, `/tpaccept`, `/home`, `/sethome`, `/delhome`, `/spawn`, `/survival`, `/creative`, `/frameify create` |
 | `builder` | default | same as default (**no FAWE**) | **FAWE + FastAsyncVoxelSniper**, with builder limits | |
 | `admin` | - | `*` | `*` | `*` |
 
 - **FAWE and VoxelSniper nodes for `builder` are granted only with
-  `world=creative`.** Survival players, builders included, never have them.
+  `world=creative`, `world=creative_nether`, and `world=creative_the_end`.**
+  Survival players, builders included, never have them.
 - No explicit `false` nodes (an exact `false` beats admin's `*`), except two
   deliberate admin opt-outs: `essentials.vanish.pickup` (vanished admins don't
   pick up items) and `grim.verbose.enable-on-join` (no raw GrimAC verbose spam
@@ -356,7 +384,7 @@ restore steps: [docs/BACKUPS.md](docs/BACKUPS.md).
   builders in `creative`, minimal `default` permissions, **GrimAC 2.3.74**
   (Bedrock players exempt via Floodgate), and **Paper anti-xray** (`engine-mode:
   3` in `survival` and `survival_nether`, disabled in `survival_the_end` and
-  `creative`).
+  creative worlds).
 - Backups contain secrets (`.env`, the Floodgate key) and player data. Local
   archives aren't encrypted, so `backups/` is owner-only; Drive copies are always
   encrypted.

@@ -70,6 +70,8 @@ services:
         execute in minecraft:the_nether run gamerule keep_inventory true
         execute in minecraft:the_end run gamerule keep_inventory true
         execute in minecraft:creative run gamerule keep_inventory true
+        execute in minecraft:creative_nether run gamerule keep_inventory true
+        execute in minecraft:creative_the_end run gamerule keep_inventory true
       # Vanilla management protocol (JSON-RPC over WebSocket) for the usher Discord
       # bot. Only reachable on the Docker networks: no host port, not tunnelled.
       MANAGEMENT_SERVER_ENABLED: "true"
@@ -92,9 +94,11 @@ services:
       # Multiverse-NetherPortals 5.1.0, FAWE 2.16.3, FastAsyncVoxelSniper 3.2.5,
       # WorldGuard 7.0.21, GriefPrevention 16.18.8, Chunky 1.5.66, Frameify 1.0.0
       # (image URL -> map art), GrimAC 2.3.74 (anticheat, bundles PacketEvents 2.0).
-      # EssentialsX(+Spawn) dev, CoreProtect 25.0 (source), Floodgate and
+      # EssentialsX(+Spawn) dev, CoreProtect 25.0 (source), Floodgate,
       # GrimEscalation (ours, plugins-src/grim-escalation: 2 Grim kicks in 24h ->
-      # 12h ban, usher alerts) come from plugins-built/minecraft. spark is built into Paper.
+      # 12h ban, usher alerts), and trapaholics-spawn (ours, plugins-src/trapaholics-spawn:
+      # per-world-group /spawn, /home, /sethome, /delhome, bed & respawn) come from
+      # plugins-built/minecraft. spark is built into Paper.
       # NO ViaVersion / PlotSquared / regular WorldEdit / Velocity plugins.
       MODRINTH_PROJECTS: |
         luckperms:b0mk8uS6

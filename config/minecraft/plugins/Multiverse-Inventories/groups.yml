@@ -1,8 +1,8 @@
-# Inventory groups (ARCHITECTURE.md §5.5). survival shares across overworld/nether/end;
-# creative is isolated. Multiverse-Inventories 5.3.x accepts the aggregate share `all`
-# (inventory, armor, ender_chest, exp, health, hunger, potion_effects, …).
-# -bed_spawn: beds stay vanilla. Per-group bed profiles reset beds to world spawn
-# whenever a player switched between survival and creative.
+# Inventory groups (ARCHITECTURE.md §5.5). Each group shares across its overworld,
+# nether, and end; survival and creative are isolated.
+# Keep bed_spawn in `all`: excluding `-bed_spawn` makes Multiverse-Inventories treat
+# bed_spawn as per-world, writing forced nether/end spawn points on dimension changes.
+# Respawn and homes are owned by trapaholics-spawn.
 groups:
   survival:
     worlds:
@@ -11,10 +11,10 @@ groups:
       - survival_the_end
     shares:
       - all
-      - -bed_spawn
   creative:
     worlds:
       - creative
+      - creative_nether
+      - creative_the_end
     shares:
       - all
-      - -bed_spawn

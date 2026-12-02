@@ -19,8 +19,8 @@ No host ports are published. Players connect at **`mc.trapaholics.net`**
 (`35.208.35.157`) running frps from `relay/` (step 8).
 
 Worlds on the single Paper server: `survival` (+ `survival_nether`,
-`survival_the_end`) and `creative`. Chat, tab list and `/tpa` are shared
-natively. There is no Velocity.
+`survival_the_end`) and `creative` (+ `creative_nether`, `creative_the_end`).
+Chat, tab list and `/tpa` are shared natively. There is no Velocity.
 
 **Networking (important):**
 
@@ -105,6 +105,7 @@ scripts/build-plugins.sh
 
 This builds a small builder image (Maven + JDK 25), then:
 
+- builds **trapaholics-spawn** (`plugins-src/trapaholics-spawn`, Maven + unit tests) → `plugins-built/minecraft/`
 - builds **CoreProtect CE 25.0** (commit `a561c56`, targets 26.3) with
   `-Dproject.branch=development` (required for master CE builds) → `plugins-built/minecraft/`
 - downloads **EssentialsX + EssentialsXSpawn 2.22.1-dev+28-f8724e2** (CI #1833) with sha256
@@ -206,8 +207,8 @@ docker exec minecraft rcon-cli plugins
 
 Expected (names may vary slightly): CoreProtect, Essentials, EssentialsSpawn,
 FastAsyncVoxelSniper, FastAsyncWorldEdit, Floodgate, GriefPrevention, GrimAC,
-LuckPerms, Multiverse-Core, Multiverse-Inventories, Multiverse-NetherPortals,
-WorldGuard, Chunky, frameify. **No** ViaVersion, PlotSquared, regular WorldEdit,
+GrimEscalation, LuckPerms, Multiverse-Core, Multiverse-Inventories,
+Multiverse-NetherPortals, WorldGuard, Chunky, frameify, trapaholics-spawn. **No** ViaVersion, PlotSquared, regular WorldEdit,
 or Velocity plugins.
 
 Harmless log lines you may see:
@@ -236,23 +237,22 @@ scripts/luckperms/setup.sh --no-world
   MariaDB (LuckPerms writes asynchronously) until every `groups.lp` node is present
   and stable over 3 reads, failing after ~120 s with the missing nodes listed.
   Offline test of that logic: `scripts/luckperms/test/test-setup-wait.sh`.
-- Creates Multiverse world `creative` (normal terrain), forces creative + easy,
-  `portal-form none`, unlinks nether/end portals via Multiverse-NetherPortals, and
-  **reads back** gamemode / difficulty / portal-form from Multiverse's `worlds.yml`.
+- Creates Multiverse worlds `creative` (normal), `creative_nether` (nether), and
+  `creative_the_end` (end), forces creative + easy, enables and links creative
+  nether/end portals via Multiverse-NetherPortals, and **reads back** gamemode /
+  difficulty / portal-form from Multiverse's `worlds.yml`.
 - Appends the creative Paper per-world limits (`config/paper/creative-paper-world.yml`)
-  to the `paper-world.yml` Paper wrote for the world. On 26.3 every dimension lives
-  under the level folder, so that's
-  `minecraft/survival/dimensions/minecraft/creative/paper-world.yml`. Paper's own
-  `_version` line is kept. Creative hopper rate/amount and spawner nerfing are
-  Spigot settings, applied by the itzg patch
-  `config/patches/minecraft/spigot-creative.json` (`spigot.yml`
-  `world-settings.creative`) on every start.
+  to the `paper-world.yml` Paper wrote for each creative dimension
+  (`minecraft/survival/dimensions/minecraft/{creative,creative_nether,creative_the_end}/paper-world.yml`).
+  Paper's own `_version` line is kept. Creative hopper rate/amount and spawner
+  nerfing are Spigot settings, applied by the itzg patch
+  `config/patches/minecraft/spigot-creative.json` on every start.
 - Seeds the WorldGuard **spawn** region for both `survival` and `creative` from
   `config/worldguard/spawn-regions.yml`, runs `wg reload`, then has WorldGuard
   re-save the regions and checks that the spawn region and its flags came back.
 - Verifies: the only LuckPerms `false` nodes are admin's `essentials.vanish.pickup` and `grim.verbose.enable-on-join`; builder FAWE/VoxelSniper only in
-  `world=creative`; default has no FAWE/WorldEdit/VoxelSniper nodes; default has
-  `multiverse.teleport.self.ll.survival` / `.creative`; the live
+  creative worlds (`creative`, `creative_nether`, `creative_the_end`); default has no FAWE/WorldEdit/VoxelSniper nodes; default has
+  `multiverse.teleport.self.ll.survival` / `.creative` and `trapaholics.{spawn,home,sethome,delhome}`; the live
   Multiverse-Inventories config has the `last_location` share active.
 
 Check:
@@ -272,7 +272,7 @@ nothing. Use them in-game, or read `regions.yml`.)
 
 | Group | Survival worlds | Creative world | Everywhere |
 |---|---|---|---|
-| `default` | GriefPrevention claims; no FAWE | Build by hand only; no FAWE / VoxelSniper | Chat, `/tpa` `/tpahere` `/tpaccept`, `/home` `/sethome` (Essentials `sethome-multiple.default`), `/spawn`, `/survival`, `/creative`, `/frameify create` |
+| `default` | GriefPrevention claims; no FAWE | Build by hand only; no FAWE / VoxelSniper | Chat, `/tpa` `/tpahere` `/tpaccept`, `/home` `/sethome` `/delhome` (one home per world group via `trapaholics-spawn`), `/spawn`, `/survival`, `/creative`, `/frameify create` |
 | `builder` (inherits default) | same as default (**no FAWE**) | `fawe.limit.builder` + `fawe.permpack.basic` + `fawe.bypass.regions` + FastAsyncVoxelSniper (`voxelsniper.%`); `/speed` | |
 | `admin` | `*` | `*` | `*` (minus `essentials.vanish.pickup` and `grim.verbose.enable-on-join`; keeps their gamemode across worlds, see below) |
 
