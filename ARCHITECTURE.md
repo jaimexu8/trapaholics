@@ -175,7 +175,7 @@ Accepted trade-offs and how they're handled:
 | Pre-generation | Chunky | Admin only |
 | Map art | **Frameify 1.0.0** | `/frameify create <name> <url> <w> <h>` bakes an image into vanilla maps. Players have `frameify.create` only; max 4x4, no animation, auto-place off (`config/minecraft/plugins/frameify/config.toml`) |
 | Anticheat | **GrimAC 2.3.74** | Async simulation anticheat (bundles PacketEvents 2.0); automatically exempts Bedrock players via Floodgate |
-| Anticheat escalation | **GrimEscalation 1.0.0** (ours, `plugins-src/grim-escalation`) | Grim kick lines run `grimescalate kick ...` from the console. Every kick is recorded in `plugins/GrimEscalation/kicks.json` (7 days); the 2nd Grim kick within 24h becomes a 12h profile ban. Only Grim kicks count. Each kick and ban posts one message to the usher admin-log channel (`config/minecraft/plugins/GrimEscalation/config.yml`, token `CFG_USHER_ALERT_TOKEN` from `USHER_ALERT_TOKEN`). Design: `docs/GRIM-ESCALATION-PLAN.md` |
+| Anticheat escalation | **GrimEscalation 1.0.0** (ours, `plugins-src/grim-escalation`) | Grim kick lines run `grimescalate kick ...` from the console. Every kick is recorded in `plugins/GrimEscalation/kicks.json` (7 days); the 2nd Grim kick within 24h becomes a 12h profile ban. Only Grim kicks count. Each kick and ban posts one message to the usher admin-log channel (`config/minecraft/plugins/GrimEscalation/config.yml`, token `CFG_USHER_ALERT_TOKEN` from `USHER_ALERT_TOKEN`). Details: README.md (Anticheat) |
 | Performance | spark (built into Paper) | |
 
 ### 5.5 Worlds

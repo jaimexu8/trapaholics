@@ -78,6 +78,88 @@ Paper bundles `spark` with a continuous background profiler already running, alo
 - **Reading a spark report:** Open the **World** tab to see loaded regions/chunks with `(chunkX, chunkZ)`, block coordinates, and exact entity counts per type. For pure redstone/piston lag machines (not entities), check **Call Tree / Sources** for redstone/piston tick time, then check online players in spectator mode or run `/co lookup`.
 - **Locating a chunk `(chunkX, chunkZ)`:** Multiply by `16` (add `8` for chunk center): `blockX = chunkX * 16 + 8`, `blockZ = chunkZ * 16 + 8` (e.g. chunk `(12, -5)` → `200, 100, -72`). Switch to spectator (`/gmsp`) before teleporting (`/tp <name> <x> <y> <z>`). In-game, `F3` shows current chunk coordinates and `F3 + G` toggles chunk borders.
 
+## Anticheat (GrimAC + GrimEscalation)
+
+GrimAC detects cheats and kicks; it never bans. Our own Paper plugin **GrimEscalation** (`plugins-src/grim-escalation/`) turns repeat kicks into a ban:
+
+- Every Grim kick line in `config/minecraft/plugins/GrimAC/punishments.yml` runs `grimescalate kick <player> <group> <check> <reason>` from the console. The plugin kicks the player with that reason text and records the kick in `minecraft/plugins/GrimEscalation/kicks.json` (kept 7 days).
+- The **2nd Grim kick within any 24 hours** bans the player for **12 hours** (vanilla profile ban, not IP). The ban is always 12 hours: no escalation and no automatic permanent bans. The window counts every Grim kick, including ones that caused an earlier ban, so a player kicked again right after a ban expires is banned again if their previous kick was under 24 hours ago.
+- Only Grim kicks count. Manual `/kick`, keepalive timeouts and Paper's "floating too long" kicks don't.
+- Two Grim groups crossing their thresholds in the same tick count as one kick.
+- Each kick and each ban posts one message to the Discord admin-log channel through usher (`POST http://usher:1790/alert`). If usher is unreachable or the token is empty, the kick or ban still happens and a warning is logged; messages are not queued.
+
+### Kick thresholds
+
+Counts are per group (any check in the group) over the last 300 seconds and reset when the player reconnects.
+
+| Group | Checks | Kick at | Reason shown |
+|---|---|---|---|
+| Simulation | Simulation | 400 | Unfair movement advantage |
+| GroundSpoof | GroundSpoof, NoFall | 20 | Unfair movement advantage |
+| Timer | Timer (not TimerLimit) | 10 | Unfair movement advantage |
+| Knockback | Knockback (incl. AntiKB), Explosion | 30 | Unfair combat advantage |
+| Reach | Reach | 10 | Unfair combat advantage |
+| Hitboxes | Hitboxes | 15 | Unfair combat advantage |
+| Combat | Interact, Aim | 10 | Unfair combat advantage |
+| Post | Post | 20 | Invalid packets |
+| BadPackets | BadPackets, PacketOrder, Crash | 40 | Invalid packets |
+| Misc | Vehicle, NoSlow, Sprint, MultiActions, Place, Baritone, Break, TransactionOrder, Elytra, Chat, Exploit | 40 | Suspicious activity |
+| TimerLimit, Autoclicker | | no kick | |
+
+Grim matches group checks by case-insensitive substring of the check name or its alternative name; a leading `!` excludes. `punishments.yml` is the source of truth for the exact lists.
+
+### Discord messages
+
+```text
+**Grim kick:** BrapChimp (`<uuid>`)
+Reason shown: Unfair combat advantage
+Triggered by: Combat group, AimDuplicateLook (10 Combat flags in 5 min, kick threshold 10)
+Flags in last 5 min: FastBreak 26, AimDuplicateLook 10, RotationPlace 4
+Grim kicks in last 24h: 2
+- <t:1796088461:f> Misc (FastBreak)
+- <t:1796089114:f> Combat (AimDuplicateLook)
+Result: 2nd kick in 24h, 12h ban applied
+
+**Grim ban:** BrapChimp (`<uuid>`) banned for 12 hours, until <t:1796132314:f> (<t:1796132314:R>)
+Cause: 2 Grim kicks within 24h
+- <t:1796088461:f> Misc (FastBreak): Suspicious activity
+- <t:1796089114:f> Combat (AimDuplicateLook): Unfair combat advantage
+Flags in last 5 min: FastBreak 26, AimDuplicateLook 10, RotationPlace 4
+Undo: `/unban BrapChimp`
+```
+
+A first kick ends with `Result: kicked (1 of 2 before a 12h ban)`. "Flags in last 5 min" comes from Grim's flag events, so it can run slightly higher than `/grim history`. Messages stay within Discord's 2000-character limit by shortening the flag list first, then older kick lines; the first line, `Result` and `Undo` are never cut.
+
+### Configuration and operations
+
+- **Config:** `config/minecraft/plugins/GrimEscalation/config.yml` (synced into `/data` on start). The usher token comes from `CFG_USHER_ALERT_TOKEN`, which `docker-compose.yml` sets from `USHER_ALERT_TOKEN` in `.env` (the same token the backups use).
+
+  ```yaml
+  usher-alert-url: http://usher:1790/alert
+  usher-alert-token: "${CFG_USHER_ALERT_TOKEN}"
+  kicks-before-ban: 2
+  kick-window-hours: 24
+  ban-hours: 12
+  flag-context-seconds: 300
+  ```
+
+- **`grimescalate` is console-only** (server console and RCON). Players, including ops, can't see or run it, and neither can `execute as <entity>`.
+- **Unban:** `/unban <name>` (Essentials) or `pardon <name>`. Unbanning doesn't clear the kick history; to forgive kicks, stop the server and remove the player's entries from `kicks.json`.
+- **Corrupt ledger:** an unreadable `kicks.json` is moved aside as `kicks.json.corrupt-<epochMs>` and the plugin starts empty; individually malformed entries are skipped.
+
+### Deploying changes
+
+The plugin must be loaded before the new `punishments.yml`: if Grim runs `grimescalate` while the plugin is missing, the command is unknown and nobody is kicked.
+
+```bash
+scripts/build-plugins.sh                                  # builds GrimEscalation-<version>.jar (runs its tests)
+docker compose up -d minecraft                            # recreate so the jar and CFG_USHER_ALERT_TOKEN are picked up
+docker exec minecraft rcon-cli plugins                    # GrimEscalation must be listed
+docker exec minecraft rcon-cli "grimescalate test-alert"  # test message should appear in admin-log
+cp config/minecraft/plugins/GrimAC/punishments.yml minecraft/plugins/GrimAC/punishments.yml
+docker exec minecraft rcon-cli "grim reload"
+```
+
 ## Overview
 
 A single Paper 26.3 server hosts both Survival and Creative worlds so chat, tab list, and `/tpa` are shared natively. No host ports are published; all player traffic enters through a self-hosted `frp` relay on a GCP VM (`mc.trapaholics.net`).
@@ -91,7 +173,7 @@ A single Paper 26.3 server hosts both Survival and Creative worlds so chat, tab 
 
 ### Worlds and Permissions
 
-- **Survival** (`survival`, `survival_nether`, `survival_the_end`): hard difficulty, GriefPrevention claims (wilderness allows creeper damage and fire spread), WorldGuard spawn protection, vanilla bed/anchor respawn, Paper anti-xray (`engine-mode: 3` in overworld and nether), and GrimAC anticheat (Bedrock players automatically exempt via Floodgate; auto-kick thresholds in `config/minecraft/plugins/GrimAC/punishments.yml`, no auto-bans).
+- **Survival** (`survival`, `survival_nether`, `survival_the_end`): hard difficulty, GriefPrevention claims (wilderness allows creeper damage and fire spread), WorldGuard spawn protection, vanilla bed/anchor respawn, Paper anti-xray (`engine-mode: 3` in overworld and nether), and GrimAC anticheat (Bedrock players automatically exempt via Floodgate) with GrimEscalation auto-bans (see [Anticheat](#anticheat-grimac--grimescalation)).
 - **Creative** (`creative`): forced creative mode, easy difficulty, portals disabled, stricter per-world Paper/Spigot limits, CoreProtect logging.
 - **Switching worlds:** `/survival` and `/creative` return players to their last location in that world group while Multiverse-Inventories swaps inventories, ender chests, XP, health, hunger, and potion effects.
 - **LuckPerms groups** (`scripts/luckperms/groups.lp`):
@@ -107,6 +189,8 @@ A single Paper 26.3 server hosts both Survival and Creative worlds so chat, tab 
 ├── .env.example             # Required environment variables and secrets template
 ├── frpc.toml                # frp client tunnel config (Java + Bedrock NetherNet)
 ├── relay/                   # frps compose and config deployed to the GCP relay VM
+├── plugins-src/
+│   └── grim-escalation/     # Our GrimEscalation Paper plugin (Gradle, JUnit tests)
 ├── config/
 │   ├── geyser/              # Geyser Standalone config template (seeded once)
 │   ├── mariadb/init/        # Idempotent DB and user init script (luckperms, coreprotect)
@@ -115,7 +199,7 @@ A single Paper 26.3 server hosts both Survival and Creative worlds so chat, tab 
 │   ├── paper/               # Per-world Paper limits for creative
 │   └── worldguard/          # WorldGuard spawn region template
 ├── scripts/
-│   ├── build-plugins.sh     # Builds CoreProtect CE 25.0 and fetches verified CI/Geyser jars
+│   ├── build-plugins.sh     # Builds CoreProtect CE 25.0 and GrimEscalation, fetches verified CI/Geyser jars
 │   ├── plugins/             # Builder Dockerfile and pinned versions/hashes (versions.env)
 │   ├── luckperms/           # Group definitions (groups.lp), setup.sh, and offline tests
 │   ├── backup/              # Backup, encrypted Google Drive offload, Drive prune, and test suite
@@ -131,7 +215,7 @@ A single Paper 26.3 server hosts both Survival and Creative worlds so chat, tab 
 Full first-time setup (secrets, Floodgate key copy, GCP relay, Chunky pregen, and systemd timers) is in [DEPLOY.md](DEPLOY.md).
 
 ```bash
-# Build/download non-Modrinth plugin jars (CoreProtect, EssentialsX, Floodgate, Geyser)
+# Build/download non-Modrinth plugin jars (CoreProtect, GrimEscalation, EssentialsX, Floodgate, Geyser)
 scripts/build-plugins.sh
 
 # Validate and start or update the stack
@@ -163,6 +247,10 @@ bash scripts/backup/test/run-tests.sh
 
 # LuckPerms setup script offline tests (requires sqlite3)
 bash scripts/luckperms/test/test-setup-wait.sh
+
+# GrimEscalation unit tests (JDK 25 Gradle image; build-plugins.sh also runs them)
+(cd plugins-src/grim-escalation && docker run --rm -u "$(id -u):$(id -g)" -e GRADLE_USER_HOME=/tmp/gradle \
+  -v "$PWD":/w -w /w gradle:9.2-jdk25 ./gradlew --no-daemon test)
 
 # Full local smoke test (refuses to run beside live ./minecraft, ./geyser, ./mariadb)
 scripts/smoke/run-local.sh
