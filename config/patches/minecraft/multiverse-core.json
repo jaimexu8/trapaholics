@@ -1,0 +1,12 @@
+{
+  "file": "/data/plugins/Multiverse-Core/config.yml",
+  "ops": [
+    {
+      "$set": {
+        "path": "$.world['enforce-access']",
+        "value": true,
+        "value-type": "bool"
+      }
+    }
+  ]
+}
