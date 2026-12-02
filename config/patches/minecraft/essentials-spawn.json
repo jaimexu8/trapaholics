@@ -10,6 +10,34 @@
     },
     {
       "$set": {
+        "path": "$.protect.blacklist.usage",
+        "value": "",
+        "value-type": "string"
+      }
+    },
+    {
+      "$set": {
+        "path": "$.protect.blacklist.placement",
+        "value": "",
+        "value-type": "string"
+      }
+    },
+    {
+      "$set": {
+        "path": "$.protect.alert['on-use']",
+        "value": "",
+        "value-type": "string"
+      }
+    },
+    {
+      "$set": {
+        "path": "$.protect.alert['on-placement']",
+        "value": "",
+        "value-type": "string"
+      }
+    },
+    {
+      "$set": {
         "path": "$.newbies.kit",
         "value": "",
         "value-type": "string"
