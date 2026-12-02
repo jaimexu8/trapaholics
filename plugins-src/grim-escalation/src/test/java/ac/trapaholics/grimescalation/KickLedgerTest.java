@@ -102,4 +102,83 @@ class KickLedgerTest {
             assertEquals(50, store.load().kicksSince(a, 0).size());
         }
     }
+
+    @Test
+    void storeQuarantinesCorruptJsonAndStartsEmpty(@TempDir Path dir) throws IOException {
+        Path file = dir.resolve("kicks.json");
+        String corrupt = "{not valid json";
+        Files.writeString(file, corrupt);
+        TestClock clock = new TestClock(NOW);
+        Logger logger = Logger.getAnonymousLogger();
+        logger.setUseParentHandlers(false);
+
+        try (LedgerStore store = new LedgerStore(file, logger, clock)) {
+            KickLedger loaded = store.load();
+            assertTrue(loaded.kicksSince(a, 0).isEmpty());
+        }
+
+        assertFalse(Files.exists(file));
+        Path backup = dir.resolve("kicks.json.corrupt-" + NOW);
+        assertTrue(Files.exists(backup));
+        assertEquals(corrupt, Files.readString(backup));
+    }
+
+    @Test
+    void storeQuarantinesNonObjectRoot(@TempDir Path dir) throws IOException {
+        Path file = dir.resolve("kicks.json");
+        Files.writeString(file, "[1, 2, 3]");
+        TestClock clock = new TestClock(NOW + 42);
+        Logger logger = Logger.getAnonymousLogger();
+        logger.setUseParentHandlers(false);
+
+        try (LedgerStore store = new LedgerStore(file, logger, clock)) {
+            assertTrue(store.load().kicksSince(a, 0).isEmpty());
+        }
+
+        assertFalse(Files.exists(file));
+        assertEquals("[1, 2, 3]", Files.readString(dir.resolve("kicks.json.corrupt-" + (NOW + 42))));
+    }
+
+    @Test
+    void fromJsonSkipsOnlyMalformedEntriesAndPreservesValidOnes() {
+        String mixed = """
+                {
+                  "players": {
+                    "not-a-uuid": { "name": "BadKey", "kicks": [] },
+                    "00000000-0000-0000-0000-00000000000c": "not-an-object",
+                    "00000000-0000-0000-0000-00000000000a": {
+                      "name": "BrapChimp",
+                      "kicks": [
+                        { "at": 1800000000000, "group": "Misc", "check": "FastBreak", "reason": "r1" },
+                        { "at": "oops", "group": "Misc", "check": "Broken", "reason": "r2" },
+                        { "group": "MissingAt", "check": "x", "reason": "r3" },
+                        "not-an-object",
+                        { "at": 1800000001000, "group": "Combat", "check": "Aim", "reason": "r4" }
+                      ],
+                      "lastBan": { "at": "bad", "until": 1800000005000 }
+                    },
+                    "00000000-0000-0000-0000-00000000000b": {
+                      "name": "XsisT_",
+                      "kicks": [
+                        { "at": 1800000002000, "group": "Simulation", "check": "Simulation", "reason": "r5" }
+                      ],
+                      "lastBan": { "at": 1800000002000, "until": 1800043202000 }
+                    }
+                  }
+                }
+                """;
+        Logger logger = Logger.getAnonymousLogger();
+        logger.setUseParentHandlers(false);
+
+        KickLedger ledger = KickLedger.fromJson(mixed, logger);
+
+        assertEquals(List.of("FastBreak", "Aim"),
+                ledger.kicksSince(a, 0).stream().map(KickRecord::check).toList());
+        assertTrue(ledger.lastBan(a).isEmpty());
+        assertEquals("BrapChimp", ledger.lastKnownName(a).orElseThrow());
+
+        assertEquals(List.of("Simulation"),
+                ledger.kicksSince(b, 0).stream().map(KickRecord::check).toList());
+        assertEquals(new BanRecord(1800000002000L, 1800043202000L), ledger.lastBan(b).orElseThrow());
+    }
 }

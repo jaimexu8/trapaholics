@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.logging.Logger;
 
 public final class KickLedger {
 
@@ -97,34 +98,118 @@ public final class KickLedger {
     }
 
     public static KickLedger fromJson(String json) {
+        return fromJson(json, null);
+    }
+
+    public static KickLedger fromJson(String json, Logger logger) {
         KickLedger ledger = new KickLedger();
         JsonElement parsed = GSON.fromJson(json, JsonElement.class);
         if (parsed == null || !parsed.isJsonObject()) {
             throw new JsonParseException("ledger root must be an object");
         }
-        JsonObject all = parsed.getAsJsonObject().getAsJsonObject("players");
-        if (all == null) {
+        JsonElement playersEl = parsed.getAsJsonObject().get("players");
+        if (playersEl == null || playersEl.isJsonNull()) {
             return ledger;
         }
+        if (!playersEl.isJsonObject()) {
+            throw new JsonParseException("ledger players must be an object");
+        }
+        JsonObject all = playersEl.getAsJsonObject();
         for (Map.Entry<String, JsonElement> e : all.entrySet()) {
-            UUID uuid = UUID.fromString(e.getKey());
+            UUID uuid;
+            try {
+                uuid = UUID.fromString(e.getKey());
+            } catch (IllegalArgumentException ex) {
+                warn(logger, "Skipping ledger entry with invalid UUID: " + e.getKey());
+                continue;
+            }
+            if (!e.getValue().isJsonObject()) {
+                warn(logger, "Skipping malformed ledger entry for " + uuid);
+                continue;
+            }
             JsonObject p = e.getValue().getAsJsonObject();
             Entry entry = new Entry();
-            entry.name = p.has("name") && !p.get("name").isJsonNull() ? p.get("name").getAsString() : null;
-            for (JsonElement ke : p.getAsJsonArray("kicks")) {
-                JsonObject k = ke.getAsJsonObject();
-                entry.kicks.add(new KickRecord(
-                        k.get("at").getAsLong(),
-                        k.get("group").getAsString(),
-                        k.get("check").getAsString(),
-                        k.get("reason").getAsString()));
+            entry.name = getString(p, "name");
+            JsonElement kicksEl = p.get("kicks");
+            if (kicksEl != null && !kicksEl.isJsonNull()) {
+                if (kicksEl.isJsonArray()) {
+                    for (JsonElement ke : kicksEl.getAsJsonArray()) {
+                        KickRecord kick = parseKick(ke);
+                        if (kick != null) {
+                            entry.kicks.add(kick);
+                        } else {
+                            warn(logger, "Skipping malformed kick record for " + uuid);
+                        }
+                    }
+                } else {
+                    warn(logger, "Skipping malformed kicks list for " + uuid);
+                }
             }
-            if (p.has("lastBan") && p.get("lastBan").isJsonObject()) {
-                JsonObject b = p.getAsJsonObject("lastBan");
-                entry.lastBan = new BanRecord(b.get("at").getAsLong(), b.get("until").getAsLong());
+            JsonElement banEl = p.get("lastBan");
+            if (banEl != null && !banEl.isJsonNull()) {
+                BanRecord ban = parseBan(banEl);
+                if (ban != null) {
+                    entry.lastBan = ban;
+                } else {
+                    warn(logger, "Skipping malformed lastBan record for " + uuid);
+                }
             }
             ledger.players.put(uuid, entry);
         }
         return ledger;
+    }
+
+    private static KickRecord parseKick(JsonElement el) {
+        if (el == null || !el.isJsonObject()) {
+            return null;
+        }
+        JsonObject k = el.getAsJsonObject();
+        Long at = getLong(k, "at");
+        String group = getString(k, "group");
+        String check = getString(k, "check");
+        String reason = getString(k, "reason");
+        if (at == null || group == null || check == null || reason == null) {
+            return null;
+        }
+        return new KickRecord(at, group, check, reason);
+    }
+
+    private static BanRecord parseBan(JsonElement el) {
+        if (el == null || !el.isJsonObject()) {
+            return null;
+        }
+        JsonObject b = el.getAsJsonObject();
+        Long at = getLong(b, "at");
+        Long until = getLong(b, "until");
+        if (at == null || until == null) {
+            return null;
+        }
+        return new BanRecord(at, until);
+    }
+
+    private static Long getLong(JsonObject o, String key) {
+        JsonElement el = o.get(key);
+        if (el == null || !el.isJsonPrimitive() || !el.getAsJsonPrimitive().isNumber()) {
+            return null;
+        }
+        try {
+            return el.getAsLong();
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static String getString(JsonObject o, String key) {
+        JsonElement el = o.get(key);
+        if (el == null || !el.isJsonPrimitive() || !el.getAsJsonPrimitive().isString()) {
+            return null;
+        }
+        return el.getAsString();
+    }
+
+    private static void warn(Logger logger, String message) {
+        if (logger != null) {
+            logger.warning(message);
+        }
     }
 }
