@@ -1,0 +1,39 @@
+name: trapaholics-spawn
+version: '${project.version}'
+main: net.trapaholics.spawn.TrapaholicsSpawnPlugin
+api-version: '26.3'
+description: Per-world-group spawn, single-home, bed, and respawn management for trapaholics
+softdepend: [Multiverse-Core, Essentials, EssentialsSpawn]
+
+commands:
+  spawn:
+    description: Teleport to the overworld spawn of your current world group.
+    usage: /spawn
+    permission: trapaholics.spawn
+  home:
+    description: Teleport to your home for your current world group, or its overworld spawn.
+    usage: /home
+    aliases: [homes]
+    permission: trapaholics.home
+  sethome:
+    description: Set or replace your single home and respawn point for your current world group.
+    usage: /sethome
+    permission: trapaholics.sethome
+  delhome:
+    description: Delete your home for your current world group.
+    usage: /delhome
+    permission: trapaholics.delhome
+
+permissions:
+  trapaholics.spawn:
+    description: Use /spawn
+    default: op
+  trapaholics.home:
+    description: Use /home
+    default: op
+  trapaholics.sethome:
+    description: Use /sethome
+    default: op
+  trapaholics.delhome:
+    description: Use /delhome
+    default: op
