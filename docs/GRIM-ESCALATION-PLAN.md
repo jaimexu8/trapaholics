@@ -265,11 +265,13 @@ Grim group hits kick threshold
   non-2xx response or an exception, log a warning with the status. Don't
   retry and don't drop the kick or ban. Budget `content` to stay at or under
   2000 characters without blind truncation: shrink the flag list (`+N more`)
-  when non-flag lines fit; if non-flag content alone exceeds 2000 characters,
-  cap oversized reasons (never splitting `<t:...>` tokens or surrogate pairs),
-  drop the oldest kick-history lines behind a `- +N earlier` marker, and then
+  when the other lines fit; if the message exceeds 2000 characters even with
+  the flag list reduced to `+N more`, cap oversized reasons, drop the oldest
+  kick-history lines behind a `- +N earlier` marker, then (kick message only)
+  trim the reason further and, as a last resort, the `Triggered by` line, and
   fit flags into the remaining budget. Never cut the header first line, the
-  `Result` line, or the `Undo` line.
+  `Result` line, or the `Undo` line, and never split `<t:...>` tokens or
+  surrogate pairs.
 - **Config** (`config/minecraft/plugins/GrimEscalation/config.yml`, a tracked
   template):
 
@@ -394,9 +396,11 @@ The epoch seconds in the examples are the real replay times from §4.4
    - Ledger round-trip, plus pruning past 7 days.
    - Message builder: matches the §6 examples; output ≤ 2000 characters
      even with 30+ distinct checks, oversized reasons, or long kick
-     histories; when non-flag content overflows, caps reasons, drops the
-     oldest kick-history lines behind a `- +N earlier` marker, then fits
-     flags into the remaining budget, never cutting the header first line,
+     histories; when the message overflows even with flags reduced to
+     `+N more`, caps reasons, drops the oldest kick-history lines behind a
+     `- +N earlier` marker, then trims the reason and the trigger line (kick
+     message only), and fits flags into the remaining budget, never cutting
+     the header first line,
      the `Result` line, or the `Undo` line, and never splitting `<t:...>`
      tokens or surrogate pairs.
    - Replay test: feed the §4.4 kick timestamps; expect exactly those bans
