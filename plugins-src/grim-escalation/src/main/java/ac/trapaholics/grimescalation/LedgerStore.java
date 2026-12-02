@@ -14,12 +14,17 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentSkipListMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -42,7 +47,8 @@ public final class LedgerStore implements AutoCloseable {
     private final Duration shutdownWait;
     private final AtomicLong sequence = new AtomicLong();
     private final AtomicReference<Snapshot> pending = new AtomicReference<>();
-    private final Object writeLock = new Object();
+    private final ConcurrentSkipListMap<Long, CompletableFuture<Void>> inFlight = new ConcurrentSkipListMap<>();
+    private final ReentrantLock writeLock = new ReentrantLock();
     private final ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "GrimEscalation-ledger");
         t.setDaemon(true);
@@ -85,13 +91,25 @@ public final class LedgerStore implements AutoCloseable {
     }
 
     public Future<?> save(String json) {
-        Snapshot next = new Snapshot(sequence.incrementAndGet(), json);
+        long seq = sequence.incrementAndGet();
+        CompletableFuture<Void> future = new CompletableFuture<>();
+        inFlight.put(seq, future);
+        Snapshot next = new Snapshot(seq, json);
         pending.accumulateAndGet(next, (prev, cand) -> prev != null && prev.seq() > cand.seq() ? prev : cand);
-        return executor.submit(this::flushPending);
+        try {
+            executor.execute(this::flushPending);
+        } catch (RejectedExecutionException e) {
+            pending.compareAndSet(next, null);
+            inFlight.remove(seq, future);
+            future.completeExceptionally(e);
+            throw e;
+        }
+        return future;
     }
 
     private void flushPending() {
-        synchronized (writeLock) {
+        writeLock.lock();
+        try {
             if (Thread.currentThread().isInterrupted()) {
                 return;
             }
@@ -102,34 +120,103 @@ public final class LedgerStore implements AutoCloseable {
             try {
                 fileWriter.write(file, snapshot.json());
                 pending.compareAndSet(snapshot, null);
+                completeUpTo(snapshot.seq());
             } catch (ClosedByInterruptException e) {
                 if (executor.isShutdown()) {
                     logger.warning("Ledger write interrupted during shutdown; flushing synchronously");
                 } else {
                     logger.log(Level.SEVERE, "Could not write " + file, e);
+                    failUpTo(snapshot.seq(), new UncheckedIOException(e));
                 }
-                throw new UncheckedIOException(e);
             } catch (IOException e) {
                 logger.log(Level.SEVERE, "Could not write " + file, e);
-                throw new UncheckedIOException(e);
+                if (!executor.isShutdown()) {
+                    failUpTo(snapshot.seq(), new UncheckedIOException(e));
+                }
             } catch (RuntimeException e) {
                 logger.log(Level.SEVERE, "Could not write " + file, e);
-                throw e;
+                if (!executor.isShutdown()) {
+                    failUpTo(snapshot.seq(), e);
+                }
             }
+        } finally {
+            writeLock.unlock();
         }
     }
 
-    private void flushPendingOnClose() {
-        synchronized (writeLock) {
+    private boolean flushPendingOnClose() {
+        boolean interrupted = false;
+        boolean locked = writeLock.tryLock();
+        if (!locked && !shutdownWait.isZero() && !shutdownWait.isNegative()) {
+            long deadlineNanos = System.nanoTime() + shutdownWait.toNanos();
+            while (!locked) {
+                long remainingNanos = deadlineNanos - System.nanoTime();
+                if (remainingNanos <= 0L) {
+                    break;
+                }
+                try {
+                    locked = writeLock.tryLock(remainingNanos, TimeUnit.NANOSECONDS);
+                    if (!locked) {
+                        break;
+                    }
+                } catch (InterruptedException e) {
+                    interrupted = true;
+                }
+            }
+        }
+        if (!locked) {
+            TimeoutException timeout = new TimeoutException(
+                    "Could not acquire ledger write lock within " + shutdownWait.toMillis()
+                            + "ms during shutdown; final ledger snapshot may be lost");
+            logger.log(Level.SEVERE, timeout.getMessage());
+            failAll(timeout);
+            return interrupted;
+        }
+        try {
             Snapshot snapshot;
             while ((snapshot = pending.get()) != null) {
                 try {
                     fileWriter.write(file, snapshot.json());
                     pending.compareAndSet(snapshot, null);
-                } catch (IOException | RuntimeException e) {
+                    completeUpTo(snapshot.seq());
+                } catch (IOException e) {
                     logger.log(Level.SEVERE, "Could not write " + file + " during shutdown", e);
-                    return;
+                    failAll(new UncheckedIOException(e));
+                    return interrupted;
+                } catch (RuntimeException e) {
+                    logger.log(Level.SEVERE, "Could not write " + file + " during shutdown", e);
+                    failAll(e);
+                    return interrupted;
                 }
+            }
+        } finally {
+            writeLock.unlock();
+        }
+        return interrupted;
+    }
+
+    private void completeUpTo(long seq) {
+        var head = inFlight.headMap(seq, true);
+        for (var entry : head.entrySet()) {
+            if (inFlight.remove(entry.getKey(), entry.getValue())) {
+                entry.getValue().complete(null);
+            }
+        }
+    }
+
+    private void failUpTo(long seq, Throwable error) {
+        var head = inFlight.headMap(seq, true);
+        for (var entry : head.entrySet()) {
+            if (inFlight.remove(entry.getKey(), entry.getValue())) {
+                entry.getValue().completeExceptionally(error);
+            }
+        }
+    }
+
+    private void failAll(Throwable error) {
+        for (var entry : inFlight.entrySet()) {
+            if (inFlight.remove(entry.getKey(), entry.getValue())) {
+                entry.getValue().completeExceptionally(error);
             }
         }
     }
@@ -164,7 +251,7 @@ public final class LedgerStore implements AutoCloseable {
             executor.shutdownNow();
         }
         try {
-            flushPendingOnClose();
+            interrupted |= flushPendingOnClose();
         } finally {
             if (interrupted) {
                 Thread.currentThread().interrupt();

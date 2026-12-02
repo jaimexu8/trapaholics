@@ -20,6 +20,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.logging.Handler;
@@ -333,22 +334,27 @@ class KickLedgerTest {
                 (p, content) -> {
                     if (writes.incrementAndGet() == 1) {
                         firstStarted.countDown();
-                        long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(200);
-                        while (System.nanoTime() < deadline) {
+                        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+                        while (!Thread.interrupted() && System.nanoTime() < deadline) {
                             try {
-                                Thread.sleep(20);
-                            } catch (InterruptedException ignored) {
+                                Thread.sleep(5);
+                            } catch (InterruptedException e) {
+                                break;
                             }
                         }
                     }
                     LedgerStore.writeAtomic(p, content);
-                }, Duration.ofMillis(30));
+                }, Duration.ofMillis(200));
 
-        store.save(first.toJson());
+        Future<?> f1 = store.save(first.toJson());
         assertTrue(firstStarted.await(5, TimeUnit.SECONDS));
-        store.save(second.toJson());
+        Future<?> f2 = store.save(second.toJson());
         store.close();
 
+        assertTrue(f1.isDone());
+        assertTrue(f2.isDone());
+        f1.get(0, TimeUnit.SECONDS);
+        f2.get(0, TimeUnit.SECONDS);
         assertEquals(second.toJson(), store.load().toJson());
     }
 
@@ -377,11 +383,106 @@ class KickLedgerTest {
                     LedgerStore.writeAtomic(p, content);
                 }, Duration.ofMillis(50));
 
-        store.save(first.toJson());
+        Future<?> f1 = store.save(first.toJson());
         assertTrue(workerBlocked.await(5, TimeUnit.SECONDS));
-        store.save(second.toJson());
+        Future<?> f2 = store.save(second.toJson());
         store.close();
 
+        assertTrue(f1.isDone());
+        assertTrue(f2.isDone());
+        f1.get(0, TimeUnit.SECONDS);
+        f2.get(0, TimeUnit.SECONDS);
         assertEquals(second.toJson(), store.load().toJson());
+    }
+
+    @Test
+    void storeCloseCompletesAllFuturesExceptionallyWhenFallbackWriteFails(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("kicks.json");
+        KickLedger first = new KickLedger();
+        first.recordKick(a, "A", new KickRecord(NOW, "Misc", "c1", "r"));
+        KickLedger second = new KickLedger();
+        second.recordKick(a, "A", new KickRecord(NOW, "Misc", "c1", "r"));
+        second.recordKick(a, "A", new KickRecord(NOW + 1, "Combat", "c2", "r"));
+
+        CountDownLatch workerBlocked = new CountDownLatch(1);
+        CountDownLatch neverReleased = new CountDownLatch(1);
+        List<LogRecord> logs = new ArrayList<>();
+        LedgerStore store = new LedgerStore(file, capturingLogger(logs), new TestClock(NOW),
+                (p, content) -> {
+                    if (Thread.currentThread().getName().equals("GrimEscalation-ledger")) {
+                        workerBlocked.countDown();
+                        try {
+                            neverReleased.await();
+                        } catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
+                            throw new ClosedByInterruptException();
+                        }
+                    }
+                    throw new IOException("fallback disk full");
+                }, Duration.ofMillis(50));
+
+        Future<?> f1 = store.save(first.toJson());
+        assertTrue(workerBlocked.await(5, TimeUnit.SECONDS));
+        Future<?> f2 = store.save(second.toJson());
+        store.close();
+
+        assertTrue(f1.isDone());
+        assertTrue(f2.isDone());
+        ExecutionException e1 = assertThrows(ExecutionException.class, () -> f1.get(0, TimeUnit.SECONDS));
+        ExecutionException e2 = assertThrows(ExecutionException.class, () -> f2.get(0, TimeUnit.SECONDS));
+        assertTrue(e1.getCause() instanceof UncheckedIOException);
+        assertEquals("fallback disk full", e1.getCause().getCause().getMessage());
+        assertTrue(e2.getCause() instanceof UncheckedIOException);
+        assertEquals("fallback disk full", e2.getCause().getCause().getMessage());
+        assertTrue(logs.stream().anyMatch(r -> r.getLevel() == Level.SEVERE));
+    }
+
+    @Test
+    void storeCloseReturnsWithinBoundedTimeWhenWriterIgnoresInterrupts(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("kicks.json");
+        KickLedger first = new KickLedger();
+        first.recordKick(a, "A", new KickRecord(NOW, "Misc", "c1", "r"));
+        KickLedger second = new KickLedger();
+        second.recordKick(a, "A", new KickRecord(NOW, "Misc", "c1", "r"));
+        second.recordKick(a, "A", new KickRecord(NOW + 1, "Combat", "c2", "r"));
+
+        Duration wait = Duration.ofMillis(80);
+        CountDownLatch workerHung = new CountDownLatch(1);
+        CountDownLatch releaseWorker = new CountDownLatch(1);
+        List<LogRecord> logs = new ArrayList<>();
+        LedgerStore store = new LedgerStore(file, capturingLogger(logs), new TestClock(NOW),
+                (p, content) -> {
+                    workerHung.countDown();
+                    while (releaseWorker.getCount() > 0) {
+                        try {
+                            releaseWorker.await();
+                        } catch (InterruptedException ignored) {
+                        }
+                    }
+                    LedgerStore.writeAtomic(p, content);
+                }, wait);
+
+        try {
+            Future<?> f1 = store.save(first.toJson());
+            assertTrue(workerHung.await(5, TimeUnit.SECONDS));
+            Future<?> f2 = store.save(second.toJson());
+
+            long startNanos = System.nanoTime();
+            store.close();
+            long elapsedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startNanos);
+
+            assertTrue(elapsedMs <= wait.toMillis() * 3,
+                    "close() took " + elapsedMs + "ms, expected within ~2x shutdownWait (" + wait.toMillis() + "ms)");
+            assertTrue(f1.isDone());
+            assertTrue(f2.isDone());
+            ExecutionException e1 = assertThrows(ExecutionException.class, () -> f1.get(0, TimeUnit.SECONDS));
+            ExecutionException e2 = assertThrows(ExecutionException.class, () -> f2.get(0, TimeUnit.SECONDS));
+            assertTrue(e1.getCause() instanceof TimeoutException);
+            assertTrue(e2.getCause() instanceof TimeoutException);
+            assertTrue(logs.stream().anyMatch(r -> r.getLevel() == Level.SEVERE
+                    && r.getMessage().contains("final ledger snapshot may be lost")));
+        } finally {
+            releaseWorker.countDown();
+        }
     }
 }
