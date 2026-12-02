@@ -1,6 +1,7 @@
 # Plan: Grim kick escalation (2 kicks in 24h → 12h ban) with usher alerts
 
-Status: implemented on branch `feat/grim-escalation` (plan §7 steps 1-6); not deployed. Step 7 (apply live) is pending. Written 2026-12-02. All times are
+Status: implemented (§7 steps 1-6); not deployed yet, step 7 (apply live) is
+pending. Written 2026-12-02. All times are
 America/New_York (EST) unless marked UTC. The `minecraft` container and its
 logs use UTC (EST = UTC-5).
 
