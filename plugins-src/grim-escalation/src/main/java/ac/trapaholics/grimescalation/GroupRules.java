@@ -18,9 +18,12 @@ public final class GroupRules {
 
     private record Rule(List<String> includes, List<String> excludes, OptionalInt threshold) {
 
-        boolean matches(String check) {
+        boolean matches(String check, String alternativeName) {
             String name = check.toLowerCase(Locale.ROOT);
-            return includes.stream().anyMatch(name::contains) && excludes.stream().noneMatch(name::contains);
+            String alt = alternativeName == null ? name : alternativeName.toLowerCase(Locale.ROOT);
+            boolean included = includes.stream().anyMatch(inc -> name.contains(inc) || alt.contains(inc));
+            boolean excluded = excludes.stream().anyMatch(exc -> name.contains(exc) || alt.contains(exc));
+            return included && !excluded;
         }
     }
 
@@ -76,6 +79,9 @@ public final class GroupRules {
         if (rule == null) {
             return OptionalInt.empty();
         }
-        return OptionalInt.of(flags.stream().filter(f -> rule.matches(f.check())).mapToInt(FlagCount::count).sum());
+        return OptionalInt.of(flags.stream()
+                .filter(f -> rule.matches(f.check(), f.alternativeName()))
+                .mapToInt(FlagCount::count)
+                .sum());
     }
 }

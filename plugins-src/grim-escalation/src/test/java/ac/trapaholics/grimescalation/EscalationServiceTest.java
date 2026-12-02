@@ -163,4 +163,41 @@ class EscalationServiceTest {
         assertTrue(msg.contains("Triggered by: Combat group, AimDuplicateLook (10 Combat flags in 5 min, kick threshold 10)"), msg);
         assertTrue(msg.contains("Flags in last 5 min: AimDuplicateLook 10"), msg);
     }
+
+    @Test
+    void kickMessageCountsAlternativeCheckNamesInGroup() throws Exception {
+        platform.rules = GroupRules.parse("""
+                Punishments:
+                  Knockback:
+                    checks: ["Knockback", "Explosion"]
+                    commands:
+                      - "30:0 grimescalate kick %player% Knockback %check_name% Unfair combat advantage"
+                """);
+        for (int i = 0; i < 30; i++) {
+            flags.record(uuid, "AntiKB", "Knockback", T0 - 1000);
+        }
+        service.handleKick("Cheater", "Knockback", "AntiKB", REASON);
+        String msg = platform.posts.get(0);
+        assertTrue(msg.contains("Triggered by: Knockback group, AntiKB (30 Knockback flags in 5 min, kick threshold 30)"), msg);
+        assertTrue(msg.contains("Flags in last 5 min: AntiKB 30"), msg);
+    }
+
+    @Test
+    void joinClearsLateFlagsRecordedAfterQuit() {
+        flags.record(uuid, "FastBreak", T0 - 2000);
+        service.onQuit(uuid);
+        flags.record(uuid, "Simulation", T0 - 1000);
+        service.onJoin(uuid);
+        kick();
+        assertTrue(platform.posts.get(0).contains("Flags in last 5 min: none\n"), platform.posts.get(0));
+    }
+
+    @Test
+    void quitClearsDuplicateSuppressionAndFlags() {
+        flags.record(uuid, "FastBreak", T0 - 1000);
+        assertEquals(EscalationService.Outcome.KICKED, kick());
+        service.onQuit(uuid);
+        assertTrue(flags.snapshot(uuid, T0).isEmpty());
+        assertEquals(EscalationService.Outcome.BANNED, kick());
+    }
 }

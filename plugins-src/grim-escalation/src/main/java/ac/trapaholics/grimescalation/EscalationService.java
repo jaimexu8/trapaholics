@@ -53,6 +53,12 @@ public final class EscalationService {
 
     public void onJoin(UUID uuid) {
         kickedThisSession.remove(uuid);
+        flags.clear(uuid);
+    }
+
+    public void onQuit(UUID uuid) {
+        kickedThisSession.remove(uuid);
+        flags.clear(uuid);
     }
 
     public Outcome handleKick(String playerName, String group, String check, String reason) {

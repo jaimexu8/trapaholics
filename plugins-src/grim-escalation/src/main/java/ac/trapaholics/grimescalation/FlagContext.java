@@ -11,22 +11,37 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public final class FlagContext {
 
-    private record Flag(long at, String check) {
+    private record Flag(long at, String check, String alternativeName) {
+    }
+
+    private static final class Counter {
+        final String alternativeName;
+        int count;
+
+        Counter(String alternativeName) {
+            this.alternativeName = alternativeName;
+        }
     }
 
     private final long windowMs;
-    private final Map<UUID, ArrayDeque<Flag>> flags = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<UUID, ArrayDeque<Flag>> flags = new ConcurrentHashMap<>();
 
     public FlagContext(long windowMs) {
         this.windowMs = windowMs;
     }
 
     public void record(UUID uuid, String check, long nowMs) {
-        ArrayDeque<Flag> deque = flags.computeIfAbsent(uuid, k -> new ArrayDeque<>());
-        synchronized (deque) {
-            deque.addLast(new Flag(nowMs, check));
+        record(uuid, check, check, nowMs);
+    }
+
+    public void record(UUID uuid, String check, String alternativeName, long nowMs) {
+        String alt = alternativeName == null || alternativeName.isEmpty() ? check : alternativeName;
+        flags.compute(uuid, (k, existing) -> {
+            ArrayDeque<Flag> deque = existing == null ? new ArrayDeque<>() : existing;
+            deque.addLast(new Flag(nowMs, check, alt));
             prune(deque, nowMs);
-        }
+            return deque;
+        });
     }
 
     public void clear(UUID uuid) {
@@ -34,19 +49,19 @@ public final class FlagContext {
     }
 
     public List<FlagCount> snapshot(UUID uuid, long nowMs) {
-        ArrayDeque<Flag> deque = flags.get(uuid);
-        if (deque == null) {
-            return List.of();
-        }
-        Map<String, Integer> counts = new LinkedHashMap<>();
-        synchronized (deque) {
+        Map<String, Counter> counts = new LinkedHashMap<>();
+        flags.computeIfPresent(uuid, (k, deque) -> {
             prune(deque, nowMs);
             for (Flag f : deque) {
-                counts.merge(f.check(), 1, Integer::sum);
+                counts.computeIfAbsent(f.check(), ignored -> new Counter(f.alternativeName())).count++;
             }
+            return deque;
+        });
+        if (counts.isEmpty()) {
+            return List.of();
         }
-        List<FlagCount> result = new ArrayList<>();
-        counts.forEach((check, count) -> result.add(new FlagCount(check, count)));
+        List<FlagCount> result = new ArrayList<>(counts.size());
+        counts.forEach((check, c) -> result.add(new FlagCount(check, c.alternativeName, c.count)));
         result.sort(Comparator.comparingInt(FlagCount::count).reversed());
         return List.copyOf(result);
     }

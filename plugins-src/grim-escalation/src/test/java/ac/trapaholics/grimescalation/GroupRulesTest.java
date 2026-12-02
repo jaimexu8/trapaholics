@@ -23,6 +23,10 @@ class GroupRulesTest {
                 checks: ["Interact", "Aim"]
                 commands:
                   - "10:0 grimescalate kick %player% Combat %check_name% Unfair combat advantage"
+              Knockback:
+                checks: ["Knockback", "Explosion"]
+                commands:
+                  - "30:0 grimescalate kick %player% Knockback %check_name% Unfair combat advantage"
             """;
 
     @Test
@@ -43,5 +47,17 @@ class GroupRulesTest {
         assertEquals(OptionalInt.of(9), rules.flagsInGroup("TimerLimit", flags));
         assertEquals(OptionalInt.of(4), rules.flagsInGroup("Combat", flags));
         assertEquals(OptionalInt.empty(), rules.flagsInGroup("Nope", flags));
+    }
+
+    @Test
+    void matchesAndExcludesByAlternativeName() throws Exception {
+        GroupRules rules = GroupRules.parse(YAML);
+        List<FlagCount> flags = List.of(
+                new FlagCount("AntiKB", "Knockback", 30),
+                new FlagCount("Explosion", "Explosion", 2),
+                new FlagCount("TimerAlias", "TimerLimit", 7));
+        assertEquals(OptionalInt.of(32), rules.flagsInGroup("Knockback", flags));
+        assertEquals(OptionalInt.of(0), rules.flagsInGroup("Timer", flags));
+        assertEquals(OptionalInt.of(7), rules.flagsInGroup("TimerLimit", flags));
     }
 }

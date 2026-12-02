@@ -44,4 +44,11 @@ class FlagContextTest {
         ctx.record(uuid, "A", NOW);
         assertTrue(ctx.snapshot(other, NOW).isEmpty());
     }
+
+    @Test
+    void preservesAlternativeNameInSnapshot() {
+        ctx.record(uuid, "AntiKB", "Knockback", NOW - 10);
+        ctx.record(uuid, "AntiKB", "Knockback", NOW);
+        assertEquals(List.of(new FlagCount("AntiKB", "Knockback", 2)), ctx.snapshot(uuid, NOW));
+    }
 }
