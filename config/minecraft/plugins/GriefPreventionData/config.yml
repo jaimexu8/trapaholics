@@ -13,6 +13,7 @@ GriefPrevention:
     # Blocks a player must move between 10-minute checks to earn claim blocks.
     Accrued Idle Threshold: 5
     AccruedIdlePercent: 0
+    AutomaticNewPlayerClaimsRadius: 4
   PvP:
     # Spawn PvP is handled by the WorldGuard spawn region.
     ProtectFreshSpawns: false
@@ -20,5 +21,10 @@ GriefPrevention:
   # Claims stay protected via BlockLandClaimExplosions and Claims.Fire*InClaims;
   # spawn stays protected by WorldGuard.
   BlockSurfaceCreeperExplosions: false
+  BlockSurfaceOtherExplosions: false
+  LimitSkyTrees: false
+  ProtectItemsDroppedOnDeath:
+    PvPWorlds: false
+    NonPvPWorlds: false
   FireSpreads: true
   FireDestroys: true
