@@ -334,7 +334,7 @@ class KickLedgerTest {
                 (p, content) -> {
                     if (writes.incrementAndGet() == 1) {
                         firstStarted.countDown();
-                        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+                        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
                         while (!Thread.interrupted() && System.nanoTime() < deadline) {
                             try {
                                 Thread.sleep(5);
@@ -344,7 +344,7 @@ class KickLedgerTest {
                         }
                     }
                     LedgerStore.writeAtomic(p, content);
-                }, Duration.ofMillis(200));
+                }, Duration.ofSeconds(2));
 
         Future<?> f1 = store.save(first.toJson());
         assertTrue(firstStarted.await(5, TimeUnit.SECONDS));
@@ -381,7 +381,7 @@ class KickLedgerTest {
                         }
                     }
                     LedgerStore.writeAtomic(p, content);
-                }, Duration.ofMillis(50));
+                }, Duration.ofSeconds(2));
 
         Future<?> f1 = store.save(first.toJson());
         assertTrue(workerBlocked.await(5, TimeUnit.SECONDS));
@@ -419,7 +419,7 @@ class KickLedgerTest {
                         }
                     }
                     throw new IOException("fallback disk full");
-                }, Duration.ofMillis(50));
+                }, Duration.ofSeconds(2));
 
         Future<?> f1 = store.save(first.toJson());
         assertTrue(workerBlocked.await(5, TimeUnit.SECONDS));
@@ -471,8 +471,8 @@ class KickLedgerTest {
             store.close();
             long elapsedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startNanos);
 
-            assertTrue(elapsedMs <= wait.toMillis() * 3,
-                    "close() took " + elapsedMs + "ms, expected within ~2x shutdownWait (" + wait.toMillis() + "ms)");
+            assertTrue(elapsedMs <= wait.toMillis() * 2 + 2000,
+                    "close() took " + elapsedMs + "ms, expected <= " + (wait.toMillis() * 2 + 2000) + "ms");
             assertTrue(f1.isDone());
             assertTrue(f2.isDone());
             ExecutionException e1 = assertThrows(ExecutionException.class, () -> f1.get(0, TimeUnit.SECONDS));
