@@ -1,16 +1,30 @@
 package ac.trapaholics.grimescalation;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.channels.ClosedByInterruptException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
 import java.util.logging.Logger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -180,5 +194,194 @@ class KickLedgerTest {
         assertEquals(List.of("Simulation"),
                 ledger.kicksSince(b, 0).stream().map(KickRecord::check).toList());
         assertEquals(new BanRecord(1800000002000L, 1800043202000L), ledger.lastBan(b).orElseThrow());
+    }
+
+    private static Logger capturingLogger(List<LogRecord> records) {
+        Logger logger = Logger.getAnonymousLogger();
+        logger.setUseParentHandlers(false);
+        logger.addHandler(new Handler() {
+            @Override
+            public void publish(LogRecord record) {
+                synchronized (records) {
+                    records.add(record);
+                }
+            }
+
+            @Override
+            public void flush() {
+            }
+
+            @Override
+            public void close() {
+            }
+        });
+        return logger;
+    }
+
+    @Test
+    void storeQuarantinesInvalidUtf8BytesAndStartsEmpty(@TempDir Path dir) throws IOException {
+        Path file = dir.resolve("kicks.json");
+        byte[] invalidUtf8 = new byte[] {(byte) 0xFF, (byte) 0xFE, (byte) 0x80, (byte) 0xC3, 0x28};
+        Files.write(file, invalidUtf8);
+        TestClock clock = new TestClock(NOW + 99);
+        List<LogRecord> logs = new ArrayList<>();
+
+        try (LedgerStore store = new LedgerStore(file, capturingLogger(logs), clock)) {
+            assertTrue(store.load().kicksSince(a, 0).isEmpty());
+        }
+
+        assertFalse(Files.exists(file));
+        Path backup = dir.resolve("kicks.json.corrupt-" + (NOW + 99));
+        assertTrue(Files.exists(backup));
+        assertArrayEquals(invalidUtf8, Files.readAllBytes(backup));
+        assertTrue(logs.stream().anyMatch(r -> r.getLevel() == Level.SEVERE));
+    }
+
+    @Test
+    void storePropagatesWriteFailureAndRetainsPendingForNextFlush(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("kicks.json");
+        KickLedger ledger = new KickLedger();
+        ledger.recordKick(a, "A", new KickRecord(NOW, "Misc", "x", "r"));
+        String json = ledger.toJson();
+
+        AtomicInteger attempts = new AtomicInteger();
+        List<LogRecord> logs = new ArrayList<>();
+        LedgerStore store = new LedgerStore(file, capturingLogger(logs), new TestClock(NOW), (p, content) -> {
+            if (attempts.incrementAndGet() == 1) {
+                throw new IOException("simulated disk full");
+            }
+            LedgerStore.writeAtomic(p, content);
+        }, Duration.ofSeconds(5));
+
+        Future<?> failed = store.save(json);
+        ExecutionException ex = assertThrows(ExecutionException.class, () -> failed.get(5, TimeUnit.SECONDS));
+        assertTrue(ex.getCause() instanceof UncheckedIOException);
+        assertEquals("simulated disk full", ex.getCause().getCause().getMessage());
+        assertTrue(logs.stream().anyMatch(r -> r.getLevel() == Level.SEVERE));
+        assertFalse(Files.exists(file));
+
+        store.close();
+        assertEquals(2, attempts.get());
+        assertEquals(json, store.load().toJson());
+    }
+
+    @Test
+    void storeFailingWriteReplacedByNewerSnapshotWritesNewer(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("kicks.json");
+        KickLedger first = new KickLedger();
+        first.recordKick(a, "A", new KickRecord(NOW, "Misc", "c1", "r"));
+        KickLedger second = new KickLedger();
+        second.recordKick(a, "A", new KickRecord(NOW, "Misc", "c1", "r"));
+        second.recordKick(a, "A", new KickRecord(NOW + 1, "Combat", "c2", "r"));
+
+        AtomicInteger attempts = new AtomicInteger();
+        List<LogRecord> logs = new ArrayList<>();
+        try (LedgerStore store = new LedgerStore(file, capturingLogger(logs), new TestClock(NOW), (p, content) -> {
+            if (attempts.incrementAndGet() == 1) {
+                throw new IOException("transient");
+            }
+            LedgerStore.writeAtomic(p, content);
+        }, Duration.ofSeconds(5))) {
+            assertThrows(ExecutionException.class, () -> store.save(first.toJson()).get(5, TimeUnit.SECONDS));
+            store.save(second.toJson()).get(5, TimeUnit.SECONDS);
+            assertEquals(second.toJson(), store.load().toJson());
+        }
+    }
+
+    @Test
+    void storeFailingWriteOnUnwritableTargetPropagatesError(@TempDir Path dir) throws IOException {
+        Path blockingFile = dir.resolve("not-a-directory");
+        Files.writeString(blockingFile, "blocker");
+        Path file = blockingFile.resolve("kicks.json");
+        List<LogRecord> logs = new ArrayList<>();
+
+        try (LedgerStore store = new LedgerStore(file, capturingLogger(logs), new TestClock(NOW))) {
+            Future<?> f = store.save("{\"players\":{}}");
+            assertThrows(ExecutionException.class, () -> f.get(5, TimeUnit.SECONDS));
+        }
+        assertTrue(logs.stream().anyMatch(r -> r.getLevel() == Level.SEVERE));
+    }
+
+    @Test
+    void storeWritesOffCallingThreadDuringNormalOperation(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("kicks.json");
+        String callerThread = Thread.currentThread().getName();
+        AtomicReference<String> writerThread = new AtomicReference<>();
+        try (LedgerStore store = new LedgerStore(file, capturingLogger(new ArrayList<>()), new TestClock(NOW),
+                (p, content) -> {
+                    writerThread.set(Thread.currentThread().getName());
+                    LedgerStore.writeAtomic(p, content);
+                }, Duration.ofSeconds(5))) {
+            store.save("{\"players\":{}}").get(5, TimeUnit.SECONDS);
+        }
+        assertEquals("GrimEscalation-ledger", writerThread.get());
+        assertNotEquals(callerThread, writerThread.get());
+    }
+
+    @Test
+    void storeCloseFlushesFinalSnapshotWhenWriterIsSlow(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("kicks.json");
+        KickLedger first = new KickLedger();
+        first.recordKick(a, "A", new KickRecord(NOW, "Misc", "c1", "r"));
+        KickLedger second = new KickLedger();
+        second.recordKick(a, "A", new KickRecord(NOW, "Misc", "c1", "r"));
+        second.recordKick(a, "A", new KickRecord(NOW + 1, "Combat", "c2", "r"));
+
+        CountDownLatch firstStarted = new CountDownLatch(1);
+        AtomicInteger writes = new AtomicInteger();
+        LedgerStore store = new LedgerStore(file, capturingLogger(new ArrayList<>()), new TestClock(NOW),
+                (p, content) -> {
+                    if (writes.incrementAndGet() == 1) {
+                        firstStarted.countDown();
+                        long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(200);
+                        while (System.nanoTime() < deadline) {
+                            try {
+                                Thread.sleep(20);
+                            } catch (InterruptedException ignored) {
+                            }
+                        }
+                    }
+                    LedgerStore.writeAtomic(p, content);
+                }, Duration.ofMillis(30));
+
+        store.save(first.toJson());
+        assertTrue(firstStarted.await(5, TimeUnit.SECONDS));
+        store.save(second.toJson());
+        store.close();
+
+        assertEquals(second.toJson(), store.load().toJson());
+    }
+
+    @Test
+    void storeCloseFlushesFinalSnapshotWhenWriterIsBlocked(@TempDir Path dir) throws Exception {
+        Path file = dir.resolve("kicks.json");
+        KickLedger first = new KickLedger();
+        first.recordKick(a, "A", new KickRecord(NOW, "Misc", "c1", "r"));
+        KickLedger second = new KickLedger();
+        second.recordKick(a, "A", new KickRecord(NOW, "Misc", "c1", "r"));
+        second.recordKick(a, "A", new KickRecord(NOW + 1, "Combat", "c2", "r"));
+
+        CountDownLatch workerBlocked = new CountDownLatch(1);
+        CountDownLatch neverReleased = new CountDownLatch(1);
+        LedgerStore store = new LedgerStore(file, capturingLogger(new ArrayList<>()), new TestClock(NOW),
+                (p, content) -> {
+                    if (Thread.currentThread().getName().equals("GrimEscalation-ledger")) {
+                        workerBlocked.countDown();
+                        try {
+                            neverReleased.await();
+                        } catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
+                            throw new ClosedByInterruptException();
+                        }
+                    }
+                    LedgerStore.writeAtomic(p, content);
+                }, Duration.ofMillis(50));
+
+        store.save(first.toJson());
+        assertTrue(workerBlocked.await(5, TimeUnit.SECONDS));
+        store.save(second.toJson());
+        store.close();
+
+        assertEquals(second.toJson(), store.load().toJson());
     }
 }
