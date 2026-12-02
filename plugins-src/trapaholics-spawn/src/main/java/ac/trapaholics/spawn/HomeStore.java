@@ -1,4 +1,4 @@
-package net.trapaholics.spawn;
+package ac.trapaholics.spawn;
 
 import java.io.IOException;
 import java.nio.file.AtomicMoveNotSupportedException;

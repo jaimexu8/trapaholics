@@ -2,11 +2,11 @@
 # Builds/downloads the plugin jars that are NOT pulled from Modrinth by compose,
 # using only Docker on the host (JDK 25 builder image, see scripts/plugins/).
 #
-#   trapaholics-spawn (ours) -> plugins-built/minecraft/  (plugins-src/trapaholics-spawn, Maven, unit-tested)
 #   CoreProtect CE 25.0      -> plugins-built/minecraft/  (source build, Paper 26.3)
 #   EssentialsX(+Spawn) dev  -> plugins-built/minecraft/  (sha256-verified)
 #   Floodgate Spigot         -> plugins-built/minecraft/  (sha256-verified)
 #   GrimEscalation (ours)    -> plugins-built/minecraft/  (plugins-src/grim-escalation, Gradle, unit-tested)
+#   trapaholics-spawn (ours) -> plugins-built/minecraft/  (plugins-src/trapaholics-spawn, Gradle, unit-tested)
 #   Geyser Standalone        -> plugins-built/geyser/     (sha256-verified)
 #
 # Pins live in scripts/plugins/versions.env. Output dirs are gitignored.
@@ -91,20 +91,6 @@ fetch_verified() {
   ' _ "$url" "$sha" "$dest"
 }
 
-# --- trapaholics-spawn ------------------------------------------------------
-log "Building and testing trapaholics-spawn (plugins-src/trapaholics-spawn)"
-rm -rf "$WORK/src/trapaholics-spawn"
-mkdir -p "$WORK/src/trapaholics-spawn"
-tar -C "$ROOT/plugins-src/trapaholics-spawn" --exclude=target -cf - . \
-  | tar -C "$WORK/src/trapaholics-spawn" -xf -
-in_builder bash -euo pipefail -c '
-  cd src/trapaholics-spawn
-  mvn -B -q clean package
-'
-ts_jar="$(find "$WORK/src/trapaholics-spawn/target" -maxdepth 1 -name 'trapaholics-spawn-*.jar' \
-          ! -name 'original-*' | head -n1)"
-[[ -n "$ts_jar" && -f "$ts_jar" ]] || die "trapaholics-spawn jar not found in target/"
-
 # --- CoreProtect ------------------------------------------------------------
 checkout coreprotect "$COREPROTECT_REPO" "$COREPROTECT_REF" "$COREPROTECT_COMMIT"
 log "Building CoreProtect @ $COREPROTECT_COMMIT"
@@ -138,6 +124,19 @@ in_builder bash -euo pipefail -c '
 '
 ge_jar="$(find "$WORK/src/grim-escalation/build/libs" -maxdepth 1 -name 'GrimEscalation-*.jar' | head -n1)"
 [[ -n "$ge_jar" && -f "$ge_jar" ]] || die "GrimEscalation jar not found in build/libs"
+
+# --- trapaholics-spawn ------------------------------------------------------
+log "Building trapaholics-spawn (plugins-src/trapaholics-spawn)"
+rm -rf "$WORK/src/trapaholics-spawn"
+mkdir -p "$WORK/src/trapaholics-spawn"
+tar -C "$ROOT/plugins-src/trapaholics-spawn" --exclude=.gradle --exclude=.gradle-home --exclude=build -cf - . \
+  | tar -C "$WORK/src/trapaholics-spawn" -xf -
+in_builder bash -euo pipefail -c '
+  cd src/trapaholics-spawn
+  ./gradlew --no-daemon --console=plain build
+'
+ts_jar="$(find "$WORK/src/trapaholics-spawn/build/libs" -maxdepth 1 -name 'trapaholics-spawn-*.jar' | head -n1)"
+[[ -n "$ts_jar" && -f "$ts_jar" ]] || die "trapaholics-spawn jar not found in build/libs"
 
 # --- Floodgate + Geyser -----------------------------------------------------
 fetch_verified "$FLOODGATE_URL" "$FLOODGATE_SHA256" "floodgate-spigot.jar"

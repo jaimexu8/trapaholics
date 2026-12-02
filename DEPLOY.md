@@ -105,7 +105,7 @@ scripts/build-plugins.sh
 
 This builds a small builder image (Maven + JDK 25), then:
 
-- builds **trapaholics-spawn** (`plugins-src/trapaholics-spawn`, Maven + unit tests) → `plugins-built/minecraft/`
+- builds **trapaholics-spawn** (`plugins-src/trapaholics-spawn`, Gradle + unit tests) → `plugins-built/minecraft/`
 - builds **CoreProtect CE 25.0** (commit `a561c56`, targets 26.3) with
   `-Dproject.branch=development` (required for master CE builds) → `plugins-built/minecraft/`
 - downloads **EssentialsX + EssentialsXSpawn 2.22.1-dev+28-f8724e2** (CI #1833) with sha256

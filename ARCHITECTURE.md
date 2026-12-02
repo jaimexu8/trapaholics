@@ -314,7 +314,7 @@ trapaholics/
 ├── relay/                   ← frps config deployed to the GCP VM
 ├── .env                     ← secrets (gitignored)
 ├── config/                  ← tracked config templates and patches
-├── plugins-src/             ← our own plugins (grim-escalation), built by scripts/build-plugins.sh
+├── plugins-src/             ← our own plugins (grim-escalation, trapaholics-spawn), built by scripts/build-plugins.sh
 ├── scripts/                 ← plugin builds, LuckPerms setup, backup/, smoke test
 ├── systemd/                 ← backup services and timers
 ├── docs/BACKUPS.md

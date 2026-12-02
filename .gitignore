@@ -20,8 +20,7 @@ rclone.conf
 # Local smoke-test artefacts (never commit)
 /.smoke-data/
 
-# Build state for plugins-src/*
+# Gradle state for plugins-src/*
 /plugins-src/*/.gradle/
 /plugins-src/*/.gradle-home/
 /plugins-src/*/build/
-/plugins-src/*/target/

@@ -1,4 +1,4 @@
-package net.trapaholics.spawn;
+package ac.trapaholics.spawn;
 
 import java.util.Locale;
 import java.util.Objects;

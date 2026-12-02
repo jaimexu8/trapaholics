@@ -1,4 +1,4 @@
-package net.trapaholics.spawn;
+package ac.trapaholics.spawn;
 
 public final class BedLocationResolver {
     public interface BlockQuery {

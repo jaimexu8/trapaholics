@@ -1,4 +1,4 @@
-package net.trapaholics.spawn;
+package ac.trapaholics.spawn;
 
 import java.util.Optional;
 import java.util.logging.Level;

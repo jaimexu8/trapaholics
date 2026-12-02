@@ -1,4 +1,4 @@
-package net.trapaholics.spawn;
+package ac.trapaholics.spawn;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;

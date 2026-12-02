@@ -1,4 +1,4 @@
-package net.trapaholics.spawn;
+package ac.trapaholics.spawn;
 
 import java.nio.file.Path;
 import org.bukkit.Bukkit;

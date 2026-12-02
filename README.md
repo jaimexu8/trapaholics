@@ -192,7 +192,7 @@ A single Paper 26.3 server hosts both Survival and Creative worlds so chat, tab 
 ├── relay/                   # frps compose and config deployed to the GCP relay VM
 ├── plugins-src/
 │   ├── grim-escalation/     # Our GrimEscalation Paper plugin (Gradle, JUnit tests)
-│   └── trapaholics-spawn/   # Our per-world-group spawn/home/respawn plugin (Maven, JUnit tests)
+│   └── trapaholics-spawn/   # Our per-world-group spawn/home/respawn plugin (Gradle, JUnit tests)
 ├── config/
 │   ├── geyser/              # Geyser Standalone config template (seeded once)
 │   ├── mariadb/init/        # Idempotent DB and user init script (luckperms, coreprotect)
@@ -252,6 +252,10 @@ bash scripts/luckperms/test/test-setup-wait.sh
 
 # GrimEscalation unit tests (JDK 25 Gradle image; build-plugins.sh also runs them)
 (cd plugins-src/grim-escalation && docker run --rm -u "$(id -u):$(id -g)" -e GRADLE_USER_HOME=/tmp/gradle \
+  -v "$PWD":/w -w /w gradle:9.2-jdk25 ./gradlew --no-daemon test)
+
+# trapaholics-spawn unit tests (same image; build-plugins.sh also runs them)
+(cd plugins-src/trapaholics-spawn && docker run --rm -u "$(id -u):$(id -g)" -e GRADLE_USER_HOME=/tmp/gradle \
   -v "$PWD":/w -w /w gradle:9.2-jdk25 ./gradlew --no-daemon test)
 
 # Full local smoke test (refuses to run beside live ./minecraft, ./geyser, ./mariadb)
