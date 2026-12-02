@@ -11,25 +11,22 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Location;
 import org.bukkit.Tag;
 import org.bukkit.World;
-import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.block.Action;
-import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
-import org.bukkit.inventory.EquipmentSlot;
 
 public final class SpawnHomeListeners implements Listener {
-    private record RespawnAudit(String deathWorld, String group, String source) {
+    private record PendingRespawn(String fromWorld, SpawnHomeService.ResolvedTarget target) {
     }
 
     private final SpawnHomeService service;
     private final HomeStore homeStore;
     private final Logger logger;
-    private final Map<UUID, RespawnAudit> pendingAudits = new ConcurrentHashMap<>();
+    private final Map<UUID, PendingRespawn> pendingRespawns = new ConcurrentHashMap<>();
 
     public SpawnHomeListeners(SpawnHomeService service, HomeStore homeStore, Logger logger) {
         this.service = service;
@@ -39,134 +36,128 @@ public final class SpawnHomeListeners implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onPlayerSetSpawn(PlayerSetSpawnEvent event) {
-        if (event.getCause() == PlayerSetSpawnEvent.Cause.PLUGIN && event.isForced() && event.getLocation() != null) {
+        Player player = event.getPlayer();
+        Location location = event.getLocation();
+        if (SpawnRules.cancelSpawnWrite(event.getCause(), event.isForced(), location != null)) {
             event.setCancelled(true);
+            logger.info("Cancelled forced plugin respawn write player=" + player.getName()
+                    + " loc=" + format(location));
             return;
         }
-        if (event.getCause() != PlayerSetSpawnEvent.Cause.BED) {
+        if (location == null || location.getWorld() == null) {
             return;
         }
-        Location newSpawn = event.getLocation();
-        if (newSpawn == null || newSpawn.getWorld() == null) {
+        World world = location.getWorld();
+        if (!SpawnRules.recordsBedHome(event.getCause(), world.getName(), world.getEnvironment())) {
             return;
         }
-        World world = newSpawn.getWorld();
-        if (world.getEnvironment() != World.Environment.NORMAL || !WorldGroups.isOverworld(world.getName())) {
-            return;
-        }
-        recordBedHome(event.getPlayer(), world, newSpawn.getBlockX(), newSpawn.getBlockY(), newSpawn.getBlockZ());
+        BlockPos bed = blockPos(location);
+        SpawnHomeService.HomeSetResult result = saveBedHome(
+                player, world, bed, MultiverseSpawnLookup.toHomePosition(player.getLocation()));
+        event.setNotifyPlayer(true);
+        event.setNotification(result.saved()
+                ? Messages.homeSet(result.group(), result.replaced())
+                : Messages.saveFailed(result.group()));
+        logger.info("Bed home set player=" + player.getName()
+                + " group=" + result.group()
+                + " saved=" + result.saved()
+                + " replaced=" + result.replaced()
+                + " bed=" + world.getName() + bed);
     }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onBedInteractFallback(PlayerInteractEvent event) {
-        if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getHand() != EquipmentSlot.HAND) {
-            return;
-        }
-        Block block = event.getClickedBlock();
-        if (block == null || !Tag.BEDS.isTagged(block.getType())) {
-            return;
-        }
-        Player player = event.getPlayer();
-        if (player.isSneaking() && !player.getInventory().getItemInMainHand().getType().isAir()) {
-            return;
-        }
-        World world = block.getWorld();
-        if (world.getEnvironment() != World.Environment.NORMAL || !WorldGroups.isOverworld(world.getName())) {
-            return;
-        }
-        if (service.getHome(player.getUniqueId(), world.getName()).isPresent()) {
-            return;
-        }
-        Location existing = player.getRespawnLocation(false);
-        if (existing != null && world.equals(existing.getWorld())
-                && existing.distanceSquared(block.getLocation()) <= 4.0) {
-            recordBedHome(player, world, block.getX(), block.getY(), block.getZ());
-        }
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onPlayerJoin(PlayerJoinEvent event) {
+        adoptExistingBed(event.getPlayer(), null, "join");
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onPlayerRespawn(PlayerRespawnEvent event) {
         Player player = event.getPlayer();
-        String deathWorld = player.getWorld().getName();
-        Optional<SpawnHomeService.ResolvedTarget> resolved = service.resolveRespawn(player.getUniqueId(), deathWorld);
-
-        if (!event.isAnchorSpawn()) {
-            Location vanillaRespawn = player.getRespawnLocation(false);
-            if (vanillaRespawn != null && vanillaRespawn.getWorld() != null
-                    && vanillaRespawn.getWorld().getEnvironment() != World.Environment.NORMAL) {
-                player.setRespawnLocation(null);
-                logger.info("Cleared stale non-overworld respawn point player=" + player.getName()
-                        + " stale=" + MultiverseSpawnLookup.toHomePosition(vanillaRespawn).format());
-            }
+        String fromWorld = player.getWorld().getName();
+        if (event.isBedSpawn()) {
+            adoptExistingBed(player, WorldGroups.groupOf(fromWorld), "respawn");
         }
 
-        if (resolved.isPresent()) {
-            SpawnHomeService.ResolvedTarget target = resolved.get();
-            Optional<Location> loc = MultiverseSpawnLookup.toBukkitLocation(target.position());
-            if (loc.isPresent()) {
-                event.setRespawnLocation(loc.get());
-                String source = target.source() == SpawnHomeService.TargetSource.HOME ? "home" : "group-spawn";
-                pendingAudits.put(player.getUniqueId(), new RespawnAudit(deathWorld, target.group(), source));
-                return;
-            }
+        Location point = player.getRespawnLocation(false);
+        if (point != null && point.getWorld() != null
+                && SpawnRules.clearStalePoint(event.isAnchorSpawn(), point.getWorld().getEnvironment())) {
+            player.setRespawnLocation(null);
+            logger.info("Cleared stale non-overworld respawn point player=" + player.getName()
+                    + " stale=" + format(point));
         }
-        pendingAudits.put(player.getUniqueId(), new RespawnAudit(deathWorld, WorldGroups.groupOf(deathWorld), "fallback"));
+
+        Optional<SpawnHomeService.ResolvedTarget> resolved = service.resolveRespawn(player.getUniqueId(), fromWorld);
+        Optional<Location> destination = resolved.flatMap(t -> MultiverseSpawnLookup.toBukkitLocation(t.position()));
+        if (destination.isPresent()) {
+            event.setRespawnLocation(destination.get());
+            pendingRespawns.put(player.getUniqueId(), new PendingRespawn(fromWorld, resolved.get()));
+        } else {
+            pendingRespawns.put(player.getUniqueId(), new PendingRespawn(fromWorld, null));
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onPlayerRespawnAudit(PlayerRespawnEvent event) {
         Player player = event.getPlayer();
-        RespawnAudit audit = pendingAudits.remove(player.getUniqueId());
-        String deathWorld = audit != null ? audit.deathWorld() : player.getWorld().getName();
-        String group = audit != null ? audit.group() : WorldGroups.groupOf(deathWorld);
-        String source = audit != null ? audit.source() : "unknown";
-        Location finalLoc = event.getRespawnLocation();
-        String respawnStr = (finalLoc != null && finalLoc.getWorld() != null)
-                ? MultiverseSpawnLookup.toHomePosition(finalLoc).format()
-                : "null";
-        logger.info("Respawn player=" + player.getName()
-                + " reason=" + event.getRespawnReason()
-                + " deathWorld=" + deathWorld
-                + " group=" + group
-                + " source=" + source
-                + " respawn=" + respawnStr);
+        PendingRespawn pending = pendingRespawns.remove(player.getUniqueId());
+        String fromWorld = pending != null ? pending.fromWorld() : player.getWorld().getName();
+        SpawnHomeService.ResolvedTarget target = pending != null ? pending.target() : null;
+        logger.info(SpawnRules.respawnLogLine(
+                player.getName(), event.getRespawnReason(), fromWorld, target, format(event.getRespawnLocation())));
+        if (target != null && target.homeRejected()) {
+            player.sendMessage(Component.text(Messages.homeRejected(target), NamedTextColor.YELLOW));
+        }
     }
 
     @EventHandler
     public void onPlayerQuit(PlayerQuitEvent event) {
         UUID id = event.getPlayer().getUniqueId();
-        pendingAudits.remove(id);
+        pendingRespawns.remove(id);
         homeStore.evict(id);
     }
 
-    private void recordBedHome(Player player, World world, int bx, int by, int bz) {
-        HomePosition playerPos = MultiverseSpawnLookup.toHomePosition(player.getLocation());
-        HomePosition bedHome = BedLocationResolver.resolveStandingPosition(
-                world.getName(),
-                bx,
-                by,
-                bz,
-                playerPos,
-                new BedLocationResolver.BlockQuery() {
-                    @Override
-                    public boolean isPassable(int x, int y, int z) {
-                        return world.getBlockAt(x, y, z).isPassable();
-                    }
-
-                    @Override
-                    public boolean isSolid(int x, int y, int z) {
-                        return world.getBlockAt(x, y, z).getType().isSolid();
-                    }
-                }
-        );
-        SpawnHomeService.HomeSetResult result = service.setHome(player.getUniqueId(), world.getName(), bedHome);
-        player.sendMessage(Component.text(
-                "Home and respawn point set for " + result.group() + ".",
-                NamedTextColor.GREEN
-        ));
-        logger.info("Bed home set player=" + player.getName()
+    private void adoptExistingBed(Player player, String requiredGroup, String trigger) {
+        Location point = player.getRespawnLocation(false);
+        if (point == null || point.getWorld() == null) {
+            return;
+        }
+        World world = point.getWorld();
+        String group = requiredGroup != null ? requiredGroup : WorldGroups.groupOf(world.getName());
+        boolean hasHome = service.hasHome(player.getUniqueId(), group);
+        if (hasHome) {
+            return;
+        }
+        BlockPos bed = blockPos(point);
+        boolean isBed = Tag.BEDS.isTagged(world.getBlockAt(bed.x(), bed.y(), bed.z()).getType());
+        if (!SpawnRules.adoptBed(hasHome, group, world.getName(), world.getEnvironment(), isBed)) {
+            return;
+        }
+        SpawnHomeService.HomeSetResult result = saveBedHome(player, world, bed, null);
+        if (!result.saved()) {
+            player.sendMessage(Messages.saveFailed(result.group()));
+            return;
+        }
+        player.sendMessage(Component.text("Your existing " + result.group()
+                + " bed is now your home and respawn point.", NamedTextColor.GREEN));
+        logger.info("Adopted bed home player=" + player.getName()
                 + " group=" + result.group()
-                + " replaced=" + result.replaced()
-                + " loc=" + bedHome.format());
+                + " trigger=" + trigger
+                + " bed=" + world.getName() + bed);
+    }
+
+    private SpawnHomeService.HomeSetResult saveBedHome(Player player, World world, BlockPos bed, HomePosition near) {
+        HomePosition standing = BedLocationResolver.resolveStandingPosition(
+                world.getName(), bed.x(), bed.y(), bed.z(), near, new BukkitBlocks(world));
+        return service.setHome(player.getUniqueId(), world.getName(), Home.atBed(standing, bed));
+    }
+
+    private static BlockPos blockPos(Location location) {
+        return new BlockPos(location.getBlockX(), location.getBlockY(), location.getBlockZ());
+    }
+
+    private static String format(Location location) {
+        return location != null && location.getWorld() != null
+                ? MultiverseSpawnLookup.toHomePosition(location).format()
+                : "null";
     }
 }

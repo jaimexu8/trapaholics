@@ -201,9 +201,11 @@ Accepted trade-offs and how they're handled:
   `sharables.validate-bed-anchor-respawn-location: false` (excluding
   `-bed_spawn` made Multiverse-Inventories separate `bed_spawn` per world and
   call `setBedSpawnLocation(world.getSpawnLocation(), true)` on every nether/end
-  entry). `trapaholics-spawn` also cancels forced plugin-initiated
-  `PlayerSetSpawnEvent` overwrites so player NBT respawn points are never
-  corrupted on group switches.
+  entry). Multiverse-Inventories still restores a forced `bed_spawn` when a
+  player switches between survival and creative; `trapaholics-spawn` cancels
+  every forced plugin-initiated `PlayerSetSpawnEvent` and logs it
+  (`Cancelled forced plugin respawn write ...`), so player NBT respawn points
+  are never corrupted on group switches.
 - **Gamemode** is forced per world for everyone except admins, who keep their
   current gamemode (admin `*` includes `mv.bypass.gamemode.*`).
 - **Spawn, homes, beds, and respawn (`trapaholics-spawn`):**
@@ -212,22 +214,34 @@ Accepted trade-offs and how they're handled:
     strictly isolated.
   - `/spawn` teleports to the current world group's **overworld** spawn (read
     via Multiverse-Core API), never to a nether/end spawn and never across
-    groups.
+    groups. Admins set it with `/mv setspawn`.
   - **One home per world group** (`plugins/trapaholics-spawn/homes/<uuid>.yml`):
     survival and creative homes are independent. Running `/sethome`,
     `/sethome <name>`, or right-clicking a bed in an overworld sets or replaces
     that group's single home and respawn point (multiple homes are disallowed;
-    beds still explode in nether/end as in vanilla).
+    beds still explode in nether/end as in vanilla). A bed click sends one
+    message (the plugin replaces the vanilla "Respawn point set" notification).
+  - **Existing beds:** a player with no home in a group whose vanilla respawn
+    point is a bed in that group's overworld has the bed adopted as home on join
+    or on respawn (logged as `Adopted bed home`).
   - `/home` teleports to the current group's home, or falls back to that
     group's overworld spawn when no home is set. `/delhome` removes the current
-    group's home.
+    group's home and clears the vanilla respawn point if it is in that group.
   - **Respawn:** dying (or exiting the End) in any dimension of a group respawns
     the player at that group's home, or at that group's overworld spawn if no
-    home is set. Stale forced non-overworld respawn points in player NBT are
-    ignored and cleared. Every respawn logs player, reason, death world, group,
-    source (`home` or `group-spawn`), and final respawn coordinates.
-  - EssentialsX's `home`, `sethome`, `delhome`, `renamehome`, and `spawn`
-    commands are disabled and `respawn-listener-priority` is `none` in
+    home is set. Respawn anchors are overridden the same way (they never set a
+    home). Stale non-overworld respawn points in player NBT are cleared.
+  - **Unsafe homes:** if the home is obstructed, over lava/fire or a long drop,
+    or was set by a bed that has since been broken, `/home` and respawn use the
+    group's overworld spawn and tell the player why.
+  - **Logging:** deaths log `Respawn ... reason=DEATH deathWorld=...`; End exits
+    log `EndExit ... from=...`; both include group, source (`home`,
+    `group-spawn`, or `group-spawn(<reason>)`), and final coordinates.
+  - Home files are written atomically. A failed write leaves the previous home
+    in effect and tells the player; an unreadable file is logged and never
+    overwritten.
+  - EssentialsX's `home`, `sethome`, `delhome`, `renamehome`, `setspawn`, and
+    `spawn` commands are disabled and `respawn-listener-priority` is `none` in
     `config/patches/minecraft/essentials-spawn.json` so two systems never fight.
 - Pre-generate survival with Chunky (DEPLOY.md step 9).
 

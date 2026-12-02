@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
@@ -20,6 +21,10 @@ class SpawnHomeServiceTest {
     private static final HomePosition CREATIVE_SPAWN = new HomePosition("creative", 0.5, 80.0, 0.5, 0, 0);
 
     private static SpawnHomeService newService(Path tmp, Set<String> loadedWorlds) {
+        return newService(tmp, loadedWorlds, home -> HomeSafety.Verdict.SAFE);
+    }
+
+    private static SpawnHomeService newService(Path tmp, Set<String> loadedWorlds, SpawnHomeService.HomeCheck check) {
         Map<String, HomePosition> spawns = Map.of(
                 "survival", SURVIVAL_SPAWN,
                 "creative", CREATIVE_SPAWN
@@ -28,7 +33,8 @@ class SpawnHomeServiceTest {
         return new SpawnHomeService(
                 store,
                 world -> Optional.ofNullable(spawns.get(world)),
-                loadedWorlds::contains
+                loadedWorlds::contains,
+                check
         );
     }
 
@@ -81,7 +87,7 @@ class SpawnHomeServiceTest {
         HomePosition survHome = new HomePosition("survival", 250.5, 65.0, -100.5, 0, 0);
         HomePosition creaHome = new HomePosition("creative", -50.5, 90.0, 75.5, 90, 0);
 
-        assertFalse(service.setHome(player, "survival", survHome).replaced());
+        assertFalse(service.setHome(player, "survival", Home.at(survHome)).replaced());
 
         // Survival dims resolve survival home; creative dims still fall back to creative spawn.
         for (String world : Set.of("survival", "survival_nether", "survival_the_end")) {
@@ -96,7 +102,7 @@ class SpawnHomeServiceTest {
         }
 
         // Setting creative home leaves survival home intact.
-        assertFalse(service.setHome(player, "creative", creaHome).replaced());
+        assertFalse(service.setHome(player, "creative", Home.at(creaHome)).replaced());
         assertEquals(survHome, service.resolveHome(player, "survival_nether").orElseThrow().position());
         assertEquals(creaHome, service.resolveHome(player, "creative_the_end").orElseThrow().position());
         assertEquals(creaHome, service.resolveRespawn(player, "creative_nether").orElseThrow().position());
@@ -109,8 +115,8 @@ class SpawnHomeServiceTest {
         HomePosition first = new HomePosition("survival", 10, 64, 10, 0, 0);
         HomePosition second = new HomePosition("survival", 99, 70, -40, 0, 0);
 
-        assertFalse(service.setHome(player, "survival", first).replaced());
-        assertTrue(service.setHome(player, "survival", second).replaced());
+        assertFalse(service.setHome(player, "survival", Home.at(first)).replaced());
+        assertTrue(service.setHome(player, "survival", Home.at(second)).replaced());
 
         assertEquals(second, service.resolveHome(player, "survival").orElseThrow().position());
         assertEquals(second, service.resolveRespawn(player, "survival_nether").orElseThrow().position());
@@ -121,11 +127,51 @@ class SpawnHomeServiceTest {
         Set<String> loaded = allSixWorlds();
         SpawnHomeService service = newService(tmp, loaded);
         UUID player = UUID.randomUUID();
-        service.setHome(player, "survival_nether", new HomePosition("survival_nether", 12, 64, 12, 0, 0));
+        service.setHome(player, "survival_nether", Home.at(new HomePosition("survival_nether", 12, 64, 12, 0, 0)));
 
         loaded.remove("survival_nether");
         SpawnHomeService.ResolvedTarget resolved = service.resolveRespawn(player, "survival").orElseThrow();
         assertEquals(SURVIVAL_SPAWN, resolved.position());
         assertEquals(SpawnHomeService.TargetSource.GROUP_SPAWN, resolved.source());
+        assertEquals(SpawnHomeService.Fallback.HOME_WORLD_UNLOADED, resolved.fallback());
+    }
+
+    @Test
+    void rejectedHomesFallBackToGroupSpawnWithReason(@TempDir Path tmp) {
+        Map<String, HomeSafety.Verdict> verdicts = new HashMap<>();
+        SpawnHomeService service = newService(tmp, allSixWorlds(),
+                home -> verdicts.getOrDefault(home.position().world(), HomeSafety.Verdict.SAFE));
+        UUID player = UUID.randomUUID();
+        service.setHome(player, "survival", Home.atBed(new HomePosition("survival", 10.5, 64.6, 10.5, 0, 0),
+                new BlockPos(10, 64, 10)));
+
+        verdicts.put("survival", HomeSafety.Verdict.BED_MISSING);
+        SpawnHomeService.ResolvedTarget missing = service.resolveRespawn(player, "survival_the_end").orElseThrow();
+        assertEquals(SURVIVAL_SPAWN, missing.position());
+        assertEquals(SpawnHomeService.Fallback.BED_MISSING, missing.fallback());
+        assertTrue(missing.homeRejected());
+        assertEquals("group-spawn(bed-missing)", missing.describeSource());
+
+        for (HomeSafety.Verdict unsafe : Set.of(HomeSafety.Verdict.OBSTRUCTED, HomeSafety.Verdict.UNSAFE_GROUND)) {
+            verdicts.put("survival", unsafe);
+            SpawnHomeService.ResolvedTarget target = service.resolveHome(player, "survival_nether").orElseThrow();
+            assertEquals(SURVIVAL_SPAWN, target.position());
+            assertEquals(SpawnHomeService.Fallback.HOME_UNSAFE, target.fallback());
+        }
+
+        verdicts.put("survival", HomeSafety.Verdict.SAFE);
+        SpawnHomeService.ResolvedTarget ok = service.resolveRespawn(player, "survival_nether").orElseThrow();
+        assertEquals(SpawnHomeService.TargetSource.HOME, ok.source());
+        assertFalse(ok.homeRejected());
+        assertEquals("home", ok.describeSource());
+    }
+
+    @Test
+    void missingHomeIsNotReportedAsRejected(@TempDir Path tmp) {
+        SpawnHomeService service = newService(tmp, allSixWorlds());
+        SpawnHomeService.ResolvedTarget target = service.resolveRespawn(UUID.randomUUID(), "creative_nether").orElseThrow();
+        assertEquals(SpawnHomeService.Fallback.NO_HOME, target.fallback());
+        assertFalse(target.homeRejected());
+        assertEquals("group-spawn", target.describeSource());
     }
 }

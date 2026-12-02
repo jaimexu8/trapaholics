@@ -306,6 +306,49 @@ location** destination (no extra plugin):
   commands: `/spawn`, `/home`, `/tpa`, portals still go where they point.
 - The location is used exactly as saved (no safety check), like a `/back`.
 
+**Spawns, homes and beds (`trapaholics-spawn`):**
+
+- Group spawns are Multiverse-Core world spawns. Set them with `/mv setspawn`
+  while standing in `survival` or `creative`. EssentialsX `/setspawn` is
+  disabled (`config/patches/minecraft/essentials-spawn.json`); its spawn is not
+  used.
+- Homes are stored in `minecraft/plugins/trapaholics-spawn/homes/<uuid>.yml`,
+  one per world group. Legacy EssentialsX homes
+  (`minecraft/plugins/Essentials/userdata/<uuid>.yml`) are **not** imported.
+- Existing beds carry over: if a player has no home in a group and their vanilla
+  respawn point is a bed in that group's overworld, the bed becomes their home on
+  their next join or first death (log line `Adopted bed home ... trigger=join` or
+  `trigger=respawn`).
+- Respawn anchors are overridden: dying in the nether respawns at the group's
+  home (or overworld spawn) even with a charged anchor, and anchors never set a
+  home.
+- If a home is obstructed or unsafe, or its bed was broken, `/home` and respawn
+  use the group's overworld spawn and tell the player why.
+- **a_very_big_noob** (issue #12) has three legacy EssentialsX homes and a forced
+  nether respawn point (`0, 128, 0`), so nothing is adopted for him. Ask him to
+  right-click his bed or run `/sethome` where he wants his survival home. To set
+  it for him: read the `homes:` section of his
+  `minecraft/plugins/Essentials/userdata/<uuid>.yml`, pick one, and while he is
+  **offline** (the plugin caches homes for online players) write
+  `minecraft/plugins/trapaholics-spawn/homes/<uuid>.yml`:
+
+  ```yaml
+  homes:
+    survival:
+      world: survival
+      x: <x>      # copy x/y/z/yaw/pitch from the Essentials home
+      y: <y>
+      z: <z>
+      yaw: <yaw>
+      pitch: <pitch>
+  ```
+
+  If the chosen home is next to his bed, you can instead point his respawn at
+  the bed block while he is online and let the plugin adopt it at his next death
+  or join:
+  `docker exec minecraft rcon-cli "execute in minecraft:overworld run minecraft:spawnpoint a_very_big_noob <bedX> <bedY> <bedZ>"`
+  (`minecraft:overworld` is the `survival` dimension).
+
 **Admin gamemode vs inventories:** Multiverse-Core `enforce-gamemode` forces
 players into each world's gamemode unless they have `mv.bypass.gamemode.<world>`
 (the node name in Multiverse-Core 5.8.2). Admin `*` includes it, so admins keep

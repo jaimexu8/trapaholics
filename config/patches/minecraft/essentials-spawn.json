@@ -17,6 +17,7 @@
           "sethome",
           "delhome",
           "renamehome",
+          "setspawn",
           "spawn"
         ]
       }

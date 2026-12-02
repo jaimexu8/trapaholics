@@ -13,7 +13,6 @@ commands:
   home:
     description: Teleport to your home for your current world group, or its overworld spawn.
     usage: /home
-    aliases: [homes]
     permission: trapaholics.home
   sethome:
     description: Set or replace your single home and respawn point for your current world group.

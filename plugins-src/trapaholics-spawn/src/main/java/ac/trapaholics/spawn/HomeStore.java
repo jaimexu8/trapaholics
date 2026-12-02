@@ -10,116 +10,166 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 public final class HomeStore {
+    public record WriteResult(boolean saved, boolean existed) {
+    }
+
+    private record Entry(Map<String, Home> homes, boolean readable) {
+    }
+
+    private static final char PATH_SEPARATOR = '/';
+
     private final Path homesDir;
     private final Logger logger;
-    private final Map<UUID, Map<String, HomePosition>> cache = new ConcurrentHashMap<>();
+    private final Map<UUID, Entry> cache = new LinkedHashMap<>();
 
     public HomeStore(Path homesDir, Logger logger) {
         this.homesDir = homesDir;
         this.logger = logger;
     }
 
-    public synchronized Optional<HomePosition> getHome(UUID playerId, String group) {
-        Map<String, HomePosition> homes = loadOrCached(playerId);
-        return Optional.ofNullable(homes.get(group));
+    public synchronized Optional<Home> getHome(UUID playerId, String group) {
+        return Optional.ofNullable(load(playerId).homes().get(group));
     }
 
-    public synchronized boolean setHome(UUID playerId, String group, HomePosition position) {
-        Map<String, HomePosition> homes = loadOrCached(playerId);
-        boolean replaced = homes.put(group, position) != null;
-        save(playerId, homes);
-        return replaced;
+    public synchronized Map<String, Home> getAllHomes(UUID playerId) {
+        return load(playerId).homes();
     }
 
-    public synchronized boolean deleteHome(UUID playerId, String group) {
-        Map<String, HomePosition> homes = loadOrCached(playerId);
-        boolean removed = homes.remove(group) != null;
-        if (removed) {
-            save(playerId, homes);
+    public synchronized WriteResult setHome(UUID playerId, String group, Home home) {
+        Entry entry = load(playerId);
+        boolean existed = entry.homes().containsKey(group);
+        if (!entry.readable()) {
+            logger.severe("Refusing to overwrite unreadable homes file " + fileFor(playerId));
+            return new WriteResult(false, existed);
         }
-        return removed;
+        Map<String, Home> updated = new LinkedHashMap<>(entry.homes());
+        updated.put(group, home);
+        return write(playerId, updated, existed);
     }
 
-    public synchronized Map<String, HomePosition> getAllHomes(UUID playerId) {
-        return Collections.unmodifiableMap(new LinkedHashMap<>(loadOrCached(playerId)));
+    public synchronized WriteResult deleteHome(UUID playerId, String group) {
+        Entry entry = load(playerId);
+        boolean existed = entry.homes().containsKey(group);
+        if (!entry.readable()) {
+            logger.severe("Refusing to overwrite unreadable homes file " + fileFor(playerId));
+            return new WriteResult(false, existed);
+        }
+        if (!existed) {
+            return new WriteResult(true, false);
+        }
+        Map<String, Home> updated = new LinkedHashMap<>(entry.homes());
+        updated.remove(group);
+        return write(playerId, updated, true);
     }
 
     public synchronized void evict(UUID playerId) {
         cache.remove(playerId);
     }
 
-    private Map<String, HomePosition> loadOrCached(UUID playerId) {
+    private WriteResult write(UUID playerId, Map<String, Home> homes, boolean existed) {
+        try {
+            save(playerId, homes);
+        } catch (IOException e) {
+            logger.log(Level.SEVERE, "Failed to save homes for " + playerId, e);
+            return new WriteResult(false, existed);
+        }
+        cache.put(playerId, new Entry(Collections.unmodifiableMap(homes), true));
+        return new WriteResult(true, existed);
+    }
+
+    private Entry load(UUID playerId) {
         return cache.computeIfAbsent(playerId, this::loadFromDisk);
     }
 
-    private Map<String, HomePosition> loadFromDisk(UUID playerId) {
-        Map<String, HomePosition> result = new LinkedHashMap<>();
+    private Entry loadFromDisk(UUID playerId) {
         Path file = fileFor(playerId);
         if (!Files.exists(file)) {
-            return result;
+            return new Entry(Map.of(), true);
         }
-        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file.toFile());
+        try {
+            return new Entry(Collections.unmodifiableMap(parse(file)), true);
+        } catch (IOException | InvalidConfigurationException e) {
+            logger.log(Level.SEVERE, "Unreadable homes file " + file
+                    + "; homes for this player are ignored and the file is left untouched until it is fixed", e);
+            return new Entry(Map.of(), false);
+        }
+    }
+
+    private static Map<String, Home> parse(Path file) throws IOException, InvalidConfigurationException {
+        YamlConfiguration yaml = newYaml();
+        yaml.load(file.toFile());
+        Map<String, Home> result = new LinkedHashMap<>();
         ConfigurationSection section = yaml.getConfigurationSection("homes");
         if (section == null) {
             return result;
         }
         for (String group : section.getKeys(false)) {
             ConfigurationSection entry = section.getConfigurationSection(group);
-            if (entry == null) {
-                continue;
-            }
-            String world = entry.getString("world");
+            String world = entry == null ? null : entry.getString("world");
             if (world == null || world.isEmpty()) {
-                continue;
+                throw new InvalidConfigurationException("home '" + group + "' has no world");
             }
-            result.put(group, new HomePosition(
+            HomePosition position = new HomePosition(
                     world,
                     entry.getDouble("x"),
                     entry.getDouble("y"),
                     entry.getDouble("z"),
                     (float) entry.getDouble("yaw"),
                     (float) entry.getDouble("pitch")
-            ));
+            );
+            ConfigurationSection bed = entry.getConfigurationSection("bed");
+            result.put(group, bed == null
+                    ? Home.at(position)
+                    : Home.atBed(position, new BlockPos(bed.getInt("x"), bed.getInt("y"), bed.getInt("z"))));
         }
         return result;
     }
 
-    private void save(UUID playerId, Map<String, HomePosition> homes) {
-        try {
-            Files.createDirectories(homesDir);
-            Path file = fileFor(playerId);
-            if (homes.isEmpty()) {
-                Files.deleteIfExists(file);
-                return;
-            }
-            YamlConfiguration yaml = new YamlConfiguration();
-            for (Map.Entry<String, HomePosition> entry : homes.entrySet()) {
-                String base = "homes." + entry.getKey() + ".";
-                HomePosition pos = entry.getValue();
-                yaml.set(base + "world", pos.world());
-                yaml.set(base + "x", pos.x());
-                yaml.set(base + "y", pos.y());
-                yaml.set(base + "z", pos.z());
-                yaml.set(base + "yaw", (double) pos.yaw());
-                yaml.set(base + "pitch", (double) pos.pitch());
-            }
-            Path tmp = homesDir.resolve(playerId + ".yml.tmp");
-            yaml.save(tmp.toFile());
-            try {
-                Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            } catch (AtomicMoveNotSupportedException ignored) {
-                Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
-            }
-        } catch (IOException e) {
-            logger.log(Level.SEVERE, "Failed to save homes for " + playerId, e);
+    private void save(UUID playerId, Map<String, Home> homes) throws IOException {
+        Files.createDirectories(homesDir);
+        Path file = fileFor(playerId);
+        if (homes.isEmpty()) {
+            Files.deleteIfExists(file);
+            return;
         }
+        YamlConfiguration yaml = newYaml();
+        ConfigurationSection root = yaml.createSection("homes");
+        for (Map.Entry<String, Home> e : homes.entrySet()) {
+            ConfigurationSection section = root.createSection(e.getKey());
+            HomePosition pos = e.getValue().position();
+            section.set("world", pos.world());
+            section.set("x", pos.x());
+            section.set("y", pos.y());
+            section.set("z", pos.z());
+            section.set("yaw", (double) pos.yaw());
+            section.set("pitch", (double) pos.pitch());
+            e.getValue().bedBlock().ifPresent(bed -> {
+                ConfigurationSection bedSection = section.createSection("bed");
+                bedSection.set("x", bed.x());
+                bedSection.set("y", bed.y());
+                bedSection.set("z", bed.z());
+            });
+        }
+        Path tmp = homesDir.resolve(playerId + ".yml.tmp");
+        yaml.save(tmp.toFile());
+        try {
+            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (AtomicMoveNotSupportedException e) {
+            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
+        }
+    }
+
+    private static YamlConfiguration newYaml() {
+        YamlConfiguration yaml = new YamlConfiguration();
+        yaml.options().pathSeparator(PATH_SEPARATOR);
+        return yaml;
     }
 
     private Path fileFor(UUID playerId) {

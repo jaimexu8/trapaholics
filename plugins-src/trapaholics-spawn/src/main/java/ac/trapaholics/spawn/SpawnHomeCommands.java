@@ -63,31 +63,35 @@ public final class SpawnHomeCommands implements TabExecutor {
             return true;
         }
         SpawnHomeService.ResolvedTarget target = resolved.get();
-        Component msg = target.source() == SpawnHomeService.TargetSource.HOME
-                ? Component.text("Teleported to your " + target.group() + " home.", NamedTextColor.GREEN)
-                : Component.text("No home set for " + target.group() + "; teleported to " + target.group() + " spawn.",
-                        NamedTextColor.YELLOW);
-        String source = target.source() == SpawnHomeService.TargetSource.HOME ? "home" : "group-spawn";
+        Component msg;
+        if (target.source() == SpawnHomeService.TargetSource.HOME) {
+            msg = Component.text("Teleported to your " + target.group() + " home.", NamedTextColor.GREEN);
+        } else if (target.homeRejected()) {
+            msg = Component.text(Messages.homeRejected(target), NamedTextColor.YELLOW);
+        } else {
+            msg = Component.text("No home set for " + target.group() + "; teleported to " + target.group() + " spawn.",
+                    NamedTextColor.YELLOW);
+        }
         teleport(player, target.position(), msg,
                 "Home player=" + player.getName() + " from=" + currentWorld
-                        + " group=" + target.group() + " source=" + source + " to=" + target.position().format());
+                        + " group=" + target.group() + " source=" + target.describeSource()
+                        + " to=" + target.position().format());
         return true;
     }
 
     private boolean handleSetHome(Player player, String[] args) {
         Location loc = player.getLocation();
         HomePosition pos = MultiverseSpawnLookup.toHomePosition(loc);
-        SpawnHomeService.HomeSetResult result = service.setHome(player.getUniqueId(), loc.getWorld().getName(), pos);
-        // Clears vanilla bed/forced respawn so re-clicking the same bed fires PlayerSetSpawnEvent again.
-        player.setRespawnLocation(null);
-
-        String baseMsg = result.replaced()
-                ? "Home and respawn point updated for " + result.group() + "."
-                : "Home and respawn point set for " + result.group() + ".";
-        if (args.length > 0) {
-            baseMsg += " (One home per world group; custom names are ignored.)";
+        SpawnHomeService.HomeSetResult result = service.setHome(player.getUniqueId(), loc.getWorld().getName(), Home.at(pos));
+        if (!result.saved()) {
+            player.sendMessage(Messages.saveFailed(result.group()));
+            return true;
         }
-        player.sendMessage(Component.text(baseMsg, NamedTextColor.GREEN));
+        Component msg = Messages.homeSet(result.group(), result.replaced());
+        if (args.length > 0) {
+            msg = msg.append(Component.text(" (One home per world group; custom names are ignored.)", NamedTextColor.GRAY));
+        }
+        player.sendMessage(msg);
         logger.info("SetHome player=" + player.getName()
                 + " group=" + result.group()
                 + " replaced=" + result.replaced()
@@ -98,10 +102,18 @@ public final class SpawnHomeCommands implements TabExecutor {
     private boolean handleDelHome(Player player) {
         String currentWorld = player.getWorld().getName();
         String group = WorldGroups.groupOf(currentWorld);
-        boolean removed = service.deleteHome(player.getUniqueId(), currentWorld);
-        player.setRespawnLocation(null);
-        if (removed) {
-            player.sendMessage(Component.text("Removed your " + group + " home.", NamedTextColor.GREEN));
+        HomeStore.WriteResult result = service.deleteHome(player.getUniqueId(), currentWorld);
+        if (!result.saved()) {
+            player.sendMessage(Messages.saveFailed(group));
+            return true;
+        }
+        Location point = player.getRespawnLocation(false);
+        String pointWorld = point == null || point.getWorld() == null ? null : point.getWorld().getName();
+        if (SpawnRules.clearPointOnDelHome(group, pointWorld)) {
+            player.setRespawnLocation(null);
+        }
+        if (result.existed()) {
+            player.sendMessage(Component.text("Removed your " + group + " home and respawn point.", NamedTextColor.GREEN));
             logger.info("DelHome player=" + player.getName() + " group=" + group);
         } else {
             player.sendMessage(Component.text("No home set for " + group + ".", NamedTextColor.YELLOW));

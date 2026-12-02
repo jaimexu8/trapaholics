@@ -16,7 +16,8 @@ public final class TrapaholicsSpawnPlugin extends JavaPlugin {
         SpawnHomeService service = new SpawnHomeService(
                 homeStore,
                 spawnLookup,
-                worldName -> Bukkit.getWorld(worldName) != null
+                worldName -> Bukkit.getWorld(worldName) != null,
+                home -> HomeSafety.check(home, new BukkitBlocks(Bukkit.getWorld(home.position().world())))
         );
 
         SpawnHomeCommands executor = new SpawnHomeCommands(service, getLogger());
