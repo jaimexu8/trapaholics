@@ -1,6 +1,9 @@
 # GrimAC punishments for trapaholics (synced to /data/plugins/GrimAC/punishments.yml).
-# Auto-kicks persistent cheaters/bots without auto-banning; TimerLimit is split
-# out with no kick so client disconnects/freezes are left to Paper's keepalive.
+# Every kick line runs `grimescalate kick <player> <group> <check> <reason>` instead of
+# Essentials `kick`. The GrimEscalation plugin kicks the player, records the kick, and
+# bans for 12h on the 2nd Grim kick within 24h; each kick and ban is posted to Discord
+# through usher. Grim itself never bans. TimerLimit (lag signal) and Autoclicker have no kick.
+# Ship the plugin before this file: without it `grimescalate` is unknown and nobody is kicked.
 # Apply live after editing:
 #   cp config/minecraft/plugins/GrimAC/punishments.yml minecraft/plugins/GrimAC/punishments.yml
 #   docker exec minecraft rcon-cli "grim reload"
@@ -10,16 +13,34 @@ Punishments:
     remove-violations-after: 300
     checks:
       - "Simulation"
-      - "GroundSpoof"
-      - "Timer"
-      - "!TimerLimit"
-      - "NoFall"
     commands:
       - "100:40 [alert]"
       - "1:1 [log]"
       - "100:100 [webhook]"
       - "100:100 [proxy]"
-      - "400:0 kick %player% Unfair movement advantage"
+      - "400:0 grimescalate kick %player% Simulation %check_name% Unfair movement advantage"
+  GroundSpoof:
+    remove-violations-after: 300
+    checks:
+      - "GroundSpoof"
+      - "NoFall"
+    commands:
+      - "5:5 [alert]"
+      - "1:1 [log]"
+      - "10:10 [webhook]"
+      - "10:10 [proxy]"
+      - "20:0 grimescalate kick %player% GroundSpoof %check_name% Unfair movement advantage"
+  Timer:
+    remove-violations-after: 300
+    checks:
+      - "Timer"
+      - "!TimerLimit"
+    commands:
+      - "5:5 [alert]"
+      - "1:1 [log]"
+      - "5:5 [webhook]"
+      - "5:5 [proxy]"
+      - "10:0 grimescalate kick %player% Timer %check_name% Unfair movement advantage"
   TimerLimit:
     remove-violations-after: 300
     checks:
@@ -37,7 +58,7 @@ Punishments:
       - "1:1 [log]"
       - "20:20 [webhook]"
       - "20:20 [proxy]"
-      - "30:0 kick %player% Unfair combat advantage"
+      - "30:0 grimescalate kick %player% Knockback %check_name% Unfair combat advantage"
   Post:
     remove-violations-after: 300
     checks:
@@ -47,6 +68,7 @@ Punishments:
       - "1:1 [log]"
       - "40:40 [webhook]"
       - "40:40 [proxy]"
+      - "20:0 grimescalate kick %player% Post %check_name% Invalid packets"
   BadPackets:
     remove-violations-after: 300
     checks:
@@ -58,7 +80,7 @@ Punishments:
       - "1:1 [log]"
       - "40:40 [webhook]"
       - "40:40 [proxy]"
-      - "40:0 kick %player% Invalid packets"
+      - "40:0 grimescalate kick %player% BadPackets %check_name% Invalid packets"
   Reach:
     remove-violations-after: 300
     checks:
@@ -68,7 +90,7 @@ Punishments:
       - "1:1 [log]"
       - "1:1 [webhook]"
       - "1:1 [proxy]"
-      - "10:0 kick %player% Unfair combat advantage"
+      - "10:0 grimescalate kick %player% Reach %check_name% Unfair combat advantage"
   Hitboxes:
     remove-violations-after: 300
     checks:
@@ -78,7 +100,7 @@ Punishments:
       - "1:1 [log]"
       - "5:3 [webhook]"
       - "5:3 [proxy]"
-      - "15:0 kick %player% Unfair combat advantage"
+      - "15:0 grimescalate kick %player% Hitboxes %check_name% Unfair combat advantage"
   Misc:
     remove-violations-after: 300
     checks:
@@ -98,7 +120,7 @@ Punishments:
       - "1:1 [log]"
       - "20:10 [webhook]"
       - "20:10 [proxy]"
-      - "100:0 kick %player% Suspicious activity"
+      - "40:0 grimescalate kick %player% Misc %check_name% Suspicious activity"
   Combat:
     remove-violations-after: 300
     checks:
@@ -107,6 +129,7 @@ Punishments:
     commands:
       - "20:40 [alert]"
       - "1:1 [log]"
+      - "10:0 grimescalate kick %player% Combat %check_name% Unfair combat advantage"
   Autoclicker:
     remove-violations-after: 300
     checks:

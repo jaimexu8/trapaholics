@@ -1,0 +1,15 @@
+name: GrimEscalation
+version: '${version}'
+main: ac.trapaholics.grimescalation.GrimEscalationPlugin
+api-version: '26.3'
+description: Counts Grim kicks across sessions, bans on the 2nd kick in 24h, and posts to usher.
+depend: [GrimAC]
+commands:
+  grimescalate:
+    description: Console-only entry point for GrimAC punishment commands.
+    usage: /grimescalate <kick <player> <group> <check> <reason...>|test-alert>
+    permission: grimescalation.use
+permissions:
+  grimescalation.use:
+    description: Run grimescalate (additionally restricted to the console)
+    default: false

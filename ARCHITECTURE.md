@@ -175,6 +175,7 @@ Accepted trade-offs and how they're handled:
 | Pre-generation | Chunky | Admin only |
 | Map art | **Frameify 1.0.0** | `/frameify create <name> <url> <w> <h>` bakes an image into vanilla maps. Players have `frameify.create` only; max 4x4, no animation, auto-place off (`config/minecraft/plugins/frameify/config.toml`) |
 | Anticheat | **GrimAC 2.3.74** | Async simulation anticheat (bundles PacketEvents 2.0); automatically exempts Bedrock players via Floodgate |
+| Anticheat escalation | **GrimEscalation 1.0.0** (ours, `plugins-src/grim-escalation`) | Grim kick lines run `grimescalate kick ...` from the console. Every kick is recorded in `plugins/GrimEscalation/kicks.json` (7 days); the 2nd Grim kick within 24h becomes a 12h profile ban. Only Grim kicks count. Each kick and ban posts one message to the usher admin-log channel (`config/minecraft/plugins/GrimEscalation/config.yml`, token `CFG_USHER_ALERT_TOKEN` from `USHER_ALERT_TOKEN`). Design: `docs/GRIM-ESCALATION-PLAN.md` |
 | Performance | spark (built into Paper) | |
 
 ### 5.5 Worlds
@@ -285,6 +286,7 @@ trapaholics/
 ├── relay/                   ← frps config deployed to the GCP VM
 ├── .env                     ← secrets (gitignored)
 ├── config/                  ← tracked config templates and patches
+├── plugins-src/             ← our own plugins (grim-escalation), built by scripts/build-plugins.sh
 ├── scripts/                 ← plugin builds, LuckPerms setup, backup/, smoke test
 ├── systemd/                 ← backup services and timers
 ├── docs/BACKUPS.md
@@ -302,7 +304,8 @@ trapaholics/
 - **Updates:** pin versions, back up, then bump.
 - **Console:** `docker exec -i minecraft rcon-cli`.
 - **Monitoring:** spark for lag; usher posts start/stop to Discord; backup
-  failures alert the admin Discord channel (§10).
+  failures and Grim kicks/bans (GrimEscalation) alert the admin Discord
+  channel (§10).
 
 ---
 
@@ -326,6 +329,10 @@ restore steps: [docs/BACKUPS.md](docs/BACKUPS.md).
 - Alerts (failed backup, failed upload, skipped backup, failed prune) are posted
   by the usher Discord bot to the admin-log channel via `USHER_ALERT_URL` /
   `USHER_ALERT_TOKEN` in `.env` (usher `ALERT_TOKEN` + localhost `POST /alert`).
+- GrimEscalation posts every Grim kick and every 12h anticheat ban to the same
+  channel through `http://usher:1790/alert` (same token, passed to the plugin as
+  `CFG_USHER_ALERT_TOKEN`). If usher is unreachable the kick or ban still
+  happens and a warning is logged.
 - The rclone crypt password and salt must be stored off the server (password
   manager). Without them every Drive backup is unrecoverable.
 - The owner's Drive has 5 TB, so Drive capacity isn't a concern.

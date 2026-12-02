@@ -5,6 +5,7 @@
 #   CoreProtect CE 25.0      -> plugins-built/minecraft/  (source build, Paper 26.3)
 #   EssentialsX(+Spawn) dev  -> plugins-built/minecraft/  (sha256-verified)
 #   Floodgate Spigot         -> plugins-built/minecraft/  (sha256-verified)
+#   GrimEscalation (ours)    -> plugins-built/minecraft/  (plugins-src/grim-escalation, Gradle, unit-tested)
 #   Geyser Standalone        -> plugins-built/geyser/     (sha256-verified)
 #
 # Pins live in scripts/plugins/versions.env. Output dirs are gitignored.
@@ -110,6 +111,19 @@ fetch_verified "$ESSENTIALSX_BUILD_URL/EssentialsX-${enc_ver}.jar" \
 fetch_verified "$ESSENTIALSX_BUILD_URL/EssentialsXSpawn-${enc_ver}.jar" \
   "$ESSENTIALSXSPAWN_SHA256" "EssentialsXSpawn.jar"
 
+# --- GrimEscalation ---------------------------------------------------------
+log "Building GrimEscalation (plugins-src/grim-escalation)"
+rm -rf "$WORK/src/grim-escalation"
+mkdir -p "$WORK/src/grim-escalation"
+tar -C "$ROOT/plugins-src/grim-escalation" --exclude=.gradle --exclude=.gradle-home --exclude=build -cf - . \
+  | tar -C "$WORK/src/grim-escalation" -xf -
+in_builder bash -euo pipefail -c '
+  cd src/grim-escalation
+  ./gradlew --no-daemon --console=plain build
+'
+ge_jar="$(find "$WORK/src/grim-escalation/build/libs" -maxdepth 1 -name 'GrimEscalation-*.jar' | head -n1)"
+[[ -n "$ge_jar" && -f "$ge_jar" ]] || die "GrimEscalation jar not found in build/libs"
+
 # --- Floodgate + Geyser -----------------------------------------------------
 fetch_verified "$FLOODGATE_URL" "$FLOODGATE_SHA256" "floodgate-spigot.jar"
 fetch_verified "$GEYSER_URL" "$GEYSER_SHA256" "Geyser-Standalone.jar"
@@ -120,6 +134,7 @@ rm -f "$OUT"/minecraft/*.jar "$OUT"/geyser/*.jar
 cp "$WORK/EssentialsX.jar"      "$OUT/minecraft/EssentialsX-${ESSENTIALSX_VERSION}.jar"
 cp "$WORK/EssentialsXSpawn.jar" "$OUT/minecraft/EssentialsXSpawn-${ESSENTIALSX_VERSION}.jar"
 cp "$cp_jar"                    "$OUT/minecraft/$(basename "$cp_jar")"
+cp "$ge_jar"                    "$OUT/minecraft/$(basename "$ge_jar")"
 cp "$WORK/floodgate-spigot.jar" "$OUT/minecraft/floodgate-spigot-${FLOODGATE_VERSION}.jar"
 cp "$WORK/Geyser-Standalone.jar" "$OUT/geyser/Geyser-Standalone.jar"
 

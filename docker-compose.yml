@@ -92,8 +92,9 @@ services:
       # Multiverse-NetherPortals 5.1.0, FAWE 2.16.3, FastAsyncVoxelSniper 3.2.5,
       # WorldGuard 7.0.21, GriefPrevention 16.18.8, Chunky 1.5.66, Frameify 1.0.0
       # (image URL -> map art), GrimAC 2.3.74 (anticheat, bundles PacketEvents 2.0).
-      # EssentialsX(+Spawn) dev, CoreProtect 25.0 (source), Floodgate come from
-      # plugins-built/minecraft. spark is built into Paper.
+      # EssentialsX(+Spawn) dev, CoreProtect 25.0 (source), Floodgate and
+      # GrimEscalation (ours, plugins-src/grim-escalation: 2 Grim kicks in 24h ->
+      # 12h ban, usher alerts) come from plugins-built/minecraft. spark is built into Paper.
       # NO ViaVersion / PlotSquared / regular WorldEdit / Velocity plugins.
       MODRINTH_PROJECTS: |
         luckperms:b0mk8uS6
@@ -113,6 +114,7 @@ services:
       LUCKPERMS_DATA_USERNAME: luckperms
       LUCKPERMS_DATA_PASSWORD: ${LUCKPERMS_DB_PASSWORD:?set in .env}
       CFG_COREPROTECT_DB_PASSWORD: ${COREPROTECT_DB_PASSWORD:?set in .env}
+      CFG_USHER_ALERT_TOKEN: ${USHER_ALERT_TOKEN:?set in .env}
     volumes:
       - ./minecraft:/data
       - ./config/minecraft:/config:ro

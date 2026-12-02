@@ -82,6 +82,7 @@ RCON_PASSWORD=smokercon0000
 MANAGEMENT_SERVER_SECRET=smokemanagement0000000000000000000000000
 LUCKPERMS_DB_PASSWORD=smokelp0000
 COREPROTECT_DB_PASSWORD=smokecp0000
+USHER_ALERT_TOKEN=smokeusher0000
 MARIADB_ROOT_PASSWORD=smokeroot0000
 FRP_AUTH_TOKEN=not-a-real-token
 EOF
@@ -124,7 +125,7 @@ plugins="$(docker exec "$MC" rcon-cli plugins | sed 's/\x1b\[[0-9;]*m//g')"
 echo "$plugins"
 for p in CoreProtect Essentials EssentialsSpawn FastAsyncVoxelSniper FastAsyncWorldEdit \
          floodgate GriefPrevention GrimAC LuckPerms Multiverse-Core Multiverse-Inventories \
-         Multiverse-NetherPortals WorldGuard Chunky frameify; do
+         Multiverse-NetherPortals WorldGuard Chunky frameify GrimEscalation; do
   grep -qiE "(^|[ ,:])$p(,|$| )" <<<"$plugins" || die "plugin $p not enabled"
 done
 if docker logs "$MC" 2>&1 | grep -E 'Error occurred while enabling|Could not load|disabling plugin'; then
