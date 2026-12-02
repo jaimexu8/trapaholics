@@ -52,6 +52,9 @@ public final class FlagContext {
         Map<String, Counter> counts = new LinkedHashMap<>();
         flags.computeIfPresent(uuid, (k, deque) -> {
             prune(deque, nowMs);
+            if (deque.isEmpty()) {
+                return null;
+            }
             for (Flag f : deque) {
                 counts.computeIfAbsent(f.check(), ignored -> new Counter(f.alternativeName())).count++;
             }
@@ -64,6 +67,10 @@ public final class FlagContext {
         counts.forEach((check, c) -> result.add(new FlagCount(check, c.alternativeName, c.count)));
         result.sort(Comparator.comparingInt(FlagCount::count).reversed());
         return List.copyOf(result);
+    }
+
+    int trackedPlayers() {
+        return flags.size();
     }
 
     private void prune(ArrayDeque<Flag> deque, long nowMs) {

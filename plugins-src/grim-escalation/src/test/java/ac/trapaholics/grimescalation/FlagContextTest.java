@@ -51,4 +51,14 @@ class FlagContextTest {
         ctx.record(uuid, "AntiKB", "Knockback", NOW);
         assertEquals(List.of(new FlagCount("AntiKB", "Knockback", 2)), ctx.snapshot(uuid, NOW));
     }
+
+    @Test
+    void snapshotRemovesEntryWhenAllFlagsExpire() {
+        ctx.record(uuid, "Old", NOW - 300_000);
+        assertEquals(1, ctx.trackedPlayers());
+        assertEquals(1, ctx.snapshot(uuid, NOW).size());
+        assertEquals(1, ctx.trackedPlayers());
+        assertTrue(ctx.snapshot(uuid, NOW + 1).isEmpty());
+        assertEquals(0, ctx.trackedPlayers());
+    }
 }

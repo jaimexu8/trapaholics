@@ -263,8 +263,13 @@ Grim group hits kick threshold
   timeout. Send from **one single-threaded executor** so the KICK message
   always arrives before its BAN message. Never block the main thread. On a
   non-2xx response or an exception, log a warning with the status. Don't
-  retry and don't drop the kick or ban. Truncate the flag list (not the
-  header) so `content` stays at or under 2000 characters.
+  retry and don't drop the kick or ban. Budget `content` to stay at or under
+  2000 characters without blind truncation: shrink the flag list (`+N more`)
+  when non-flag lines fit; if non-flag content alone exceeds 2000 characters,
+  cap oversized reasons (never splitting `<t:...>` tokens or surrogate pairs),
+  drop the oldest kick-history lines behind a `- +N earlier` marker, and then
+  fit flags into the remaining budget. Never cut the header first line, the
+  `Result` line, or the `Undo` line.
 - **Config** (`config/minecraft/plugins/GrimEscalation/config.yml`, a tracked
   template):
 
@@ -388,7 +393,12 @@ The epoch seconds in the examples are the real replay times from §4.4
    - Duplicate kick in the same session → ignored.
    - Ledger round-trip, plus pruning past 7 days.
    - Message builder: matches the §6 examples; output ≤ 2000 characters
-     even with 30+ distinct checks; truncates flags, not the header.
+     even with 30+ distinct checks, oversized reasons, or long kick
+     histories; when non-flag content overflows, caps reasons, drops the
+     oldest kick-history lines behind a `- +N earlier` marker, then fits
+     flags into the remaining budget, never cutting the header first line,
+     the `Result` line, or the `Undo` line, and never splitting `<t:...>`
+     tokens or surrogate pairs.
    - Replay test: feed the §4.4 kick timestamps; expect exactly those bans
      (BrapChimp 3, XsisT_ 1).
 3. Implement the FlagEvent listener, the command, the ban and kick calls, and
