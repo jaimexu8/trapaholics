@@ -108,6 +108,29 @@ Counts are per group (any check in the group) over the last 300 seconds and rese
 
 Grim matches group checks by case-insensitive substring of the check name or its alternative name; a leading `!` excludes. `punishments.yml` is the source of truth for the exact lists.
 
+### Marked players
+
+Known cheaters can be marked so GrimEscalation kicks them at much lower flag counts than the group thresholds above. Unmarked players are never affected.
+
+```bash
+docker exec minecraft rcon-cli "grimmark add <player>"     # player must be online or have joined before
+docker exec minecraft rcon-cli "grimmark remove <player>"
+docker exec minecraft rcon-cli "grimmark list"
+```
+
+- `grimmark` is console-only (server console and RCON), like `grimescalate`. Marks are stored by UUID in `minecraft/plugins/GrimEscalation/marks.json`.
+- For a marked player the plugin counts flags per check over the last 300 seconds (the same window as above). When any check listed under `marked-limits` in `config.yml` reaches its limit, the player is kicked with the reason "Unfair advantage" and group `Marked`. The kick uses the same ledger, 2-kicks-in-24h ban rule and Discord messages as any other Grim kick.
+- Checks not listed under `marked-limits` keep Grim's normal behavior. Limits were set from observed flag peaks: legit players never exceeded `FastBreak` 10 or `Simulation` 220, and never tripped the place/break checks.
+
+| Check | Marked limit | Normal kick |
+|---|---|---|
+| Timer | 5 | 10 (Timer group) |
+| GroundSpoof | 10 | 20 (GroundSpoof group) |
+| FastBreak, PositionBreakB, WrongBreak | 15 | 40 (Misc group) |
+| RotationPlace, PositionPlace, AirLiquidPlace | 20 | 40 (Misc group) |
+| AimDuplicateLook | 30 | 10 (Combat group) |
+| Simulation | 300 | 400 (Simulation group) |
+
 ### Discord messages
 
 ```text
@@ -141,6 +164,10 @@ A first kick ends with `Result: kicked (1 of 2 before a 12h ban)`. "Flags in las
   kick-window-hours: 24
   ban-hours: 12
   flag-context-seconds: 300
+  marked-limits:          # check name: flags in flag-context-seconds that kick a marked player
+    FastBreak: 15
+    Simulation: 300
+    # ...see config.yml for the full list
   ```
 
 - **`grimescalate` is console-only** (server console and RCON). Players, including ops, can't see or run it, and neither can `execute as <entity>`.
