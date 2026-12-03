@@ -3,9 +3,9 @@
 #
 #   1. Applies scripts/luckperms/groups.lp (LuckPerms groups default/builder/admin)
 #      through the minecraft console over RCON.
-#   2. Creates the Multiverse `creative` world (normal terrain, forced creative,
-#      easy, nether/end portals disabled) if missing; copies Paper per-world
-#      limits; installs WorldGuard spawn regions for survival + creative.
+#   2. Creates the Multiverse `creative`, `creative_nether`, and `creative_the_end`
+#      worlds (forced creative, easy, linked nether/end portals) if missing; copies
+#      Paper per-world limits; installs WorldGuard spawn regions for survival + creative.
 #   3. Ensures Multiverse-Inventories groups are loaded; prints LuckPerms result.
 #
 # Usage (from the repo root, stack running):
@@ -247,57 +247,68 @@ else
 fi
 
 if (( DO_WORLD )); then
-  # Multiverse list output varies by version; accept several forms.
-  if rcon "$MC_CONTAINER" mv list | grep -qiE '(^|[^-])creative([^-]|$)'; then
-    echo "World 'creative' already exists"
-  else
-    log "Creating Multiverse world 'creative' (normal terrain; takes a while)"
-    rcon_ok "$MC_CONTAINER" mv create creative normal --seed 4354585255707245098
-  fi
+  ensure_creative_world() {
+    local world="$1" env="$2"
+    if rcon "$MC_CONTAINER" mv list | grep -qiE "(^|[^[:alnum:]_-])${world}([^[:alnum:]_-]|$)"; then
+      echo "World '$world' already exists"
+    else
+      log "Creating Multiverse world '$world' ($env; takes a while)"
+      rcon_ok "$MC_CONTAINER" mv create "$world" "$env" --seed 4354585255707245098
+    fi
+  }
 
-  log "Configuring creative world (gamemode creative, easy, no nether/end portals)"
+  ensure_creative_world creative normal
+  ensure_creative_world creative_nether nether
+  ensure_creative_world creative_the_end the_end
+
+  log "Configuring creative worlds (gamemode creative, easy, linked nether/end portals)"
   # Multiverse-Core 5: mv modify [world] set <property> <value>
-  rcon_ok "$MC_CONTAINER" mv modify creative set gamemode creative
-  rcon_ok "$MC_CONTAINER" mv modify creative set difficulty easy
-  rcon_ok "$MC_CONTAINER" mv modify creative set pvp false
-  rcon_ok "$MC_CONTAINER" mv modify creative set allow-flight true
-  rcon_ok "$MC_CONTAINER" mv modify creative set hunger false
-  # portal-form none blocks nether/end portal creation/use in this world.
-  rcon_ok "$MC_CONTAINER" mv modify creative set portal-form none
+  for w in creative creative_nether creative_the_end; do
+    rcon_ok "$MC_CONTAINER" mv modify "$w" set gamemode creative
+    rcon_ok "$MC_CONTAINER" mv modify "$w" set difficulty easy
+    rcon_ok "$MC_CONTAINER" mv modify "$w" set pvp false
+    rcon_ok "$MC_CONTAINER" mv modify "$w" set allow-flight true
+    rcon_ok "$MC_CONTAINER" mv modify "$w" set hunger false
+    rcon_ok "$MC_CONTAINER" mv modify "$w" set portal-form all
+  done
+  rcon_ok "$MC_CONTAINER" mv modify creative_nether set respawn-world creative
+  rcon_ok "$MC_CONTAINER" mv modify creative_the_end set respawn-world creative
 
   # Read back from Multiverse-Core's worlds.yml (`mv info` output is paginated).
   mv_worlds="$MC_DATA_DIR/plugins/Multiverse-Core/worlds.yml"
   [[ -f "$mv_worlds" ]] || die "missing $mv_worlds"
-  creative_cfg="$(awk '/^[^ #]/{p=($0 ~ /^(minecraft:)?creative:/)} p' "$mv_worlds")"
-  for kv in 'gamemode: creative' 'difficulty: easy' 'portal-form: none'; do
-    grep -qE "^  ${kv}\$" <<<"$creative_cfg" \
-      || die "creative world: expected '${kv}' in $mv_worlds after mv modify"
+  for w in creative creative_nether creative_the_end; do
+    w_cfg="$(awk -v w="$w" '/^[^ #]/{p=($0 ~ "^(minecraft:)?" w ":")} p' "$mv_worlds")"
+    for kv in 'gamemode: creative' 'difficulty: easy' 'portal-form: all'; do
+      grep -qE "^  ${kv}\$" <<<"$w_cfg" \
+        || die "$w world: expected '${kv}' in $mv_worlds after mv modify"
+    done
+    echo "$w read back: gamemode creative, difficulty easy, portal-form all"
   done
-  echo "creative read back: gamemode creative, difficulty easy, portal-form none"
 
-  # Multiverse-NetherPortals: unlink so any leftover links go nowhere.
-  # Fail loudly if the plugin is missing; "already unlinked" is OK.
-  unlink_n="$(rcon "$MC_CONTAINER" mvnp unlink nether creative)"
-  unlink_e="$(rcon "$MC_CONTAINER" mvnp unlink end creative)"
-  printf '%s\n%s\n' "$unlink_n" "$unlink_e"
-  if printf '%s\n%s' "$unlink_n" "$unlink_e" | grep -qiE 'unknown command|plugin.*not'; then
-    die "Multiverse-NetherPortals mvnp unavailable"
-  fi
+  # Multiverse-NetherPortals: explicitly link creative <-> creative_nether and
+  # creative <-> creative_the_end so creative portals never cross into survival.
+  rcon_ok "$MC_CONTAINER" mvnp link nether creative creative_nether
+  rcon_ok "$MC_CONTAINER" mvnp link nether creative_nether creative
+  rcon_ok "$MC_CONTAINER" mvnp link end creative creative_the_end
+  rcon_ok "$MC_CONTAINER" mvnp link end creative_the_end creative
 
-  # Paper per-world limits for creative (ARCHITECTURE §5.6). Paper 26.3 keeps
-  # every dimension under the level folder (LEVEL=survival in compose). Keep the
-  # header + `_version` Paper wrote, then append our overrides (idempotent).
+  # Paper per-world limits for creative dimensions (ARCHITECTURE §5.6). Paper 26.3
+  # keeps every dimension under the level folder (LEVEL=survival in compose). Keep
+  # the header + `_version` Paper wrote, then append our overrides (idempotent).
   # Takes effect on the next minecraft restart (DEPLOY.md step 7).
   paper_src="$ROOT/config/paper/creative-paper-world.yml"
-  paper_dst="$MC_DATA_DIR/survival/dimensions/minecraft/creative/paper-world.yml"
   [[ -f "$paper_src" ]] || die "missing $paper_src"
-  [[ -f "$paper_dst" ]] || die "missing $paper_dst (Paper writes it when the world loads)"
-  grep -qE '^_version: [0-9]+$' "$paper_dst" || die "no _version line in $paper_dst"
-  { sed -n '1,/^_version:/p' "$paper_dst"; grep -vE '^[[:space:]]*#' "$paper_src"; } >"$paper_dst.new"
-  mv "$paper_dst.new" "$paper_dst"
-  echo "Wrote $paper_dst"
+  for w in creative creative_nether creative_the_end; do
+    paper_dst="$MC_DATA_DIR/survival/dimensions/minecraft/$w/paper-world.yml"
+    [[ -f "$paper_dst" ]] || die "missing $paper_dst (Paper writes it when the world loads)"
+    grep -qE '^_version: [0-9]+$' "$paper_dst" || die "no _version line in $paper_dst"
+    { sed -n '1,/^_version:/p' "$paper_dst"; grep -vE '^[[:space:]]*#' "$paper_src"; } >"$paper_dst.new"
+    mv "$paper_dst.new" "$paper_dst"
+    echo "Wrote $paper_dst"
+  done
 
-  # Multiverse-Inventories: groups.yml is seeded via /config sync with shares: [all, -bed_spawn].
+  # Multiverse-Inventories: groups.yml is seeded via /config sync with shares: [all].
   # Reload so a live server picks up template changes; fail if mvinv is missing.
   mvinv_out="$(rcon "$MC_CONTAINER" mvinv reload)"
   printf '%s\n' "$mvinv_out"
@@ -310,6 +321,23 @@ if (( DO_WORLD )); then
     | grep -qE '^ +- +last_location$' \
     || die "last_location is not in share-handling.active-optional-shares of $mvinv_cfg"
   echo "Multiverse-Inventories: last_location share active (/survival, /creative)"
+  # trapaholics-spawn relies on one bed_spawn per inventory group and on
+  # Multiverse-Inventories not rewriting respawn points (ARCHITECTURE.md §5.5).
+  mvinv_groups="$MC_DATA_DIR/plugins/Multiverse-Inventories/groups.yml"
+  creative_worlds="$(awk '/^  [^ #]/{p=($0 ~ /^  creative:/)} p' "$mvinv_groups")"
+  for w in creative_nether creative_the_end; do
+    grep -qE "^ +- +${w}\$" <<<"$creative_worlds" \
+      || die "$w is not in the creative group of $mvinv_groups"
+  done
+  ! grep -qE '^ +- +-bed_spawn' "$mvinv_groups" \
+    || die "$mvinv_groups excludes bed_spawn; keep shares: [all]"
+  grep -qE '^ +validate-bed-anchor-respawn-location: +false$' "$mvinv_cfg" \
+    || die "validate-bed-anchor-respawn-location is not false in $mvinv_cfg"
+  echo "Multiverse-Inventories: creative group has its nether/end, bed_spawn shared, respawn validation off"
+  live_commands="$MC_DATA_DIR/commands.yml"
+  ! awk '/^[^ #]/{p=($0 ~ /^aliases:/)} p' "$live_commands" | grep -qE '^ +spawn:' \
+    || die "$live_commands still aliases /spawn; trapaholics-spawn must own it"
+  echo "commands.yml: no /spawn alias"
 
   log "WorldGuard spawn regions (survival + creative)"
   install_wg_spawn survival
@@ -348,7 +376,7 @@ SELECT name AS `group`, permission, value, server, world
  ORDER BY name, permission, world;
 SQL
 
-log "Verifying: only the allowed false nodes; builder FAWE/Voxel only in world=creative; default has no edit tools"
+log "Verifying: only the allowed false nodes; builder FAWE/Voxel only in creative worlds; default has no edit tools"
 # Re-confirm everything is still present right before the checks (world steps
 # above can take minutes; this is quick when nothing changed).
 wait_lp_settled 1
@@ -361,17 +389,19 @@ check_false_nodes <<<"$false_nodes"
 
 bad_fawe="$(db -N -B <<'SQL'
 SELECT COUNT(*) FROM luckperms_group_permissions
- WHERE name = 'builder' AND permission LIKE 'fawe.%' AND world <> 'creative';
+ WHERE name = 'builder' AND permission LIKE 'fawe.%'
+   AND world NOT IN ('creative', 'creative_nether', 'creative_the_end');
 SQL
 )"
-[[ "$bad_fawe" == "0" ]] || die "builder has $bad_fawe FAWE nodes outside world=creative"
+[[ "$bad_fawe" == "0" ]] || die "builder has $bad_fawe FAWE nodes outside creative worlds"
 
 bad_voxel="$(db -N -B <<'SQL'
 SELECT COUNT(*) FROM luckperms_group_permissions
- WHERE name = 'builder' AND permission LIKE 'voxelsniper.%' AND world <> 'creative';
+ WHERE name = 'builder' AND permission LIKE 'voxelsniper.%'
+   AND world NOT IN ('creative', 'creative_nether', 'creative_the_end');
 SQL
 )"
-[[ "$bad_voxel" == "0" ]] || die "builder has $bad_voxel voxelsniper nodes outside world=creative"
+[[ "$bad_voxel" == "0" ]] || die "builder has $bad_voxel voxelsniper nodes outside creative worlds"
 
 default_edit="$(db -N -B <<'SQL'
 SELECT COUNT(*) FROM luckperms_group_permissions
@@ -384,10 +414,11 @@ SQL
 
 builder_voxel_pct="$(db -N -B <<'SQL'
 SELECT COUNT(*) FROM luckperms_group_permissions
- WHERE name = 'builder' AND permission = 'voxelsniper.%' AND world = 'creative';
+ WHERE name = 'builder' AND permission = 'voxelsniper.%'
+   AND world IN ('creative', 'creative_nether', 'creative_the_end');
 SQL
 )"
-[[ "$builder_voxel_pct" == "1" ]] || die "builder missing voxelsniper.% in world=creative"
+[[ "$builder_voxel_pct" == "3" ]] || die "builder missing voxelsniper.% in one or more creative worlds (found $builder_voxel_pct/3)"
 
 # /survival and /creative (mv tp ll:<world>) must stay usable by everyone.
 default_ll="$(db -N -B <<'SQL'
@@ -398,7 +429,16 @@ SQL
 )"
 [[ "$default_ll" == "2" ]] || die "default is missing multiverse.teleport.self.ll.{survival,creative} (/survival, /creative)"
 
-echo "OK: only the allowed admin false nodes; builder FAWE/Voxel creative-only; default has no edit tools; default can /survival /creative"
+# /spawn, /home, /sethome, /delhome (trapaholics-spawn) must stay usable by everyone.
+default_spawn_home="$(db -N -B <<'SQL'
+SELECT COUNT(*) FROM luckperms_group_permissions
+ WHERE name = 'default' AND value = 1 AND world = 'global'
+   AND permission IN ('trapaholics.spawn', 'trapaholics.home', 'trapaholics.sethome', 'trapaholics.delhome');
+SQL
+)"
+[[ "$default_spawn_home" == "4" ]] || die "default is missing trapaholics.{spawn,home,sethome,delhome} (found $default_spawn_home/4)"
+
+echo "OK: only the allowed admin false nodes; builder FAWE/Voxel creative-only; default has no edit tools; default can /survival /creative /spawn /home /sethome /delhome"
 log "Done. In game / console:  lp listgroups   lp group builder permission info"
 echo "Promote a player:  docker exec $MC_CONTAINER rcon-cli \"lp user <name> parent add builder\""
 echo "Note: admin * includes mv.bypass.gamemode.*, so admins keep their gamemode across worlds;"

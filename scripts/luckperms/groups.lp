@@ -9,7 +9,8 @@
 # (Users and their group memberships are NOT touched.)
 #
 # Contexts: world=survival | world=survival_nether | world=survival_the_end |
-#           world=creative. Nodes without a world context apply everywhere.
+#           world=creative | world=creative_nether | world=creative_the_end.
+# Nodes without a world context apply everywhere.
 # NO explicit false nodes (they beat admin's *), except admin's explicit
 # opt-out nodes below (setup.sh allows only ALLOWED_FALSE_NODES).
 #
@@ -43,41 +44,37 @@ lp group default permission set essentials.help true
 lp group default permission set essentials.rules true
 lp group default permission set essentials.motd true
 
-# TPA + homes + spawn (shared natively across worlds on one server).
+# TPA (EssentialsX) + per-world-group spawn/home (trapaholics-spawn).
 lp group default permission set essentials.tpa true
 lp group default permission set essentials.tpahere true
 lp group default permission set essentials.tpaccept true
 lp group default permission set essentials.tpdeny true
 lp group default permission set essentials.tpacancel true
-lp group default permission set essentials.home true
-lp group default permission set essentials.home.bed true
-lp group default permission set essentials.sethome true
-lp group default permission set essentials.delhome true
-lp group default permission set essentials.sethome.multiple true
-lp group default permission set essentials.sethome.multiple.default true
-lp group default permission set essentials.spawn true
+lp group default permission set trapaholics.spawn true
+lp group default permission set trapaholics.home true
+lp group default permission set trapaholics.sethome true
+lp group default permission set trapaholics.delhome true
 
 # /survival and /creative (bukkit aliases → mv tp ll:<world>, Multiverse-Inventories
 # last-location destination). Multiverse 5 finer teleport: self + type + world name:
 # type `ll` for the aliases, type `w` for plain `/mv tp <world>`.
-# /spawn (bukkit alias → mv spawn) per-world spawn in Multiverse.
 lp group default permission set multiverse.access.survival true
 lp group default permission set multiverse.access.survival_nether true
 lp group default permission set multiverse.access.survival_the_end true
 lp group default permission set multiverse.access.creative true
+lp group default permission set multiverse.access.creative_nether true
+lp group default permission set multiverse.access.creative_the_end true
 lp group default permission set multiverse.teleport.self.w.survival true
 lp group default permission set multiverse.teleport.self.w.survival_nether true
 lp group default permission set multiverse.teleport.self.w.survival_the_end true
 lp group default permission set multiverse.teleport.self.w.creative true
+lp group default permission set multiverse.teleport.self.w.creative_nether true
+lp group default permission set multiverse.teleport.self.w.creative_the_end true
 lp group default permission set multiverse.teleport.self.ll.survival true
 lp group default permission set multiverse.teleport.self.ll.creative true
-lp group default permission set multiverse.core.spawn.self.survival true
-lp group default permission set multiverse.core.spawn.self.survival_nether true
-lp group default permission set multiverse.core.spawn.self.survival_the_end true
-lp group default permission set multiverse.core.spawn.self.creative true
 lp group default permission set multiverse.core.list.worlds true
 
-# GriefPrevention claims — survival worlds only (plugin Mode.creative=Disabled).
+# GriefPrevention claims — survival worlds only (plugin Mode.creative*=Disabled).
 lp group default permission set griefprevention.createclaims true world=survival
 lp group default permission set griefprevention.claims true world=survival
 lp group default permission set griefprevention.abandonallclaims true world=survival
@@ -99,22 +96,36 @@ lp group default permission set frameify.create true
 # Creative: build by hand only (gamemode forced by Multiverse). No FAWE nodes.
 
 # =============================================================================
-# builder — inherits default; FAWE + FastAsyncVoxelSniper in world=creative ONLY.
+# builder — inherits default; FAWE + FastAsyncVoxelSniper in creative worlds ONLY.
 # No essentials.tp: that allows /tp to any player without asking (use /tpa).
 # =============================================================================
 lp group builder parent add default
 
 # FAWE builder limits (config/patches/minecraft/fawe-limits.json → limits.builder).
-lp group builder permission set fawe.limit.builder true world=creative
 # FAWE's fawe.permpack.basic (selections, region ops, generation, brushes, tools,
 # clipboard, schematics, history) — NOT worldedit.*, so admin-only nodes are
 # simply not granted. Never add explicit false nodes.
+lp group builder permission set fawe.limit.builder true world=creative
 lp group builder permission set fawe.permpack.basic true world=creative
 lp group builder permission set fawe.bypass.regions true world=creative
 lp group builder permission set voxelsniper.sniper true world=creative
 lp group builder permission set voxelsniper.brush.* true world=creative
 lp group builder permission set voxelsniper.% true world=creative
 lp group builder permission set essentials.speed true world=creative
+lp group builder permission set fawe.limit.builder true world=creative_nether
+lp group builder permission set fawe.permpack.basic true world=creative_nether
+lp group builder permission set fawe.bypass.regions true world=creative_nether
+lp group builder permission set voxelsniper.sniper true world=creative_nether
+lp group builder permission set voxelsniper.brush.* true world=creative_nether
+lp group builder permission set voxelsniper.% true world=creative_nether
+lp group builder permission set essentials.speed true world=creative_nether
+lp group builder permission set fawe.limit.builder true world=creative_the_end
+lp group builder permission set fawe.permpack.basic true world=creative_the_end
+lp group builder permission set fawe.bypass.regions true world=creative_the_end
+lp group builder permission set voxelsniper.sniper true world=creative_the_end
+lp group builder permission set voxelsniper.brush.* true world=creative_the_end
+lp group builder permission set voxelsniper.% true world=creative_the_end
+lp group builder permission set essentials.speed true world=creative_the_end
 
 # =============================================================================
 # admin — everything, everywhere (except picking up items while vanished).

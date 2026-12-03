@@ -21,4 +21,5 @@ share-handling:
   active-optional-shares:
     - last_location
 sharables:
+  validate-bed-anchor-respawn-location: false
   apply-last-location-for-all-teleports: false

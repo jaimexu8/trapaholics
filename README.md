@@ -173,12 +173,13 @@ A single Paper 26.3 server hosts both Survival and Creative worlds so chat, tab 
 
 ### Worlds and Permissions
 
-- **Survival** (`survival`, `survival_nether`, `survival_the_end`): hard difficulty, GriefPrevention claims (wilderness allows creeper damage and fire spread), WorldGuard spawn protection, vanilla bed/anchor respawn, Paper anti-xray (`engine-mode: 3` in overworld and nether), and GrimAC anticheat (Bedrock players automatically exempt via Floodgate) with GrimEscalation auto-bans (see [Anticheat](#anticheat-grimac--grimescalation)).
-- **Creative** (`creative`): forced creative mode, easy difficulty, portals disabled, stricter per-world Paper/Spigot limits, CoreProtect logging.
+- **Survival** (`survival`, `survival_nether`, `survival_the_end`): hard difficulty, GriefPrevention claims (wilderness allows creeper damage and fire spread), WorldGuard spawn protection, per-group home/bed respawn (`trapaholics-spawn`), Paper anti-xray (`engine-mode: 3` in overworld and nether), and GrimAC anticheat (Bedrock players automatically exempt via Floodgate) with GrimEscalation auto-bans (see [Anticheat](#anticheat-grimac--grimescalation)).
+- **Creative** (`creative`, `creative_nether`, `creative_the_end`): forced creative mode, easy difficulty, linked nether/end portals isolated from survival, shared creative inventory group, per-group home/bed respawn (`trapaholics-spawn`), stricter per-world Paper/Spigot limits, CoreProtect logging.
 - **Switching worlds:** `/survival` and `/creative` return players to their last location in that world group while Multiverse-Inventories swaps inventories, ender chests, XP, health, hunger, and potion effects.
+- **Spawn, homes, and respawn (`trapaholics-spawn`):** `/spawn` goes to the current world group's overworld spawn (never nether/end, never across groups). Players have one home per world group (`survival` and `creative` independent), set via `/sethome` or right-clicking a bed in an overworld (existing beds are adopted automatically); dying in any dimension of a group respawns at that group's home (or its overworld spawn if none is set or the home became unsafe; `/sethome` refuses unsafe spots, creative homes may be mid-air), respawn anchors are overridden, and `/home` with no home falls back to the group's overworld spawn. Group spawns are set with `/mv setspawn` (EssentialsX `/setspawn` is disabled).
 - **LuckPerms groups** (`scripts/luckperms/groups.lp`):
-  - `default` — chat, `/tpa`, `/home`, `/spawn`, `/survival`, `/creative`, `/frameify create`, GriefPrevention claims in survival, hand-building in creative.
-  - `builder` — inherits `default`; adds FastAsyncWorldEdit and FastAsyncVoxelSniper in `world=creative` only.
+  - `default` — chat, `/tpa`, `/home`, `/sethome`, `/delhome`, `/spawn`, `/survival`, `/creative`, `/frameify create`, GriefPrevention claims in survival, hand-building in creative worlds.
+  - `builder` — inherits `default`; adds FastAsyncWorldEdit and FastAsyncVoxelSniper in creative worlds (`creative`, `creative_nether`, `creative_the_end`) only.
   - `admin` — `*` everywhere (except `essentials.vanish.pickup` and `grim.verbose.enable-on-join`), keeps gamemode across world switches while still swapping inventories.
 
 ## Repository Layout
@@ -190,7 +191,8 @@ A single Paper 26.3 server hosts both Survival and Creative worlds so chat, tab 
 ├── frpc.toml                # frp client tunnel config (Java + Bedrock NetherNet)
 ├── relay/                   # frps compose and config deployed to the GCP relay VM
 ├── plugins-src/
-│   └── grim-escalation/     # Our GrimEscalation Paper plugin (Gradle, JUnit tests)
+│   ├── grim-escalation/     # Our GrimEscalation Paper plugin (Gradle, JUnit tests)
+│   └── trapaholics-spawn/   # Our per-world-group spawn/home/respawn plugin (Gradle, JUnit tests)
 ├── config/
 │   ├── geyser/              # Geyser Standalone config template (seeded once)
 │   ├── mariadb/init/        # Idempotent DB and user init script (luckperms, coreprotect)
@@ -199,7 +201,7 @@ A single Paper 26.3 server hosts both Survival and Creative worlds so chat, tab 
 │   ├── paper/               # Per-world Paper limits for creative
 │   └── worldguard/          # WorldGuard spawn region template
 ├── scripts/
-│   ├── build-plugins.sh     # Builds CoreProtect CE 25.0 and GrimEscalation, fetches verified CI/Geyser jars
+│   ├── build-plugins.sh     # Builds CoreProtect CE 25.0, GrimEscalation, trapaholics-spawn, fetches verified jars
 │   ├── plugins/             # Builder Dockerfile and pinned versions/hashes (versions.env)
 │   ├── luckperms/           # Group definitions (groups.lp), setup.sh, and offline tests
 │   ├── backup/              # Backup, encrypted Google Drive offload, Drive prune, and test suite
@@ -215,7 +217,7 @@ A single Paper 26.3 server hosts both Survival and Creative worlds so chat, tab 
 Full first-time setup (secrets, Floodgate key copy, GCP relay, Chunky pregen, and systemd timers) is in [DEPLOY.md](DEPLOY.md).
 
 ```bash
-# Build/download non-Modrinth plugin jars (CoreProtect, GrimEscalation, EssentialsX, Floodgate, Geyser)
+# Build/download non-Modrinth plugin jars (CoreProtect, GrimEscalation, trapaholics-spawn, EssentialsX, Floodgate, Geyser)
 scripts/build-plugins.sh
 
 # Validate and start or update the stack
@@ -250,6 +252,10 @@ bash scripts/luckperms/test/test-setup-wait.sh
 
 # GrimEscalation unit tests (JDK 25 Gradle image; build-plugins.sh also runs them)
 (cd plugins-src/grim-escalation && docker run --rm -u "$(id -u):$(id -g)" -e GRADLE_USER_HOME=/tmp/gradle \
+  -v "$PWD":/w -w /w gradle:9.2-jdk25 ./gradlew --no-daemon test)
+
+# trapaholics-spawn unit tests (same image; build-plugins.sh also runs them)
+(cd plugins-src/trapaholics-spawn && docker run --rm -u "$(id -u):$(id -g)" -e GRADLE_USER_HOME=/tmp/gradle \
   -v "$PWD":/w -w /w gradle:9.2-jdk25 ./gradlew --no-daemon test)
 
 # Full local smoke test (refuses to run beside live ./minecraft, ./geyser, ./mariadb)

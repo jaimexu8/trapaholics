@@ -10,6 +10,8 @@ GriefPrevention:
       survival_nether: Survival
       survival_the_end: Survival
       creative: Disabled
+      creative_nether: Disabled
+      creative_the_end: Disabled
     # Blocks a player must move between 10-minute checks to earn claim blocks.
     Accrued Idle Threshold: 5
     AccruedIdlePercent: 0
