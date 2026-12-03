@@ -7,6 +7,8 @@ import java.util.logging.Logger;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Location;
+import org.bukkit.Tag;
+import org.bukkit.World;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
@@ -14,10 +16,12 @@ import org.bukkit.entity.Player;
 
 public final class SpawnHomeCommands implements TabExecutor {
     private final SpawnHomeService service;
+    private final VanillaRespawn vanillaRespawn;
     private final Logger logger;
 
-    public SpawnHomeCommands(SpawnHomeService service, Logger logger) {
+    public SpawnHomeCommands(SpawnHomeService service, VanillaRespawn vanillaRespawn, Logger logger) {
         this.service = service;
+        this.vanillaRespawn = vanillaRespawn;
         this.logger = logger;
     }
 
@@ -83,9 +87,24 @@ public final class SpawnHomeCommands implements TabExecutor {
         Location loc = player.getLocation();
         HomePosition pos = MultiverseSpawnLookup.toHomePosition(loc);
         SpawnHomeService.HomeSetResult result = service.setHome(player.getUniqueId(), loc.getWorld().getName(), Home.at(pos));
+        if (result.refused()) {
+            player.sendMessage(Messages.homeRefused(result.verdict()));
+            logger.info("SetHome refused player=" + player.getName()
+                    + " group=" + result.group()
+                    + " verdict=" + result.verdict()
+                    + " loc=" + pos.format());
+            return true;
+        }
         if (!result.saved()) {
             player.sendMessage(Messages.saveFailed(result.group()));
             return true;
+        }
+        Location point = player.getRespawnLocation(false);
+        World pointWorld = point == null ? null : point.getWorld();
+        boolean pointIsBed = pointWorld != null && Tag.BEDS.isTagged(point.getBlock().getType());
+        if (SpawnRules.syncVanillaPointOnSetHome(loc.getWorld().getName(), loc.getWorld().getEnvironment(),
+                pointWorld == null ? null : pointWorld.getName(), pointIsBed)) {
+            vanillaRespawn.set(player, loc);
         }
         Component msg = Messages.homeSet(result.group(), result.replaced());
         if (args.length > 0) {

@@ -4,6 +4,7 @@ import java.util.Optional;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.mvplugins.multiverse.core.MultiverseCoreApi;
@@ -31,6 +32,15 @@ public final class MultiverseSpawnLookup implements SpawnHomeService.SpawnLookup
         return Optional.of(toHomePosition(world.getSpawnLocation()));
     }
 
+    public boolean isFlightWorld(String worldName) {
+        if (!Bukkit.getPluginManager().isPluginEnabled("Multiverse-Core")) {
+            return false;
+        }
+        return MultiverseAccessor.getGameMode(worldName, logger)
+                .map(mode -> mode == GameMode.CREATIVE || mode == GameMode.SPECTATOR)
+                .orElse(false);
+    }
+
     public static HomePosition toHomePosition(Location loc) {
         return new HomePosition(
                 loc.getWorld().getName(),
@@ -51,6 +61,20 @@ public final class MultiverseSpawnLookup implements SpawnHomeService.SpawnLookup
     }
 
     private static final class MultiverseAccessor {
+        private static Optional<GameMode> getGameMode(String worldName, Logger logger) {
+            try {
+                MultiverseCoreApi api = MultiverseCoreApi.get();
+                if (api == null) {
+                    return Optional.empty();
+                }
+                return Optional.ofNullable(api.getWorldManager().getLoadedWorld(worldName).getOrNull())
+                        .map(LoadedMultiverseWorld::getGameMode);
+            } catch (RuntimeException e) {
+                logger.log(Level.WARNING, "Failed to read Multiverse-Core gamemode for " + worldName, e);
+                return Optional.empty();
+            }
+        }
+
         private static Optional<Location> getSpawnLocation(String worldName, Logger logger) {
             try {
                 MultiverseCoreApi api = MultiverseCoreApi.get();

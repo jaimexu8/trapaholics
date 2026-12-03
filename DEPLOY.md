@@ -322,8 +322,15 @@ location** destination (no extra plugin):
 - Respawn anchors are overridden: dying in the nether respawns at the group's
   home (or overworld spawn) even with a charged anchor, and anchors never set a
   home.
-- If a home is obstructed or unsafe, or its bed was broken, `/home` and respawn
-  use the group's overworld spawn and tell the player why.
+- `/sethome` refuses a spot inside a block, over lava/fire/the void, or (in
+  survival) with no floor within 3 blocks, and says why. Creative homes may be
+  in mid-air. A bed click picks a safe spot beside the bed, or refuses with a
+  message if there is none.
+- If a home later becomes obstructed or unsafe, or its bed was broken, `/home`
+  and respawn use the group's overworld spawn and tell the player why.
+- End portals in a nether and nether portals in an end have no destination
+  (Multiverse-NetherPortals says so and the player stays put), so they never
+  cross groups.
 - **a_very_big_noob** (issue #12) has three legacy EssentialsX homes and a forced
   nether respawn point (`0, 128, 0`), so nothing is adopted for him. Ask him to
   right-click his bed or run `/sethome` where he wants his survival home. To set

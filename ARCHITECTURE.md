@@ -190,7 +190,9 @@ Accepted trade-offs and how they're handled:
 - `level-name=survival`, so the vanilla nether and end are `survival_nether` and
   `survival_the_end`. Creative has its own linked `creative_nether` and
   `creative_the_end` (Multiverse-Core + Multiverse-NetherPortals); portals never
-  cross between creative and survival.
+  cross between creative and survival. An end portal built in a nether, or a
+  nether portal built in an end, has no Multiverse-NetherPortals link: it
+  reports "This portal has no destination" and the player stays put.
 - **Moving between worlds:** `/survival` and `/creative` alias
   `mv tp ll:survival` / `mv tp ll:creative`, Multiverse-Inventories'
   last-location destination: players return to where they last were in that
@@ -206,7 +208,9 @@ Accepted trade-offs and how they're handled:
   destination world's spawn); `trapaholics-spawn` cancels every forced
   plugin-initiated `PlayerSetSpawnEvent` and logs it
   (`Cancelled forced plugin respawn write ...`), so player NBT respawn points
-  are never corrupted.
+  are never corrupted. As a result the vanilla respawn point is one value per
+  player rather than one per group; respawn does not depend on it because
+  homes are stored per group.
 - **Gamemode** is forced per world for everyone except admins, who keep their
   current gamemode (admin `*` includes `mv.bypass.gamemode.*`).
 - **Spawn, homes, beds, and respawn (`trapaholics-spawn`):**
@@ -222,6 +226,13 @@ Accepted trade-offs and how they're handled:
     that group's single home and respawn point (multiple homes are disallowed;
     beds still explode in nether/end as in vanilla). A bed click sends one
     message (the plugin replaces the vanilla "Respawn point set" notification).
+    `/sethome` in a group overworld also sets the vanilla respawn point there,
+    unless that point is currently a bed in the other group.
+  - **Where a bed home stands:** on the floor beside either half of the bed
+    (cardinal or diagonal, standing on carpet or slabs), nearest to the player;
+    on top of the bed only if nothing beside it is safe. If no spot is safe the
+    click is refused, the player is told, and the vanilla respawn point is not
+    changed.
   - **Existing beds:** a player with no home in a group whose vanilla respawn
     point is a bed in that group's overworld has the bed adopted as home on join
     or on respawn (logged as `Adopted bed home`).
@@ -232,14 +243,21 @@ Accepted trade-offs and how they're handled:
     the player at that group's home, or at that group's overworld spawn if no
     home is set. Respawn anchors are overridden the same way (they never set a
     home). Stale non-overworld respawn points in player NBT are cleared.
-  - **Unsafe homes:** if the home is obstructed, over lava/fire or a long drop,
-    or was set by a bed that has since been broken, `/home` and respawn use the
-    group's overworld spawn and tell the player why.
+  - **Unsafe homes:** one check decides both `/sethome` and `/home`/respawn, so
+    a home that is accepted is never rejected later unless the world changes.
+    It only catches clear danger: a suffocating block in the player's feet or
+    head cell, lava/fire/magma/campfire/cactus/powder snow at or under the feet,
+    the void, or (outside creative/spectator worlds) no floor within 3 blocks
+    under the player's footprint. Chests, fences, doors, stairs and slabs are
+    fine; creative homes may be in mid-air. `/sethome` refuses an unsafe spot
+    with the reason. A home that later becomes unsafe, or whose bed was broken,
+    sends `/home` and respawn to the group's overworld spawn with the reason.
   - **Logging:** deaths log `Respawn ... reason=DEATH deathWorld=...`; End exits
     log `EndExit ... from=...`; both include group, source (`home`,
     `group-spawn`, or `group-spawn(<reason>)`), and final coordinates.
   - Home files are written atomically. A failed write leaves the previous home
-    in effect and tells the player; an unreadable file is logged and never
+    in effect and tells the player; an unreadable or malformed file (non-section
+    `homes`, missing or non-numeric coordinates) is logged and never
     overwritten.
   - EssentialsX's `home`, `sethome`, `delhome`, `renamehome`, `setspawn`, and
     `spawn` commands are disabled and `respawn-listener-priority` is `none` in

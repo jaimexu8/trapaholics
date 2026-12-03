@@ -24,6 +24,22 @@ public final class Messages {
                 + group + ".", NamedTextColor.GREEN);
     }
 
+    public static Component homeRefused(HomeSafety.Verdict verdict) {
+        String reason = switch (verdict) {
+            case OBSTRUCTED -> "you are inside a block";
+            case UNSAFE_GROUND -> "there is no solid ground under you, or lava, fire or the void is in the way";
+            case BED_MISSING -> "the bed is gone";
+            case SAFE -> throw new IllegalArgumentException("home was not refused");
+        };
+        return Component.text("You can't set your home here: " + reason
+                + ". Stand somewhere safe and try again; your home was not changed.", NamedTextColor.RED);
+    }
+
+    public static Component bedNoSafeSpot(String group) {
+        return Component.text("There is no safe spot to stand next to this bed, so your " + group
+                + " home was not changed. Clear some space around the bed and try again.", NamedTextColor.RED);
+    }
+
     public static Component saveFailed(String group) {
         return Component.text("Could not save your " + group
                 + " home; nothing was changed. Please tell an admin.", NamedTextColor.RED);

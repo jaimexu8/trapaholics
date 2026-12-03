@@ -17,10 +17,14 @@ public final class TrapaholicsSpawnPlugin extends JavaPlugin {
                 homeStore,
                 spawnLookup,
                 worldName -> Bukkit.getWorld(worldName) != null,
-                home -> HomeSafety.check(home, new BukkitBlocks(Bukkit.getWorld(home.position().world())))
+                home -> HomeSafety.check(
+                        home,
+                        new BukkitBlocks(Bukkit.getWorld(home.position().world())),
+                        !spawnLookup.isFlightWorld(home.position().world()))
         );
+        VanillaRespawn vanillaRespawn = new VanillaRespawn();
 
-        SpawnHomeCommands executor = new SpawnHomeCommands(service, getLogger());
+        SpawnHomeCommands executor = new SpawnHomeCommands(service, vanillaRespawn, getLogger());
         for (String name : COMMANDS) {
             PluginCommand cmd = getCommand(name);
             if (cmd == null) {
@@ -32,7 +36,7 @@ public final class TrapaholicsSpawnPlugin extends JavaPlugin {
         }
 
         getServer().getPluginManager().registerEvents(
-                new SpawnHomeListeners(service, homeStore, getLogger()),
+                new SpawnHomeListeners(service, homeStore, vanillaRespawn, getLogger()),
                 this
         );
     }

@@ -47,7 +47,10 @@ public final class SpawnHomeService {
         }
     }
 
-    public record HomeSetResult(String group, boolean saved, boolean replaced) {
+    public record HomeSetResult(String group, HomeSafety.Verdict verdict, boolean saved, boolean replaced) {
+        public boolean refused() {
+            return verdict != HomeSafety.Verdict.SAFE;
+        }
     }
 
     private final HomeStore homeStore;
@@ -73,8 +76,7 @@ public final class SpawnHomeService {
 
     public Optional<ResolvedTarget> resolveHome(UUID playerId, String currentWorldName) {
         String group = WorldGroups.groupOf(currentWorldName);
-        Optional<Home> stored = homeStore.getHome(playerId, group)
-                .filter(home -> WorldGroups.groupOf(home.position().world()).equals(group));
+        Optional<Home> stored = storedHome(playerId, group);
         if (stored.isEmpty()) {
             return groupSpawn(group, Fallback.NO_HOME);
         }
@@ -95,8 +97,12 @@ public final class SpawnHomeService {
 
     public HomeSetResult setHome(UUID playerId, String currentWorldName, Home home) {
         String group = WorldGroups.groupOf(currentWorldName);
+        HomeSafety.Verdict verdict = homeCheck.check(home);
+        if (verdict != HomeSafety.Verdict.SAFE) {
+            return new HomeSetResult(group, verdict, false, storedHome(playerId, group).isPresent());
+        }
         HomeStore.WriteResult result = homeStore.setHome(playerId, group, home);
-        return new HomeSetResult(group, result.saved(), result.existed());
+        return new HomeSetResult(group, verdict, result.saved(), result.existed());
     }
 
     public HomeStore.WriteResult deleteHome(UUID playerId, String currentWorldName) {
@@ -104,7 +110,12 @@ public final class SpawnHomeService {
     }
 
     public boolean hasHome(UUID playerId, String currentWorldName) {
-        return homeStore.getHome(playerId, WorldGroups.groupOf(currentWorldName)).isPresent();
+        return storedHome(playerId, WorldGroups.groupOf(currentWorldName)).isPresent();
+    }
+
+    private Optional<Home> storedHome(UUID playerId, String group) {
+        return homeStore.getHome(playerId, group)
+                .filter(home -> WorldGroups.groupOf(home.position().world()).equals(group));
     }
 
     private Optional<ResolvedTarget> groupSpawn(String group, Fallback fallback) {

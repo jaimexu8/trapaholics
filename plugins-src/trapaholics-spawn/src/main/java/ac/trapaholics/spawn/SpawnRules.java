@@ -34,6 +34,18 @@ public final class SpawnRules {
                 && WorldGroups.groupOf(bedWorld).equals(group);
     }
 
+    public static boolean syncVanillaPointOnSetHome(
+            String homeWorld,
+            World.Environment environment,
+            String pointWorld,
+            boolean pointIsBed
+    ) {
+        boolean otherGroupsBed = pointWorld != null
+                && pointIsBed
+                && !WorldGroups.groupOf(pointWorld).equals(WorldGroups.groupOf(homeWorld));
+        return isGroupOverworld(homeWorld, environment) && !otherGroupsBed;
+    }
+
     public static boolean clearPointOnDelHome(String group, String pointWorld) {
         return pointWorld != null && WorldGroups.groupOf(pointWorld).equals(group);
     }

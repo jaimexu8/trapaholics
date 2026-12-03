@@ -127,4 +127,34 @@ class HomeStoreTest {
         assertEquals(Optional.of(dotted), reloaded.getHome(player, "my.world"));
         assertEquals(2, reloaded.getAllHomes(player).size());
     }
+
+    @Test
+    void malformedHomesAreUnreadableAndNeverOverwritten(@TempDir Path tmp) throws IOException {
+        String[] bad = {
+                "homes: oops\n",
+                "homes:\n  survival: 3\n",
+                "homes:\n  survival:\n    world: survival\n    y: 64.0\n    z: 1.0\n",
+                "homes:\n  survival:\n    world: survival\n    x: .nan\n    y: 64.0\n    z: 1.0\n",
+                "homes:\n  survival:\n    world: survival\n    x: abc\n    y: 64.0\n    z: 1.0\n",
+                "homes:\n  survival:\n    world: survival\n    x: 1.0\n    y: 64.0\n    z: 1.0\n    bed: 5\n",
+                "homes:\n  survival:\n    world: survival\n    x: 1.0\n    y: 64.0\n    z: 1.0\n    bed:\n      x: 1\n",
+        };
+        for (String content : bad) {
+            UUID player = UUID.randomUUID();
+            Path file = tmp.resolve(player + ".yml");
+            Files.writeString(file, content);
+            HomeStore store = new HomeStore(tmp, LOG);
+            assertTrue(store.getHome(player, "survival").isEmpty(), content);
+            assertFalse(store.setHome(player, "creative", home("creative", 1, 64, 1)).saved(), content);
+            assertEquals(content, Files.readString(file));
+        }
+    }
+
+    @Test
+    void missingAnglesDefaultToZero(@TempDir Path tmp) throws IOException {
+        UUID player = UUID.randomUUID();
+        Files.writeString(tmp.resolve(player + ".yml"),
+                "homes:\n  survival:\n    world: survival\n    x: 1\n    y: 64.5\n    z: -2.25\n");
+        assertEquals(Optional.of(home("survival", 1, 64.5, -2.25)), new HomeStore(tmp, LOG).getHome(player, "survival"));
+    }
 }

@@ -73,4 +73,18 @@ class SpawnRulesTest {
         assertEquals("Respawn player=p reason=PLUGIN from=survival group=survival source=vanilla respawn=null",
                 SpawnRules.respawnLogLine("p", RespawnReason.PLUGIN, "survival", null, "null"));
     }
+
+    @Test
+    void setHomeSyncsVanillaPointOnlyInGroupOverworlds() {
+        assertTrue(SpawnRules.syncVanillaPointOnSetHome("survival", Environment.NORMAL, null, false));
+        assertTrue(SpawnRules.syncVanillaPointOnSetHome("creative", Environment.NORMAL, "survival", false));
+        assertFalse(SpawnRules.syncVanillaPointOnSetHome("survival_nether", Environment.NETHER, null, false));
+        assertFalse(SpawnRules.syncVanillaPointOnSetHome("creative_the_end", Environment.THE_END, null, false));
+    }
+
+    @Test
+    void setHomeNeverWipesAnotherGroupsBed() {
+        assertFalse(SpawnRules.syncVanillaPointOnSetHome("creative", Environment.NORMAL, "survival", true));
+        assertTrue(SpawnRules.syncVanillaPointOnSetHome("survival", Environment.NORMAL, "survival", true));
+    }
 }

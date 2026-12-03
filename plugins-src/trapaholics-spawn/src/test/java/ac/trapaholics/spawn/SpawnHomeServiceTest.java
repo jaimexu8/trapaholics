@@ -174,4 +174,32 @@ class SpawnHomeServiceTest {
         assertFalse(target.homeRejected());
         assertEquals("group-spawn", target.describeSource());
     }
+
+    @Test
+    void setHomeRefusesUnsafeHomesAndKeepsTheOldOne(@TempDir Path tmp) {
+        HomePosition good = new HomePosition("survival", 10.5, 64, 10.5, 0, 0);
+        HomePosition midAir = new HomePosition("survival", 40.5, 90, 40.5, 0, 0);
+        SpawnHomeService service = newService(tmp, allSixWorlds(),
+                home -> home.position().equals(midAir) ? HomeSafety.Verdict.UNSAFE_GROUND : HomeSafety.Verdict.SAFE);
+        UUID player = UUID.randomUUID();
+        assertTrue(service.setHome(player, "survival", Home.at(good)).saved());
+
+        SpawnHomeService.HomeSetResult refused = service.setHome(player, "survival_nether", Home.at(midAir));
+        assertTrue(refused.refused());
+        assertFalse(refused.saved());
+        assertTrue(refused.replaced());
+        assertEquals(HomeSafety.Verdict.UNSAFE_GROUND, refused.verdict());
+        assertEquals(good, service.resolveHome(player, "survival").orElseThrow().position());
+    }
+
+    @Test
+    void hasHomeIgnoresStoredHomesFromAnotherGroup(@TempDir Path tmp) {
+        HomeStore store = new HomeStore(tmp, LOG);
+        UUID player = UUID.randomUUID();
+        store.setHome(player, "survival", Home.at(new HomePosition("creative", 1, 64, 1, 0, 0)));
+        SpawnHomeService service = new SpawnHomeService(store,
+                world -> Optional.of(SURVIVAL_SPAWN), world -> true, home -> HomeSafety.Verdict.SAFE);
+        assertFalse(service.hasHome(player, "survival"));
+        assertEquals(SpawnHomeService.Fallback.NO_HOME, service.resolveHome(player, "survival").orElseThrow().fallback());
+    }
 }

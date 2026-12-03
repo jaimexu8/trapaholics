@@ -106,30 +106,65 @@ public final class HomeStore {
         YamlConfiguration yaml = newYaml();
         yaml.load(file.toFile());
         Map<String, Home> result = new LinkedHashMap<>();
+        if (!yaml.contains("homes")) {
+            return result;
+        }
         ConfigurationSection section = yaml.getConfigurationSection("homes");
         if (section == null) {
-            return result;
+            throw new InvalidConfigurationException("'homes' is not a section");
         }
         for (String group : section.getKeys(false)) {
             ConfigurationSection entry = section.getConfigurationSection(group);
-            String world = entry == null ? null : entry.getString("world");
+            if (entry == null) {
+                throw new InvalidConfigurationException("home '" + group + "' is not a section");
+            }
+            String world = entry.getString("world");
             if (world == null || world.isEmpty()) {
                 throw new InvalidConfigurationException("home '" + group + "' has no world");
             }
             HomePosition position = new HomePosition(
                     world,
-                    entry.getDouble("x"),
-                    entry.getDouble("y"),
-                    entry.getDouble("z"),
-                    (float) entry.getDouble("yaw"),
-                    (float) entry.getDouble("pitch")
+                    coordinate(entry, group, "x"),
+                    coordinate(entry, group, "y"),
+                    coordinate(entry, group, "z"),
+                    (float) angle(entry, group, "yaw"),
+                    (float) angle(entry, group, "pitch")
             );
+            if (!entry.contains("bed")) {
+                result.put(group, Home.at(position));
+                continue;
+            }
             ConfigurationSection bed = entry.getConfigurationSection("bed");
-            result.put(group, bed == null
-                    ? Home.at(position)
-                    : Home.atBed(position, new BlockPos(bed.getInt("x"), bed.getInt("y"), bed.getInt("z"))));
+            if (bed == null) {
+                throw new InvalidConfigurationException("home '" + group + "' bed is not a section");
+            }
+            result.put(group, Home.atBed(position, new BlockPos(
+                    blockCoordinate(bed, group, "x"),
+                    blockCoordinate(bed, group, "y"),
+                    blockCoordinate(bed, group, "z"))));
         }
         return result;
+    }
+
+    private static double coordinate(ConfigurationSection entry, String group, String key)
+            throws InvalidConfigurationException {
+        if (!(entry.get(key) instanceof Number number) || !Double.isFinite(number.doubleValue())) {
+            throw new InvalidConfigurationException("home '" + group + "' has a missing or invalid " + key);
+        }
+        return number.doubleValue();
+    }
+
+    private static double angle(ConfigurationSection entry, String group, String key)
+            throws InvalidConfigurationException {
+        return entry.contains(key) ? coordinate(entry, group, key) : 0.0;
+    }
+
+    private static int blockCoordinate(ConfigurationSection bed, String group, String key)
+            throws InvalidConfigurationException {
+        if (!(bed.get(key) instanceof Integer value)) {
+            throw new InvalidConfigurationException("home '" + group + "' bed has a missing or invalid " + key);
+        }
+        return value;
     }
 
     private void save(UUID playerId, Map<String, Home> homes) throws IOException {

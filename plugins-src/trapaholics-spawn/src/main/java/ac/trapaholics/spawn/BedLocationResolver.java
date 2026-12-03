@@ -1,60 +1,80 @@
 package ac.trapaholics.spawn;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+
 public final class BedLocationResolver {
-    public interface BlockQuery {
-        boolean isPassable(int x, int y, int z);
-
-        boolean isSolid(int x, int y, int z);
-    }
-
-    private static final int[][] CARDINAL_OFFSETS = {
-            {1, 0}, {-1, 0}, {0, 1}, {0, -1}
+    private static final int[][] OFFSETS = {
+            {1, 0}, {-1, 0}, {0, 1}, {0, -1},
+            {1, 1}, {1, -1}, {-1, 1}, {-1, -1}
     };
+    private static final int[] DY = {0, 1, -1};
+    private static final double MAX_FLOOR_IN_CELL = 0.5;
+    private static final double BED_TOP = 0.5625;
+    private static final double EPS = 1.0e-6;
 
     private BedLocationResolver() {
     }
 
-    public static HomePosition resolveStandingPosition(
+    public static Optional<HomePosition> resolveStandingPosition(
             String worldName,
-            int bedX,
-            int bedY,
-            int bedZ,
+            BlockPos bed,
             HomePosition playerPos,
-            BlockQuery blocks
+            HomeSafety.BlockView blocks
     ) {
         float yaw = playerPos != null ? playerPos.yaw() : 0f;
         float pitch = playerPos != null ? playerPos.pitch() : 0f;
+        List<BlockPos> halves = new ArrayList<>(2);
+        halves.add(bed);
+        blocks.otherBedHalf(bed.x(), bed.y(), bed.z()).ifPresent(halves::add);
 
-        if (blocks.isPassable(bedX, bedY + 1, bedZ) && blocks.isPassable(bedX, bedY + 2, bedZ)) {
-            return new HomePosition(worldName, bedX + 0.5, bedY + 0.6, bedZ + 0.5, yaw, pitch);
-        }
-
-        if (playerPos != null && worldName.equals(playerPos.world())) {
-            double dx = playerPos.x() - (bedX + 0.5);
-            double dy = playerPos.y() - bedY;
-            double dz = playerPos.z() - (bedZ + 0.5);
-            if (dx * dx + dy * dy + dz * dz <= 36.0) {
-                int px = (int) Math.floor(playerPos.x());
-                int py = (int) Math.floor(playerPos.y());
-                int pz = (int) Math.floor(playerPos.z());
-                if (blocks.isPassable(px, py, pz)
-                        && blocks.isPassable(px, py + 1, pz)
-                        && blocks.isSolid(px, py - 1, pz)) {
-                    return playerPos;
+        List<HomePosition> candidates = new ArrayList<>();
+        for (BlockPos half : halves) {
+            for (int[] offset : OFFSETS) {
+                for (int dy : DY) {
+                    int x = half.x() + offset[0];
+                    int y = half.y() + dy;
+                    int z = half.z() + offset[1];
+                    standingY(x, y, z, blocks).ifPresent(sy ->
+                            candidates.add(new HomePosition(worldName, x + 0.5, sy, z + 0.5, yaw, pitch)));
                 }
             }
         }
-
-        for (int[] offset : CARDINAL_OFFSETS) {
-            int nx = bedX + offset[0];
-            int nz = bedZ + offset[1];
-            if (blocks.isPassable(nx, bedY, nz)
-                    && blocks.isPassable(nx, bedY + 1, nz)
-                    && blocks.isSolid(nx, bedY - 1, nz)) {
-                return new HomePosition(worldName, nx + 0.5, bedY, nz + 0.5, yaw, pitch);
-            }
+        if (playerPos != null && worldName.equals(playerPos.world())) {
+            candidates.sort(Comparator.comparingDouble(c -> distanceSq(c, playerPos)));
+        }
+        for (BlockPos half : halves) {
+            candidates.add(new HomePosition(worldName, half.x() + 0.5, half.y() + BED_TOP, half.z() + 0.5, yaw, pitch));
         }
 
-        return new HomePosition(worldName, bedX + 0.5, bedY + 0.6, bedZ + 0.5, yaw, pitch);
+        for (HomePosition candidate : candidates) {
+            if (HomeSafety.check(Home.atBed(candidate, bed), blocks, true) == HomeSafety.Verdict.SAFE) {
+                return Optional.of(candidate);
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static Optional<Double> standingY(int x, int y, int z, HomeSafety.BlockView blocks) {
+        if (blocks.isBed(x, y, z)) {
+            return Optional.empty();
+        }
+        double floor = blocks.collisionTop(x, y, z);
+        if (floor > MAX_FLOOR_IN_CELL) {
+            return Optional.empty();
+        }
+        if (floor == 0 && Math.abs(blocks.collisionTop(x, y - 1, z) - 1.0) > EPS) {
+            return Optional.empty();
+        }
+        return Optional.of(y + floor);
+    }
+
+    private static double distanceSq(HomePosition a, HomePosition b) {
+        double dx = a.x() - b.x();
+        double dy = a.y() - b.y();
+        double dz = a.z() - b.z();
+        return dx * dx + dy * dy + dz * dz;
     }
 }

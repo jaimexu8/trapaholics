@@ -25,18 +25,23 @@ public final class SpawnHomeListeners implements Listener {
 
     private final SpawnHomeService service;
     private final HomeStore homeStore;
+    private final VanillaRespawn vanillaRespawn;
     private final Logger logger;
     private final Map<UUID, PendingRespawn> pendingRespawns = new ConcurrentHashMap<>();
 
-    public SpawnHomeListeners(SpawnHomeService service, HomeStore homeStore, Logger logger) {
+    public SpawnHomeListeners(SpawnHomeService service, HomeStore homeStore, VanillaRespawn vanillaRespawn, Logger logger) {
         this.service = service;
         this.homeStore = homeStore;
+        this.vanillaRespawn = vanillaRespawn;
         this.logger = logger;
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onPlayerSetSpawn(PlayerSetSpawnEvent event) {
         Player player = event.getPlayer();
+        if (vanillaRespawn.isOwnWrite(player)) {
+            return;
+        }
         Location location = event.getLocation();
         if (SpawnRules.cancelSpawnWrite(event.getCause(), event.isForced(), location != null)) {
             event.setCancelled(true);
@@ -52,17 +57,23 @@ public final class SpawnHomeListeners implements Listener {
             return;
         }
         BlockPos bed = blockPos(location);
-        SpawnHomeService.HomeSetResult result = saveBedHome(
-                player, world, bed, MultiverseSpawnLookup.toHomePosition(player.getLocation()));
+        BedSave save = saveBedHome(player, world, bed, MultiverseSpawnLookup.toHomePosition(player.getLocation()));
+        if (!save.saved()) {
+            event.setCancelled(true);
+            player.sendMessage(save.message());
+            logger.info("Bed home not set player=" + player.getName()
+                    + " group=" + save.group()
+                    + " reason=" + save.reason()
+                    + " bed=" + bed.format(world.getName()));
+            return;
+        }
         event.setNotifyPlayer(true);
-        event.setNotification(result.saved()
-                ? Messages.homeSet(result.group(), result.replaced())
-                : Messages.saveFailed(result.group()));
+        event.setNotification(Messages.homeSet(save.group(), save.result().replaced()));
         logger.info("Bed home set player=" + player.getName()
-                + " group=" + result.group()
-                + " saved=" + result.saved()
-                + " replaced=" + result.replaced()
-                + " bed=" + world.getName() + bed);
+                + " group=" + save.group()
+                + " replaced=" + save.result().replaced()
+                + " bed=" + bed.format(world.getName())
+                + " stand=" + save.standing().format());
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -74,9 +85,7 @@ public final class SpawnHomeListeners implements Listener {
     public void onPlayerRespawn(PlayerRespawnEvent event) {
         Player player = event.getPlayer();
         String fromWorld = player.getWorld().getName();
-        if (event.isBedSpawn()) {
-            adoptExistingBed(player, WorldGroups.groupOf(fromWorld), "respawn");
-        }
+        adoptExistingBed(player, WorldGroups.groupOf(fromWorld), "respawn");
 
         Location point = player.getRespawnLocation(false);
         if (point != null && point.getWorld() != null
@@ -132,23 +141,54 @@ public final class SpawnHomeListeners implements Listener {
         if (!SpawnRules.adoptBed(hasHome, group, world.getName(), world.getEnvironment(), isBed)) {
             return;
         }
-        SpawnHomeService.HomeSetResult result = saveBedHome(player, world, bed, null);
-        if (!result.saved()) {
-            player.sendMessage(Messages.saveFailed(result.group()));
+        BedSave save = saveBedHome(player, world, bed, null);
+        if (!save.saved()) {
+            player.sendMessage(save.message());
+            logger.info("Bed adoption skipped player=" + player.getName()
+                    + " group=" + save.group()
+                    + " trigger=" + trigger
+                    + " reason=" + save.reason()
+                    + " bed=" + bed.format(world.getName()));
             return;
         }
-        player.sendMessage(Component.text("Your existing " + result.group()
+        player.sendMessage(Component.text("Your existing " + save.group()
                 + " bed is now your home and respawn point.", NamedTextColor.GREEN));
         logger.info("Adopted bed home player=" + player.getName()
-                + " group=" + result.group()
+                + " group=" + save.group()
                 + " trigger=" + trigger
-                + " bed=" + world.getName() + bed);
+                + " bed=" + bed.format(world.getName())
+                + " stand=" + save.standing().format());
     }
 
-    private SpawnHomeService.HomeSetResult saveBedHome(Player player, World world, BlockPos bed, HomePosition near) {
-        HomePosition standing = BedLocationResolver.resolveStandingPosition(
-                world.getName(), bed.x(), bed.y(), bed.z(), near, new BukkitBlocks(world));
-        return service.setHome(player.getUniqueId(), world.getName(), Home.atBed(standing, bed));
+    private record BedSave(
+            String group,
+            HomePosition standing,
+            SpawnHomeService.HomeSetResult result,
+            Component message,
+            String reason
+    ) {
+        boolean saved() {
+            return reason == null;
+        }
+    }
+
+    private BedSave saveBedHome(Player player, World world, BlockPos bed, HomePosition near) {
+        String group = WorldGroups.groupOf(world.getName());
+        Optional<HomePosition> standing = BedLocationResolver.resolveStandingPosition(
+                world.getName(), bed, near, new BukkitBlocks(world));
+        if (standing.isEmpty()) {
+            return new BedSave(group, null, null, Messages.bedNoSafeSpot(group), "no-safe-spot");
+        }
+        SpawnHomeService.HomeSetResult result =
+                service.setHome(player.getUniqueId(), world.getName(), Home.atBed(standing.get(), bed));
+        if (result.refused()) {
+            return new BedSave(group, standing.get(), result, Messages.bedNoSafeSpot(group),
+                    "refused-" + result.verdict());
+        }
+        if (!result.saved()) {
+            return new BedSave(group, standing.get(), result, Messages.saveFailed(group), "save-failed");
+        }
+        return new BedSave(group, standing.get(), result, null, null);
     }
 
     private static BlockPos blockPos(Location location) {
