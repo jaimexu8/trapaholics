@@ -4,3 +4,14 @@ kicks-before-ban: 2
 kick-window-hours: 24
 ban-hours: 12
 flag-context-seconds: 300
+marked-limits:
+  FastBreak: 15
+  RotationPlace: 20
+  PositionPlace: 20
+  AirLiquidPlace: 20
+  PositionBreakB: 15
+  WrongBreak: 15
+  AimDuplicateLook: 30
+  GroundSpoof: 10
+  Timer: 5
+  Simulation: 300

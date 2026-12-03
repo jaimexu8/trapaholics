@@ -14,6 +14,7 @@ import java.util.UUID;
 import java.util.logging.Level;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -32,6 +33,7 @@ public final class GrimEscalationPlugin extends JavaPlugin implements Listener, 
     private GrimAbstractAPI grimApi;
     private GrimPlugin grimPlugin;
     private GroupRulesCache groupRulesCache;
+    private CheaterMarks marks;
 
     @Override
     public void onEnable() {
@@ -65,13 +67,27 @@ public final class GrimEscalationPlugin extends JavaPlugin implements Listener, 
         groupRulesCache.refresh();
         service = new EscalationService(clock, config, ledger, flags, this);
 
+        try {
+            marks = new CheaterMarks(getDataFolder().toPath().resolve("marks.json"), CheaterMarks.limitsFrom(getConfig()));
+            marks.load();
+        } catch (IOException | RuntimeException e) {
+            getLogger().log(Level.SEVERE, "Invalid marks setup, disabling", e);
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+
         grimApi = GrimAPIProvider.get();
         grimPlugin = grimApi.getGrimPlugin(this);
         grimApi.getEventBus().get(FlagEvent.class).onFlagSupplier(grimPlugin, (user, check, verbose, cancelled) -> {
             if (!cancelled) {
                 String checkName = check.getCheckName();
                 if (checkName != null) {
-                    flags.record(user.getUniqueId(), checkName, check.getAlternativeName(), clock.millis());
+                    UUID uuid = user.getUniqueId();
+                    long now = clock.millis();
+                    flags.record(uuid, checkName, check.getAlternativeName(), now);
+                    marks.breach(uuid, flags.snapshot(uuid, now)).ifPresent(breach ->
+                            Bukkit.getScheduler().runTask(this, () -> service.handleKick(user.getName(), "Marked",
+                                    breach.check(), "Unfair advantage")));
                 }
             }
             return cancelled;
@@ -85,6 +101,8 @@ public final class GrimEscalationPlugin extends JavaPlugin implements Listener, 
         getServer().getPluginManager().registerEvents(this, this);
         registerCommand("grimescalate", "Console-only entry point for GrimAC punishment commands.",
                 new GrimEscalateCommand(service, usher, clock));
+        registerCommand("grimmark", "Console-only: mark players for early anticheat kicks.",
+                new GrimMarkCommand(marks, this::resolvePlayer));
     }
 
     @Override
@@ -114,6 +132,16 @@ public final class GrimEscalationPlugin extends JavaPlugin implements Listener, 
     public Optional<EscalationService.OnlinePlayer> findOnline(String name) {
         Player player = Bukkit.getPlayerExact(name);
         return player == null
+                ? Optional.empty()
+                : Optional.of(new EscalationService.OnlinePlayer(player.getUniqueId(), player.getName()));
+    }
+
+    private Optional<EscalationService.OnlinePlayer> resolvePlayer(String name) {
+        OfflinePlayer player = Bukkit.getPlayerExact(name);
+        if (player == null) {
+            player = Bukkit.getOfflinePlayerIfCached(name);
+        }
+        return player == null || player.getName() == null
                 ? Optional.empty()
                 : Optional.of(new EscalationService.OnlinePlayer(player.getUniqueId(), player.getName()));
     }
