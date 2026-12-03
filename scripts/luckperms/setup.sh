@@ -321,6 +321,23 @@ if (( DO_WORLD )); then
     | grep -qE '^ +- +last_location$' \
     || die "last_location is not in share-handling.active-optional-shares of $mvinv_cfg"
   echo "Multiverse-Inventories: last_location share active (/survival, /creative)"
+  # trapaholics-spawn relies on one bed_spawn per inventory group and on
+  # Multiverse-Inventories not rewriting respawn points (ARCHITECTURE.md §5.5).
+  mvinv_groups="$MC_DATA_DIR/plugins/Multiverse-Inventories/groups.yml"
+  creative_worlds="$(awk '/^  [^ #]/{p=($0 ~ /^  creative:/)} p' "$mvinv_groups")"
+  for w in creative_nether creative_the_end; do
+    grep -qE "^ +- +${w}\$" <<<"$creative_worlds" \
+      || die "$w is not in the creative group of $mvinv_groups"
+  done
+  ! grep -qE '^ +- +-bed_spawn' "$mvinv_groups" \
+    || die "$mvinv_groups excludes bed_spawn; keep shares: [all]"
+  grep -qE '^ +validate-bed-anchor-respawn-location: +false$' "$mvinv_cfg" \
+    || die "validate-bed-anchor-respawn-location is not false in $mvinv_cfg"
+  echo "Multiverse-Inventories: creative group has its nether/end, bed_spawn shared, respawn validation off"
+  live_commands="$MC_DATA_DIR/commands.yml"
+  ! awk '/^[^ #]/{p=($0 ~ /^aliases:/)} p' "$live_commands" | grep -qE '^ +spawn:' \
+    || die "$live_commands still aliases /spawn; trapaholics-spawn must own it"
+  echo "commands.yml: no /spawn alias"
 
   log "WorldGuard spawn regions (survival + creative)"
   install_wg_spawn survival
