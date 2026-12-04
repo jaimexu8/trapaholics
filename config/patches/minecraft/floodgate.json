@@ -1,0 +1,12 @@
+{
+  "file": "/data/plugins/floodgate/config.yml",
+  "ops": [
+    {
+      "$set": {
+        "path": "$['username-prefix']",
+        "value": ".",
+        "value-type": "string"
+      }
+    }
+  ]
+}

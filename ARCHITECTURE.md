@@ -309,7 +309,8 @@ Accepted trade-offs and how they're handled:
 - Geyser connects to `minecraft:25565` with PROXY protocol (`use-haproxy-protocol`).
 - **Floodgate** lets Bedrock players join without a Java account. Its `key.pem` is
   shared between Geyser and Floodgate, is a secret, and must never be committed.
-  Bedrock names get Floodgate's `.` prefix and the same LuckPerms groups.
+  Bedrock names get Floodgate's `.` prefix (pinned by
+  `config/patches/minecraft/floodgate.json`) and the same LuckPerms groups.
 - Map art reaches Bedrock through Geyser, which struggles with many or animated
   maps; Frameify is capped accordingly (§5.4).
 
