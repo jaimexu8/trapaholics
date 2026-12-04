@@ -97,6 +97,29 @@ install_wg_spawn() {
   echo "Wrote WorldGuard spawn region for $world -> $regions"
 }
 
+# gp_claims_modes <config.yml>: prints "<world> <mode>" for each entry under
+# GriefPrevention.Claims.Mode.
+gp_claims_modes() {
+  awk '/^[^ #]/ { top = $1; claims = mode = 0; next }
+       /^  [^ #]/ { claims = (top == "GriefPrevention:" && $1 == "Claims:"); mode = 0; next }
+       /^    [^ #]/ { mode = (claims && $1 == "Mode:"); next }
+       mode && /^      [^ #]/ { k = $1; sub(/:$/, "", k); v = $2; gsub(/["\047]/, "", v); print k, v }' "$1"
+}
+
+# gp_set_claims_modes <config.yml> "<world>=<mode> ...": prints the file with those
+# GriefPrevention.Claims.Mode entries set (missing ones appended to the block).
+gp_set_claims_modes() {
+  awk -v want="$2" '
+    BEGIN { n = split(want, a, " "); for (i = 1; i <= n; i++) { split(a[i], kv, "="); W[kv[1]] = kv[2] } }
+    function flush() { if (mode && !done) { for (k in W) if (!(k in seen)) print "      " k ": " W[k]; done = 1 } }
+    /^[^ #]/ { flush(); top = $1; claims = mode = 0; print; next }
+    /^  [^ #]/ { flush(); claims = (top == "GriefPrevention:" && $1 == "Claims:"); mode = 0; print; next }
+    /^    [^ #]/ { flush(); mode = (claims && $1 == "Mode:"); print; next }
+    mode && /^      [^ #]/ { k = $1; sub(/:$/, "", k); if (k in W) { print "      " k ": " W[k]; seen[k] = 1; next } }
+    { print }
+    END { flush() }' "$1"
+}
+
 # rcon_batch <container>: runs one command per stdin line in a single rcon-cli
 # session and prints one reply line per command (stdin mode prefixes each "> ").
 rcon_batch() {
@@ -548,6 +571,38 @@ if (( DO_WORLD )); then
   grep -qE '^ +validate-bed-anchor-respawn-location: +false$' "$mvinv_cfg" \
     || die "validate-bed-anchor-respawn-location is not false in $mvinv_cfg"
   echo "Multiverse-Inventories: creative group has its nether/end, bed_spawn shared, respawn validation off"
+
+  # GriefPrevention writes its own Claims.Mode (Creative for creative worlds) for a
+  # world created after it loaded, and itzg's /config sync then skips the file
+  # because the live copy is newer. Put the repo's modes back, gpreload, re-read.
+  gp_repo="$ROOT/config/minecraft/plugins/GriefPreventionData/config.yml"
+  gp_live="$MC_DATA_DIR/plugins/GriefPreventionData/config.yml"
+  [[ -f "$gp_live" ]] || die "missing $gp_live (is GriefPrevention installed?)"
+  gp_want=""
+  for w in survival survival_nether survival_the_end creative creative_nether creative_the_end; do
+    m="$(gp_claims_modes "$gp_repo" | awk -v w="$w" '$1 == w { print $2 }')"
+    [[ -n "$m" ]] || die "$gp_repo has no GriefPrevention.Claims.Mode for $w"
+    gp_want+="$w=$m "
+  done
+  gp_live_modes="$(gp_claims_modes "$gp_live")"
+  [[ -n "$gp_live_modes" ]] || die "no GriefPrevention.Claims.Mode block in $gp_live"
+  gp_drift=""
+  for kv in $gp_want; do
+    grep -qxF "${kv%%=*} ${kv#*=}" <<<"$gp_live_modes" || gp_drift+="${kv%%=*} "
+  done
+  if [[ -n "$gp_drift" ]]; then
+    echo "GriefPrevention Claims.Mode differs from the repo for: $gp_drift(live: $(paste -sd, <<<"$gp_live_modes"))"
+    gp_set_claims_modes "$gp_live" "$gp_want" >"$gp_live.new"
+    mv "$gp_live.new" "$gp_live"
+    rcon "$MC_CONTAINER" gpreload >/dev/null
+    gp_live_modes="$(gp_claims_modes "$gp_live")"
+    for kv in $gp_want; do
+      grep -qxF "${kv%%=*} ${kv#*=}" <<<"$gp_live_modes" \
+        || die "GriefPrevention Claims.Mode for ${kv%%=*} is not ${kv#*=} in $gp_live after gpreload"
+    done
+    echo "GriefPrevention Claims.Mode corrected and reloaded (gpreload)"
+  fi
+  echo "GriefPrevention Claims.Mode matches the repo: $gp_want"
   live_commands="$MC_DATA_DIR/commands.yml"
   ! awk '/^[^ #]/{p=($0 ~ /^aliases:/)} p' "$live_commands" | grep -qE '^ +spawn:' \
     || die "$live_commands still aliases /spawn; trapaholics-spawn must own it"

@@ -256,6 +256,15 @@ scripts/luckperms/setup.sh --no-world
   Paper's own `_version` line is kept. Creative hopper rate/amount and spawner
   nerfing are Spigot settings, applied by the itzg patch
   `config/patches/minecraft/spigot-creative.json` on every start.
+- Makes the live GriefPrevention `Claims.Mode`
+  (`minecraft/plugins/GriefPreventionData/config.yml`) match the repo for all six
+  worlds (`survival*`: `Survival`, `creative*`: `Disabled`). GriefPrevention
+  writes its own mode (`Creative`, which requires a claim to build) for a world
+  created after it loaded, and the itzg `/config` sync then skips the file because
+  the live copy is newer. On a mismatch `setup.sh` rewrites only those entries,
+  runs `gpreload` (it replies only in the server log) and re-reads the file,
+  failing if the modes still differ. The log shows `GriefPrevention Claims.Mode
+  corrected and reloaded` when it had to fix something.
 - Seeds the WorldGuard **spawn** region for both `survival` and `creative` from
   `config/worldguard/spawn-regions.yml`, runs `wg reload`, then has WorldGuard
   re-save the regions and checks that the spawn region and its flags came back.

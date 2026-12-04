@@ -171,7 +171,7 @@ Accepted trade-offs and how they're handled:
 | World editing | **FastAsyncWorldEdit 2.16.3** | **Not** regular WorldEdit; limited by world context (§6) |
 | Terrain tools | **FastAsyncVoxelSniper 3.2.5** | Goes through FAWE |
 | Protection | **WorldGuard 7.0.21** | Spawn regions in survival and creative |
-| Player claims | **GriefPrevention 16.18.8** | **Survival worlds only** (creeper terrain damage and fire spread allowed outside claims) |
+| Player claims | **GriefPrevention 16.18.8** | **Survival worlds only** (creeper terrain damage and fire spread allowed outside claims). `Claims.Mode`: `Survival` for the three survival worlds, `Disabled` for the three creative worlds, so anyone builds freely in creative; `setup.sh` enforces this on the live config (DEPLOY.md step 7) |
 | Block logging / rollback | **CoreProtect 25.0** (source build, MariaDB) | Any world |
 | Bedrock | **Floodgate** | Paired with the Geyser container (§5.7) |
 | Pre-generation | Chunky | Admin only |
