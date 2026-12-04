@@ -5,7 +5,9 @@
 #      through the minecraft console over RCON.
 #   2. Creates the Multiverse `creative`, `creative_nether`, and `creative_the_end`
 #      worlds (forced creative, easy, linked nether/end portals) if missing; copies
-#      Paper per-world limits; installs WorldGuard spawn regions for survival + creative.
+#      Paper per-world limits; installs WorldGuard spawn regions for survival + creative;
+#      moves unsafe nether spawns (default 0,128,0 is the bedrock roof) and End spawns
+#      (0,0 is the exit portal) to safe spots.
 #   3. Ensures Multiverse-Inventories groups are loaded; prints LuckPerms result.
 #
 # Usage (from the repo root, stack running):
@@ -93,6 +95,212 @@ install_wg_spawn() {
       print pre substr($0, RLENGTH + 1) }' >>"$regions"
   fi
   echo "Wrote WorldGuard spawn region for $world -> $regions"
+}
+
+# rcon_batch <container>: runs one command per stdin line in a single rcon-cli
+# session and prints one reply line per command (stdin mode prefixes each "> ").
+rcon_batch() {
+  docker exec -i "$1" rcon-cli | sed 's/\x1b\[[0-9;]*m//g' | sed -n 's/^> \(.\)/\1/p'
+}
+
+# mv_world_spawn <world>: prints "<dimension> <x> <y> <z>" of the world's spawn in
+# Multiverse-Core's worlds.yml. Entries are keyed by dimension id; the vanilla
+# nether is `minecraft:the_nether` with `legacy-world-name: survival_nether`.
+mv_world_spawn() {
+  awk -v w="$1" '
+    function flush() { if (k != "" && (k == w || k == "minecraft:" w || l == w)) { print k, x, y, z; n++ } }
+    /^[^ #]/ { flush(); k = $1; sub(/:$/, "", k); l = x = y = z = ""; s = 0; next }
+    /^  [^ ]/ { s = ($1 == "spawn-location:") }
+    s && $1 == "x:" { x = $2 }
+    s && $1 == "y:" { y = $2 }
+    s && $1 == "z:" { z = $2 }
+    $1 == "legacy-world-name:" { l = $2 }
+    END { flush(); exit n != 1 }' "$MC_DATA_DIR/plugins/Multiverse-Core/worlds.yml"
+}
+
+floor_int() { awk -v v="$1" 'BEGIN { f = int(v); if (f > v) f--; print f }'; }
+
+# chunk_load <dim> <x> <z>: force-loads every chunk within 2 blocks of x,z that is not
+# force-loaded yet and waits until blocks there can be read. Prints the chunks it
+# added (pass them to chunk_unload). Returns 1 if they don't load within 60s.
+chunk_load() {
+  local dim="$1" x="$2" z="$3" added="" c cx cz ok
+  local -a corners=("$((x - 2)) $((z - 2))" "$((x + 2)) $((z - 2))" "$((x - 2)) $((z + 2))" "$((x + 2)) $((z + 2))")
+  for c in "${corners[@]}"; do
+    read -r cx cz <<<"$c"
+    if rcon "$MC_CONTAINER" "execute in $dim run minecraft:forceload query $cx $cz" | grep -q 'is not marked'; then
+      rcon "$MC_CONTAINER" "execute in $dim run minecraft:forceload add $cx $cz" >/dev/null
+      added+="$cx:$cz "
+    fi
+  done
+  for _ in $(seq 1 60); do
+    ok=1
+    for c in "${corners[@]}"; do
+      read -r cx cz <<<"$c"
+      rcon "$MC_CONTAINER" "execute in $dim if block $cx 0 $cz minecraft:air" | grep -qE '^Test (passed|failed)' || ok=0
+    done
+    if (( ok )); then echo "$added"; return 0; fi
+    sleep 1
+  done
+  echo "chunks around $x,$z in $dim did not load within 60s" >&2
+  return 1
+}
+
+# chunk_unload <dim> <chunks printed by chunk_load>
+chunk_unload() {
+  local c
+  for c in $2; do
+    rcon "$MC_CONTAINER" "execute in $1 run minecraft:forceload remove ${c%%:*} ${c#*:}" >/dev/null
+  done
+}
+
+NETHER_SPAWN_MAX_Y=120
+NETHER_SPAWN_FLOORS=('#minecraft:base_stone_nether' '#minecraft:nylium' '#minecraft:soul_fire_base_blocks')
+END_SPAWN_FLOORS=(minecraft:obsidian minecraft:end_stone)
+SPAWN_PROBE_TAG=trapaholics_spawn_probe
+
+# spot_safe <dim> <x> <y> <z> <max_y> <floor block or #tag>...: feet and head are
+# air, the floor is one of the given blocks, feet are below max_y, and no lava or
+# fire is in the 3x3 columns from the floor to one block above the head. Prints the
+# reason and returns 1 when unsafe; returns 2 if the server's replies are unusable.
+# The chunks must be loaded (chunk_load).
+spot_safe() {
+  local dim="$1" x="$2" y="$3" z="$4" max_y="$5" f dx dy dz i r nf
+  shift 5
+  nf=$#
+  local -a replies
+  (( y < max_y )) || { echo "feet y=$y is not below y=$max_y"; return 1; }
+  mapfile -t replies < <({
+    printf 'execute in %s if block %d %d %d #minecraft:air\n' "$dim" "$x" "$y" "$z"
+    printf 'execute in %s if block %d %d %d #minecraft:air\n' "$dim" "$x" "$((y + 1))" "$z"
+    for f in "$@"; do
+      printf 'execute in %s if block %d %d %d %s\n' "$dim" "$x" "$((y - 1))" "$z" "$f"
+    done
+    for dy in -1 0 1 2; do for dx in -1 0 1; do for dz in -1 0 1; do
+      for f in minecraft:lava '#minecraft:fire'; do
+        printf 'execute in %s if block %d %d %d %s\n' "$dim" "$((x + dx))" "$((y + dy))" "$((z + dz))" "$f"
+      done
+    done; done; done
+  } | rcon_batch "$MC_CONTAINER")
+  if (( ${#replies[@]} != 2 + nf + 72 )); then
+    echo "checking $dim $x,$y,$z: expected $((2 + nf + 72)) replies, got ${#replies[@]}: ${replies[*]}" >&2
+    return 2
+  fi
+  for r in "${replies[@]}"; do
+    [[ "$r" =~ ^Test\ (passed|failed)$ ]] || { echo "checking $dim $x,$y,$z: unexpected reply: $r" >&2; return 2; }
+  done
+  [[ "${replies[0]}" == "Test passed" ]] || { echo "feet block at y=$y is not air"; return 1; }
+  [[ "${replies[1]}" == "Test passed" ]] || { echo "head block at y=$((y + 1)) is not air"; return 1; }
+  r=1
+  for (( i = 2; i < 2 + nf; i++ )); do [[ "${replies[i]}" == "Test passed" ]] && r=0; done
+  (( r == 0 )) || { echo "floor at y=$((y - 1)) is not one of: $*"; return 1; }
+  for (( i = 2 + nf; i < ${#replies[@]}; i++ )); do
+    [[ "${replies[i]}" == "Test passed" ]] && { echo "lava or fire next to the spot"; return 1; }
+  done
+  return 0
+}
+
+# check_spot <spot_safe args>: spot_safe in this shell, reason in SPOT_WHY; dies if
+# the spot could not be checked.
+check_spot() {
+  local rc=0
+  SPOT_WHY="$(spot_safe "$@")" || rc=$?
+  (( rc != 2 )) || die "could not check $1 $2,$3,$4 (see above)"
+  return "$rc"
+}
+
+# set_mv_spawn <world> <x> <y> <z>: `mv setspawn` at the centre of block x,y,z, then
+# reads it back from worlds.yml.
+set_mv_spawn() {
+  local world="$1" pos out spawn dim sx sy sz
+  pos="$(awk -v a="$2" -v b="$3" -v c="$4" 'BEGIN { printf "%.1f,%d,%.1f", a + 0.5, b, c + 0.5 }')"
+  out="$(rcon "$MC_CONTAINER" "mv setspawn $world:$pos")"
+  grep -q 'Successfully set spawn' <<<"$out" || die "mv setspawn $world:$pos failed: $out"
+  spawn="$(mv_world_spawn "$world")" || die "no spawn-location for $world in worlds.yml after mv setspawn"
+  read -r dim sx sy sz <<<"$spawn"
+  [[ "$(awk -v a="$sx" -v b="$sy" -v c="$sz" 'BEGIN { printf "%.1f,%d,%.1f", a, b, c }')" == "$pos" ]] \
+    || die "$world spawn in worlds.yml is $sx, $sy, $sz after mv setspawn $pos"
+  echo "$world spawn set to $pos (read back from worlds.yml)"
+}
+
+# current_spawn_safe <world> <max_y> <floor>...: sets SPAWN_DIM/SPAWN_X/Y/Z from
+# worlds.yml and checks the spot with check_spot (reason in SPOT_WHY when unsafe).
+current_spawn_safe() {
+  local world="$1" spawn sx sy sz added rc=0
+  shift
+  spawn="$(mv_world_spawn "$world")" || die "no single spawn-location for $world in Multiverse-Core worlds.yml"
+  read -r SPAWN_DIM sx sy sz <<<"$spawn"
+  SPAWN_X="$(floor_int "$sx")"; SPAWN_Y="$(floor_int "$sy")"; SPAWN_Z="$(floor_int "$sz")"
+  added="$(chunk_load "$SPAWN_DIM" "$SPAWN_X" "$SPAWN_Z")" || die "cannot load $world spawn chunks"
+  check_spot "$SPAWN_DIM" "$SPAWN_X" "$SPAWN_Y" "$SPAWN_Z" "$@" || rc=1
+  chunk_unload "$SPAWN_DIM" "$added"
+  return "$rc"
+}
+
+# ensure_nether_spawn <world>: keeps the world's Multiverse spawn if it is safe;
+# otherwise (e.g. the default 0,128,0 on the bedrock roof) has vanilla
+# spreadplayers place a marker on ground under y=118 within 16, 32, 64, then 128
+# blocks of 0,0, checks that spot and sets it. A re-run finds it safe and keeps it.
+ensure_nether_spawn() {
+  local world="$1" dim x y z added added0 radius attempt found=""
+  local kill_probe="minecraft:kill @e[type=minecraft:marker,tag=$SPAWN_PROBE_TAG]"
+  local -a replies xyz
+  if current_spawn_safe "$world" "$NETHER_SPAWN_MAX_Y" "${NETHER_SPAWN_FLOORS[@]}"; then
+    echo "$world spawn $SPAWN_X,$SPAWN_Y,$SPAWN_Z is safe; unchanged"
+    return 0
+  fi
+  dim="$SPAWN_DIM"
+  echo "$world spawn $SPAWN_X,$SPAWN_Y,$SPAWN_Z is unsafe ($SPOT_WHY); searching near 0,0"
+  added0="$(chunk_load "$dim" 0 0)" || die "cannot load chunks at 0,0 in $dim"
+  for radius in 16 32 64 128; do
+    for attempt in 1 2 3; do
+      mapfile -t replies < <(printf '%s\n' "$kill_probe" \
+        "execute in $dim run minecraft:summon minecraft:marker 0.5 64 0.5 {Tags:[\"$SPAWN_PROBE_TAG\"]}" \
+        "execute in $dim run minecraft:spreadplayers 0 0 0 $radius under $((NETHER_SPAWN_MAX_Y - 2)) false @e[type=minecraft:marker,tag=$SPAWN_PROBE_TAG]" \
+        "minecraft:data get entity @e[type=minecraft:marker,tag=$SPAWN_PROBE_TAG,limit=1] Pos" \
+        "$kill_probe" | rcon_batch "$MC_CONTAINER")
+      if [[ "${replies[2]:-}" != Spread* ]]; then
+        echo "  radius $radius: ${replies[2]:-no reply}"
+        continue 2
+      fi
+      mapfile -t xyz < <(grep -oE -- '-?[0-9]+(\.[0-9]+)?d' <<<"${replies[3]:-}" | tr -d d)
+      (( ${#xyz[@]} == 3 )) || die "could not read the probe position in $dim: ${replies[3]:-no reply}"
+      x="$(floor_int "${xyz[0]}")"; y="$(floor_int "${xyz[1]}")"; z="$(floor_int "${xyz[2]}")"
+      added="$(chunk_load "$dim" "$x" "$z")" || die "cannot load chunks at $x,$z in $dim"
+      check_spot "$dim" "$x" "$y" "$z" "$NETHER_SPAWN_MAX_Y" "${NETHER_SPAWN_FLOORS[@]}" && found=1
+      chunk_unload "$dim" "$added"
+      [[ -n "$found" ]] && break 2
+      echo "  radius $radius try $attempt: $x,$y,$z rejected ($SPOT_WHY)"
+    done
+  done
+  chunk_unload "$dim" "$added0"
+  [[ -n "$found" ]] || die "no safe spawn found in $world within 128 blocks of 0,0; set one with /mv setspawn"
+  set_mv_spawn "$world" "$x" "$y" "$z"
+}
+
+# ensure_end_spawn <world>: the default End spawn sits on the main island at 0,0,
+# where the exit portal's bedrock pillar is generated on first entry. Unless the
+# spawn is already safe and away from that podium, set it to 100,49,0 on the
+# obsidian platform vanilla builds there for every portal arrival (the same 5x5
+# floor at y=48 with 3 blocks of air above is placed here first).
+ensure_end_spawn() {
+  local world="$1" dim added
+  if current_spawn_safe "$world" 256 "${END_SPAWN_FLOORS[@]}"; then
+    if (( SPAWN_X < -4 || SPAWN_X > 4 || SPAWN_Z < -4 || SPAWN_Z > 4 )); then
+      echo "$world spawn $SPAWN_X,$SPAWN_Y,$SPAWN_Z is safe; unchanged"
+      return 0
+    fi
+    SPOT_WHY="on the exit portal podium at 0,0"
+  fi
+  dim="$SPAWN_DIM"
+  echo "$world spawn $SPAWN_X,$SPAWN_Y,$SPAWN_Z is unsafe ($SPOT_WHY); using the obsidian platform at 100,49,0"
+  added="$(chunk_load "$dim" 100 0)" || die "cannot load chunks at 100,0 in $dim"
+  rcon "$MC_CONTAINER" "execute in $dim run minecraft:fill 98 48 -2 102 48 2 minecraft:obsidian" >/dev/null
+  rcon "$MC_CONTAINER" "execute in $dim run minecraft:fill 98 49 -2 102 51 2 minecraft:air" >/dev/null
+  check_spot "$dim" 100 49 0 256 "${END_SPAWN_FLOORS[@]}" \
+    || die "$world obsidian platform at 100,48,0 is not safe after placing it: $SPOT_WHY"
+  chunk_unload "$dim" "$added"
+  set_mv_spawn "$world" 100 49 0
 }
 
 # The ONLY explicit false nodes allowed (admin, global context). Everything else
@@ -292,6 +500,12 @@ if (( DO_WORLD )); then
   rcon_ok "$MC_CONTAINER" mvnp link nether creative_nether creative
   rcon_ok "$MC_CONTAINER" mvnp link end creative creative_the_end
   rcon_ok "$MC_CONTAINER" mvnp link end creative_the_end creative
+
+  log "Safe nether and End spawns (nether: below the bedrock roof; End: off the exit portal)"
+  ensure_nether_spawn survival_nether
+  ensure_nether_spawn creative_nether
+  ensure_end_spawn survival_the_end
+  ensure_end_spawn creative_the_end
 
   # Paper per-world limits for creative dimensions (ARCHITECTURE §5.6). Paper 26.3
   # keeps every dimension under the level folder (LEVEL=survival in compose). Keep

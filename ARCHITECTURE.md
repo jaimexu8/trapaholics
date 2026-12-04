@@ -204,6 +204,21 @@ Accepted trade-offs and how they're handled:
   are refused for `default` and `builder` ("You do not have permission to
   teleport yourself!"); those dimensions are reached through portals. `/spawn`
   is trapaholics-spawn's own teleport and needs only `trapaholics.spawn`.
+- **Nether and End spawns:** Multiverse's default nether spawn is 0,128,0, on
+  the bedrock roof; the default End spawn is on the main island at 0,0, where
+  the exit portal's bedrock pillar is generated on first entry.
+  `scripts/luckperms/setup.sh` keeps a spawn that is already safe and otherwise
+  sets a new one with `/mv setspawn`, read back from `worlds.yml`:
+  - Nether (`survival_nether`, `creative_nether`): vanilla `spreadplayers` puts
+    a marker on ground under y=118 within 16, then 32, 64, 128 blocks of 0,0
+    (a random spot within that radius). The spot is used only if feet and head
+    are air, the floor is netherrack, basalt, blackstone, nylium, soul sand or
+    soul soil, and there is no lava or fire within one block.
+  - End (`survival_the_end`, `creative_the_end`): 100.5,49,0.5, on the 5x5
+    obsidian platform vanilla rebuilds there for every portal arrival
+    (`setup.sh` places the same platform first).
+  These spawns are only used by `/mv tp` and `/mv spawn`; portals, `/spawn`,
+  `/home` and respawn never send players there.
 - **Inventory groups (Multiverse-Inventories):** `survival` = `survival`,
   `survival_nether`, `survival_the_end`; `creative` = `creative`,
   `creative_nether`, `creative_the_end`. Both groups use `shares: [all]` and
