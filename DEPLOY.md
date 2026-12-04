@@ -241,18 +241,46 @@ scripts/luckperms/setup.sh --no-world
   `creative_the_end` (end), forces creative + easy, enables and links creative
   nether/end portals via Multiverse-NetherPortals, and **reads back** gamemode /
   difficulty / portal-form from Multiverse's `worlds.yml`.
+- Moves unsafe nether and End spawns (ARCHITECTURE.md §5.5). An existing spawn
+  is kept if feet and head are passable, the floor is any solid non-harmful
+  block (an admin hub on nether bricks, stone bricks or obsidian is kept), there
+  is no lava/fire within one block, it is under the nether roof (feet y <= 126)
+  and, in the End, not within 4 blocks of the 0,0 exit portal. Otherwise a
+  nether spawn is replaced by natural ground found with `spreadplayers` near
+  0,0 and an End spawn by 100.5,49,0.5 on the obsidian arrival platform. Each
+  new spawn is read back from `worlds.yml`, so re-runs don't move it. Works on a
+  live server (no restart); the log shows `<world> spawn ... is safe; unchanged`
+  or `<world> spawn set to x,y,z`. Chunks it force-loads for the checks are
+  released afterwards, also when the script fails or is interrupted (Ctrl-C),
+  and the temporary marker entity it uses for the search is always killed.
 - Appends the creative Paper per-world limits (`config/paper/creative-paper-world.yml`)
   to the `paper-world.yml` Paper wrote for each creative dimension
   (`minecraft/survival/dimensions/minecraft/{creative,creative_nether,creative_the_end}/paper-world.yml`).
   Paper's own `_version` line is kept. Creative hopper rate/amount and spawner
   nerfing are Spigot settings, applied by the itzg patch
   `config/patches/minecraft/spigot-creative.json` on every start.
+- Makes the live GriefPrevention `Claims.Mode`
+  (`minecraft/plugins/GriefPreventionData/config.yml`) match the repo for all six
+  worlds (`survival*`: `Survival`, `creative*`: `Disabled`). GriefPrevention
+  writes its own mode (`Creative`, which requires a claim to build) for a world
+  created after it loaded, and the itzg `/config` sync then skips the file because
+  the live copy is newer. On a mismatch `setup.sh` rewrites only those entries,
+  checks the rewritten file before moving it into place, runs `gpreload` (it
+  replies only in the server log, so `setup.sh` checks that GriefPrevention
+  re-saved the file) and re-reads it, failing if the modes still differ. The log shows `GriefPrevention Claims.Mode
+  corrected and reloaded` when it had to fix something.
 - Seeds the WorldGuard **spawn** region for both `survival` and `creative` from
   `config/worldguard/spawn-regions.yml`, runs `wg reload`, then has WorldGuard
   re-save the regions and checks that the spawn region and its flags came back.
 - Verifies: the only LuckPerms `false` nodes are admin's `essentials.vanish.pickup` and `grim.verbose.enable-on-join`; builder FAWE/VoxelSniper only in
   creative worlds (`creative`, `creative_nether`, `creative_the_end`); default has no FAWE/WorldEdit/VoxelSniper nodes; default has
-  `multiverse.teleport.self.ll.survival` / `.creative` and `trapaholics.{spawn,home,sethome,delhome}`; the live
+  `multiverse.teleport.self.ll.survival` / `.creative` and `trapaholics.{spawn,home,sethome,delhome}`; default has
+  `multiverse.access.<world>` for all six worlds and `multiverse.teleport.self.w.<world>` for `survival`, `creative`,
+  `creative_nether`, `creative_the_end`; for default and builder (any world/server context) the only
+  `multiverse.teleport*` nodes are `multiverse.teleport.self.w.{survival,creative,creative_nether,creative_the_end}`
+  and `multiverse.teleport.self.ll.{survival,creative}`, there is no `*`, `multiverse.*`, regex (`r=`) node or
+  other node ending in `*` that matches a `w.`/`ll.` teleport node for `survival_nether`/`survival_the_end`, and
+  the only parent group is builder's `default` (so no `group.admin`); the live
   Multiverse-Inventories config has the `last_location` share active.
 
 Check:
@@ -272,14 +300,17 @@ nothing. Use them in-game, or read `regions.yml`.)
 
 | Group | Survival worlds | Creative world | Everywhere |
 |---|---|---|---|
-| `default` | GriefPrevention claims; no FAWE | Build by hand only; no FAWE / VoxelSniper | Chat, `/tpa` `/tpahere` `/tpaccept`, `/home` `/sethome` `/delhome` (one home per world group via `trapaholics-spawn`), `/spawn`, `/survival`, `/creative`, `/frameify create` |
+| `default` | GriefPrevention claims; no FAWE; `/mv tp survival` but not into `survival_nether` / `survival_the_end` | Build by hand only; no FAWE / VoxelSniper; `/mv tp` to all three creative worlds | Chat, `/tpa` `/tpahere` `/tpaccept`, `/home` `/sethome` `/delhome` (one home per world group via `trapaholics-spawn`), `/spawn`, `/survival`, `/creative`, `/frameify create` |
 | `builder` (inherits default) | same as default (**no FAWE**) | `fawe.limit.builder` + `fawe.permpack.basic` + `fawe.bypass.regions` + FastAsyncVoxelSniper (`voxelsniper.%`); `/speed` | |
 | `admin` | `*` | `*` | `*` (minus `essentials.vanish.pickup` and `grim.verbose.enable-on-join`; keeps their gamemode across worlds, see below) |
 
 Multiverse 5 nodes for world switch (finer teleport on by default):
-`multiverse.access.<world>`, `multiverse.teleport.self.ll.<world>` (what
+`multiverse.access.<world>` (all six worlds: portals and `/survival` returning
+to a saved nether/end spot need it), `multiverse.teleport.self.ll.<world>` (what
 `/survival` / `/creative` use) and `multiverse.teleport.self.w.<world>` (plain
-`/mv tp <world>`).
+`/mv tp <world>`: `survival`, `creative`, `creative_nether`, `creative_the_end`
+only, so `/mv tp survival_nether` / `survival_the_end` are refused). `/spawn`
+only needs `trapaholics.spawn`.
 
 ### `/survival` and `/creative` return you to where you were
 

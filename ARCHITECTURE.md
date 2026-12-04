@@ -171,7 +171,7 @@ Accepted trade-offs and how they're handled:
 | World editing | **FastAsyncWorldEdit 2.16.3** | **Not** regular WorldEdit; limited by world context (§6) |
 | Terrain tools | **FastAsyncVoxelSniper 3.2.5** | Goes through FAWE |
 | Protection | **WorldGuard 7.0.21** | Spawn regions in survival and creative |
-| Player claims | **GriefPrevention 16.18.8** | **Survival worlds only** (creeper terrain damage and fire spread allowed outside claims) |
+| Player claims | **GriefPrevention 16.18.8** | **Survival worlds only** (creeper terrain damage and fire spread allowed outside claims). `Claims.Mode`: `Survival` for the three survival worlds, `Disabled` for the three creative worlds, so anyone builds freely in creative; `setup.sh` enforces this on the live config (DEPLOY.md step 7) |
 | Block logging / rollback | **CoreProtect 25.0** (source build, MariaDB) | Any world |
 | Bedrock | **Floodgate** | Paired with the Geyser container (§5.7) |
 | Pre-generation | Chunky | Admin only |
@@ -198,6 +198,30 @@ Accepted trade-offs and how they're handled:
   `mv tp ll:survival` / `mv tp ll:creative`, Multiverse-Inventories'
   last-location destination: players return to where they last were in that
   group, or to its spawn if nothing is saved.
+- **Direct teleports:** everyone has `multiverse.access.<world>` for all six
+  worlds (portals, and `/survival` returning to a saved nether/end spot, need
+  it) and plain `/mv tp` into `survival`, `creative`, `creative_nether` and
+  `creative_the_end`. `/mv tp survival_nether` and `/mv tp survival_the_end`
+  are refused for `default` and `builder` ("You do not have permission to
+  teleport yourself!"); those dimensions are reached through portals. `/spawn`
+  is trapaholics-spawn's own teleport and needs only `trapaholics.spawn`.
+- **Nether and End spawns:** Multiverse's default nether spawn is 0,128,0, on
+  the bedrock roof; the default End spawn is on the main island at 0,0, where
+  the exit portal's bedrock pillar is generated on first entry.
+  `scripts/luckperms/setup.sh` keeps a spawn that is already safe (passable
+  feet and head, any solid non-harmful floor so admin-built hubs survive, no
+  lava/fire within one block, under the nether roof, off the End exit portal)
+  and otherwise sets a new one with `/mv setspawn`, read back from `worlds.yml`:
+  - Nether (`survival_nether`, `creative_nether`): vanilla `spreadplayers` puts
+    a marker on ground under y=118 within 16, then 32, 64, 128 blocks of 0,0
+    (a random spot within that radius). The spot is used only if feet and head
+    are air, the floor is netherrack, basalt, blackstone, nylium, soul sand or
+    soul soil, and there is no lava or fire within one block.
+  - End (`survival_the_end`, `creative_the_end`): 100.5,49,0.5, on the 5x5
+    obsidian platform vanilla rebuilds there for every portal arrival
+    (`setup.sh` places the same platform first).
+  These spawns are only used by `/mv tp` and `/mv spawn`; portals, `/spawn`,
+  `/home` and respawn never send players there.
 - **Inventory groups (Multiverse-Inventories):** `survival` = `survival`,
   `survival_nether`, `survival_the_end`; `creative` = `creative`,
   `creative_nether`, `creative_the_end`. Both groups use `shares: [all]` and
@@ -303,7 +327,7 @@ contexts.
 
 | Group | Inherits | Survival worlds | Creative worlds | Everywhere |
 |---|---|---|---|---|
-| `default` | - | GriefPrevention claims | Build by hand. **No FAWE or VoxelSniper** | Chat, `/tpa`, `/tpahere`, `/tpaccept`, `/home`, `/sethome`, `/delhome`, `/spawn`, `/survival`, `/creative`, `/frameify create` |
+| `default` | - | GriefPrevention claims; `/mv tp survival` only (no direct `/mv tp` into `survival_nether` / `survival_the_end`) | Build by hand. **No FAWE or VoxelSniper**; `/mv tp` to all three | Chat, `/tpa`, `/tpahere`, `/tpaccept`, `/home`, `/sethome`, `/delhome`, `/spawn`, `/survival`, `/creative`, `/frameify create` |
 | `builder` | default | same as default (**no FAWE**) | **FAWE + FastAsyncVoxelSniper**, with builder limits | |
 | `admin` | - | `*` | `*` | `*` |
 
