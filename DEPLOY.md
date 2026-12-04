@@ -252,7 +252,10 @@ scripts/luckperms/setup.sh --no-world
   re-save the regions and checks that the spawn region and its flags came back.
 - Verifies: the only LuckPerms `false` nodes are admin's `essentials.vanish.pickup` and `grim.verbose.enable-on-join`; builder FAWE/VoxelSniper only in
   creative worlds (`creative`, `creative_nether`, `creative_the_end`); default has no FAWE/WorldEdit/VoxelSniper nodes; default has
-  `multiverse.teleport.self.ll.survival` / `.creative` and `trapaholics.{spawn,home,sethome,delhome}`; the live
+  `multiverse.teleport.self.ll.survival` / `.creative` and `trapaholics.{spawn,home,sethome,delhome}`; default has
+  `multiverse.access.<world>` for all six worlds and `multiverse.teleport.self.w.<world>` for `survival`, `creative`,
+  `creative_nether`, `creative_the_end`; neither default nor builder has a node that allows `/mv tp` into
+  `survival_nether` or `survival_the_end` (including `multiverse.teleport.*` wildcards); the live
   Multiverse-Inventories config has the `last_location` share active.
 
 Check:
@@ -272,14 +275,17 @@ nothing. Use them in-game, or read `regions.yml`.)
 
 | Group | Survival worlds | Creative world | Everywhere |
 |---|---|---|---|
-| `default` | GriefPrevention claims; no FAWE | Build by hand only; no FAWE / VoxelSniper | Chat, `/tpa` `/tpahere` `/tpaccept`, `/home` `/sethome` `/delhome` (one home per world group via `trapaholics-spawn`), `/spawn`, `/survival`, `/creative`, `/frameify create` |
+| `default` | GriefPrevention claims; no FAWE; `/mv tp survival` but not into `survival_nether` / `survival_the_end` | Build by hand only; no FAWE / VoxelSniper; `/mv tp` to all three creative worlds | Chat, `/tpa` `/tpahere` `/tpaccept`, `/home` `/sethome` `/delhome` (one home per world group via `trapaholics-spawn`), `/spawn`, `/survival`, `/creative`, `/frameify create` |
 | `builder` (inherits default) | same as default (**no FAWE**) | `fawe.limit.builder` + `fawe.permpack.basic` + `fawe.bypass.regions` + FastAsyncVoxelSniper (`voxelsniper.%`); `/speed` | |
 | `admin` | `*` | `*` | `*` (minus `essentials.vanish.pickup` and `grim.verbose.enable-on-join`; keeps their gamemode across worlds, see below) |
 
 Multiverse 5 nodes for world switch (finer teleport on by default):
-`multiverse.access.<world>`, `multiverse.teleport.self.ll.<world>` (what
+`multiverse.access.<world>` (all six worlds: portals and `/survival` returning
+to a saved nether/end spot need it), `multiverse.teleport.self.ll.<world>` (what
 `/survival` / `/creative` use) and `multiverse.teleport.self.w.<world>` (plain
-`/mv tp <world>`).
+`/mv tp <world>`: `survival`, `creative`, `creative_nether`, `creative_the_end`
+only, so `/mv tp survival_nether` / `survival_the_end` are refused). `/spawn`
+only needs `trapaholics.spawn`.
 
 ### `/survival` and `/creative` return you to where you were
 

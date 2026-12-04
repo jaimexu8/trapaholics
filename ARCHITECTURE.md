@@ -197,6 +197,13 @@ Accepted trade-offs and how they're handled:
   `mv tp ll:survival` / `mv tp ll:creative`, Multiverse-Inventories'
   last-location destination: players return to where they last were in that
   group, or to its spawn if nothing is saved.
+- **Direct teleports:** everyone has `multiverse.access.<world>` for all six
+  worlds (portals, and `/survival` returning to a saved nether/end spot, need
+  it) and plain `/mv tp` into `survival`, `creative`, `creative_nether` and
+  `creative_the_end`. `/mv tp survival_nether` and `/mv tp survival_the_end`
+  are refused for `default` and `builder` ("You do not have permission to
+  teleport yourself!"); those dimensions are reached through portals. `/spawn`
+  is trapaholics-spawn's own teleport and needs only `trapaholics.spawn`.
 - **Inventory groups (Multiverse-Inventories):** `survival` = `survival`,
   `survival_nether`, `survival_the_end`; `creative` = `creative`,
   `creative_nether`, `creative_the_end`. Both groups use `shares: [all]` and
@@ -302,7 +309,7 @@ contexts.
 
 | Group | Inherits | Survival worlds | Creative worlds | Everywhere |
 |---|---|---|---|---|
-| `default` | - | GriefPrevention claims | Build by hand. **No FAWE or VoxelSniper** | Chat, `/tpa`, `/tpahere`, `/tpaccept`, `/home`, `/sethome`, `/delhome`, `/spawn`, `/survival`, `/creative`, `/frameify create` |
+| `default` | - | GriefPrevention claims; `/mv tp survival` only (no direct `/mv tp` into `survival_nether` / `survival_the_end`) | Build by hand. **No FAWE or VoxelSniper**; `/mv tp` to all three | Chat, `/tpa`, `/tpahere`, `/tpaccept`, `/home`, `/sethome`, `/delhome`, `/spawn`, `/survival`, `/creative`, `/frameify create` |
 | `builder` | default | same as default (**no FAWE**) | **FAWE + FastAsyncVoxelSniper**, with builder limits | |
 | `admin` | - | `*` | `*` | `*` |
 

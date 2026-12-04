@@ -58,6 +58,9 @@ lp group default permission set trapaholics.delhome true
 # /survival and /creative (bukkit aliases → mv tp ll:<world>, Multiverse-Inventories
 # last-location destination). Multiverse 5 finer teleport: self + type + world name:
 # type `ll` for the aliases, type `w` for plain `/mv tp <world>`.
+# Access to every world (portals, /survival returning to a nether/end spot), but
+# plain `/mv tp` only to survival and the creative dimensions: never directly into
+# survival_nether / survival_the_end (setup.sh fails if either node appears).
 lp group default permission set multiverse.access.survival true
 lp group default permission set multiverse.access.survival_nether true
 lp group default permission set multiverse.access.survival_the_end true
@@ -65,8 +68,6 @@ lp group default permission set multiverse.access.creative true
 lp group default permission set multiverse.access.creative_nether true
 lp group default permission set multiverse.access.creative_the_end true
 lp group default permission set multiverse.teleport.self.w.survival true
-lp group default permission set multiverse.teleport.self.w.survival_nether true
-lp group default permission set multiverse.teleport.self.w.survival_the_end true
 lp group default permission set multiverse.teleport.self.w.creative true
 lp group default permission set multiverse.teleport.self.w.creative_nether true
 lp group default permission set multiverse.teleport.self.w.creative_the_end true

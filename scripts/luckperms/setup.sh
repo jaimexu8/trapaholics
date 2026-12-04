@@ -429,6 +429,29 @@ SQL
 )"
 [[ "$default_ll" == "2" ]] || die "default is missing multiverse.teleport.self.ll.{survival,creative} (/survival, /creative)"
 
+# Portals and /survival need access to every world; plain `/mv tp` is allowed into
+# survival and the creative dimensions only, never into survival_nether/_the_end.
+default_mv="$(db -N -B <<'SQL'
+SELECT COUNT(*) FROM luckperms_group_permissions
+ WHERE name = 'default' AND value = 1 AND world = 'global'
+   AND permission IN ('multiverse.access.survival', 'multiverse.access.survival_nether',
+     'multiverse.access.survival_the_end', 'multiverse.access.creative',
+     'multiverse.access.creative_nether', 'multiverse.access.creative_the_end',
+     'multiverse.teleport.self.w.survival', 'multiverse.teleport.self.w.creative',
+     'multiverse.teleport.self.w.creative_nether', 'multiverse.teleport.self.w.creative_the_end');
+SQL
+)"
+[[ "$default_mv" == "10" ]] || die "default is missing multiverse.access.<world> or multiverse.teleport.self.w.{survival,creative,creative_nether,creative_the_end} (found $default_mv/10)"
+survival_ne_tp="$(db -N -B <<'SQL'
+SELECT CONCAT(name, ' ', permission, ' world=', world) FROM luckperms_group_permissions
+ WHERE name IN ('default', 'builder') AND value = 1
+   AND permission IN ('multiverse.teleport.self.w.survival_nether',
+     'multiverse.teleport.self.w.survival_the_end', 'multiverse.teleport.self.w.*',
+     'multiverse.teleport.self.*', 'multiverse.teleport.*', 'multiverse.*');
+SQL
+)"
+[[ -z "$survival_ne_tp" ]] || die "default/builder can /mv tp into survival_nether/survival_the_end: $survival_ne_tp"
+
 # /spawn, /home, /sethome, /delhome (trapaholics-spawn) must stay usable by everyone.
 default_spawn_home="$(db -N -B <<'SQL'
 SELECT COUNT(*) FROM luckperms_group_permissions
@@ -438,7 +461,7 @@ SQL
 )"
 [[ "$default_spawn_home" == "4" ]] || die "default is missing trapaholics.{spawn,home,sethome,delhome} (found $default_spawn_home/4)"
 
-echo "OK: only the allowed admin false nodes; builder FAWE/Voxel creative-only; default has no edit tools; default can /survival /creative /spawn /home /sethome /delhome"
+echo "OK: only the allowed admin false nodes; builder FAWE/Voxel creative-only; default has no edit tools; default can /survival /creative /spawn /home /sethome /delhome; default/builder cannot /mv tp into survival_nether or survival_the_end"
 log "Done. In game / console:  lp listgroups   lp group builder permission info"
 echo "Promote a player:  docker exec $MC_CONTAINER rcon-cli \"lp user <name> parent add builder\""
 echo "Note: admin * includes mv.bypass.gamemode.*, so admins keep their gamemode across worlds;"
