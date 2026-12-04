@@ -45,7 +45,7 @@ Prefer `docker logs -f` and `rcon-cli` over `docker attach minecraft`: pressing 
 ## Ops Constraints (do not “helpfully” change these)
 
 - **Keep vanilla farm behavior.** Do not lower `max-entity-collisions`, add `entity-per-chunk-save-limit`, shorten arrow/projectile despawn, enable `optimize-explosions`, `ignore-occluding-blocks`, `prevent-moving-into-unloaded-chunks`, or other Paper/Spigot “anti-lag” knobs that change entity, hopper, explosion, or redstone behavior unless explicitly asked. Prefer investigating with spark / `/paper entity list` / `/stoplag` and removing the lag source.
-- **Do not create or suggest a WorldGuard `spawn` region in `creative`.** Survival spawn protection is intentional; creative spawn region is not requested.
+- **The WorldGuard spawn region is named `spawn` in both `survival` and `creative`.** Do not rename it or add a second spawn region per world; `setup.sh` seeds and verifies that name.
 - **Backups always need local free space** for one new archive (≈ last archive size + 1 GiB margin). Google Drive offload only uploads **existing local** archives to free that space; it does not write the new backup straight to Drive. If `/home` is full and nothing local remains to offload, `backup.sh` aborts. See [docs/BACKUPS.md](docs/BACKUPS.md).
 
 ## Anti-Lag and Lag Investigation
@@ -210,6 +210,31 @@ A single Paper 26.3 server hosts both Survival and Creative worlds so chat, tab 
   - `builder` — inherits `default`; adds FastAsyncWorldEdit and FastAsyncVoxelSniper in creative worlds (`creative`, `creative_nether`, `creative_the_end`) only.
   - `admin` — `*` everywhere (except `essentials.vanish.pickup` and `grim.verbose.enable-on-join`), keeps gamemode across world switches while still swapping inventories.
 
+## NPCs (FancyNpcs)
+
+FancyNpcs places packet-based NPCs (no real entities, no ticking). Only admins can use `/npc` (through `*`). NPCs are saved in `minecraft/plugins/FancyNpcs/npcs.yml`, which is covered by backups.
+
+```text
+/npc create <id>                         # spawns where you stand; the id can't be renamed
+/npc displayname <id> <text>             # name shown above the head; @none hides it
+/npc skin <id> <file>.png                # fixed skin from config/minecraft/plugins/FancyNpcs/skins/
+/npc turn_to_player <id> true            # face players within 5 blocks
+/npc turn_to_player_distance <id> <n>    # per-NPC range
+```
+
+Skins:
+
+- **Use a file or a texture URL, not a player name.** `/npc skin <id> <player>` follows that player's skin changes (the cache refreshes every 7 days). A `http://textures.minecraft.net/texture/<hash>` URL never changes.
+- **Adding a skin file:** put the 64x64 PNG in `config/minecraft/plugins/FancyNpcs/skins/` (synced into the server on start) and copy it into `minecraft/plugins/FancyNpcs/skins/` to use it without a restart. Set its unused top-left pixel (0,0) opaque first. Otherwise MineSkin may match the image to an old upload whose Mojang texture was deleted, and the NPC renders as Steve even though the log says `Updated skin`.
+- **Skins take 10-20 seconds the first time** (MineSkin has no API key here). The timeout is raised to 20 s by `config/patches/minecraft/fancynpcs.json`. Generated skins are cached in `minecraft/plugins/FancyNpcs/.data/skins/`.
+- **Getting a player's current texture URL:**
+
+```bash
+name=PlayerName; id=$(curl -s https://api.mojang.com/users/profiles/minecraft/$name | python3 -c 'import sys,json;print(json.load(sys.stdin)["id"])'); curl -s https://sessionserver.mojang.com/session/minecraft/profile/$id | python3 -c 'import sys,json,base64;s=json.loads(base64.b64decode(json.load(sys.stdin)["properties"][0]["value"]))["textures"]["SKIN"];print(s["url"], s.get("metadata",{}).get("model","classic"))'
+```
+
+Change only `PlayerName`. A `slim` result means adding `--slim` to `/npc skin`.
+
 ## Repository Layout
 
 ```text
@@ -224,8 +249,8 @@ A single Paper 26.3 server hosts both Survival and Creative worlds so chat, tab 
 ├── config/
 │   ├── geyser/              # Geyser Standalone config template (seeded once)
 │   ├── mariadb/init/        # Idempotent DB and user init script (luckperms, coreprotect)
-│   ├── minecraft/           # Config templates synced into /data on start
-│   ├── patches/minecraft/   # JSON patches re-applied on every start (Paper, Spigot, FAWE, Essentials)
+│   ├── minecraft/           # Config templates synced into /data on start (incl. FancyNpcs skins)
+│   ├── patches/minecraft/   # JSON patches re-applied on every start (Paper, Spigot, FAWE, Essentials, Multiverse, FancyNpcs)
 │   ├── paper/               # Per-world Paper limits for creative
 │   └── worldguard/          # WorldGuard spawn region template
 ├── scripts/
