@@ -208,7 +208,7 @@ docker exec minecraft rcon-cli plugins
 Expected (names may vary slightly): CoreProtect, Essentials, EssentialsSpawn,
 FastAsyncVoxelSniper, FastAsyncWorldEdit, Floodgate, GriefPrevention, GrimAC,
 GrimEscalation, LuckPerms, Multiverse-Core, Multiverse-Inventories,
-Multiverse-NetherPortals, WorldGuard, Chunky, frameify, trapaholics-spawn. **No** ViaVersion, PlotSquared, regular WorldEdit,
+Multiverse-NetherPortals, WorldGuard, Chunky, frameify, FancyNpcs, trapaholics-spawn. **No** ViaVersion, PlotSquared, regular WorldEdit,
 or Velocity plugins.
 
 Harmless log lines you may see:

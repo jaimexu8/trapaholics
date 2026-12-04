@@ -93,7 +93,8 @@ services:
       # LuckPerms 5.5.71, Multiverse-Core 5.8.2, Multiverse-Inventories 5.3.6 (26.3),
       # Multiverse-NetherPortals 5.1.0, FAWE 2.16.3, FastAsyncVoxelSniper 3.2.5,
       # WorldGuard 7.0.21, GriefPrevention 16.18.8, Chunky 1.5.66, Frameify 1.0.0
-      # (image URL -> map art), GrimAC 2.3.74 (anticheat, bundles PacketEvents 2.0).
+      # (image URL -> map art), FancyNpcs 2.12.1+383 (NPCs), GrimAC 2.3.74
+      # (anticheat, bundles PacketEvents 2.0).
       # EssentialsX(+Spawn) dev, CoreProtect 25.0 (source), Floodgate,
       # GrimEscalation (ours, plugins-src/grim-escalation: 2 Grim kicks in 24h ->
       # 12h ban, usher alerts), and trapaholics-spawn (ours, plugins-src/trapaholics-spawn:
@@ -111,6 +112,7 @@ services:
         griefprevention:MtwPHMAS
         chunky:RBuKjN4k
         frameify:xKp2fjaG
+        fancynpcs:6MtRl94J
         grimac:baDrVvfo
       LUCKPERMS_STORAGE_METHOD: mariadb
       LUCKPERMS_DATA_ADDRESS: mariadb:3306
