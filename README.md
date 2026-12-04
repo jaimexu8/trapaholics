@@ -235,6 +235,22 @@ name=PlayerName; id=$(curl -s https://api.mojang.com/users/profiles/minecraft/$n
 
 Change only `PlayerName`. A `slim` result means adding `--slim` to `/npc skin`.
 
+## Resource Pack (Taco Bell)
+
+`resourcepack/` replaces four vanilla food textures and names for Java players: golden apple -> Crunchwrap Supreme, golden carrot -> Cheesy Gordita Crunch, bread -> Baja Blast, cooked chicken -> Chicken Quesadilla. Players are prompted on join but can decline (`RESOURCE_PACK_ENFORCE: "FALSE"`). Bedrock players do not get it. Only textures and names change; item stats are vanilla.
+
+To publish a change:
+
+```bash
+scripts/build-resourcepack.sh                         # prints the zip path and its SHA-1
+cp ".build/Taco Bell.zip" .build/taco-bell.zip
+gh release create resourcepack-vN .build/taco-bell.zip --title "Taco Bell resource pack vN" --notes "..."
+# set RESOURCE_PACK (new tag) and RESOURCE_PACK_SHA1 in docker-compose.yml, then:
+docker compose up -d minecraft
+```
+
+Use a new release tag for every change. Clients cache packs by URL and hash, so re-uploading over an existing asset breaks the SHA-1 check for players.
+
 ## Repository Layout
 
 ```text
@@ -243,6 +259,7 @@ Change only `PlayerName`. A `slim` result means adding `--slim` to `/npc skin`.
 ├── .env.example             # Required environment variables and secrets template
 ├── frpc.toml                # frp client tunnel config (Java + Bedrock NetherNet)
 ├── relay/                   # frps compose and config deployed to the GCP relay VM
+├── resourcepack/            # Taco Bell resource pack source (zip with scripts/build-resourcepack.sh)
 ├── plugins-src/
 │   ├── grim-escalation/     # Our GrimEscalation Paper plugin (Gradle, JUnit tests)
 │   └── trapaholics-spawn/   # Our per-world-group spawn/home/respawn plugin (Gradle, JUnit tests)
@@ -255,6 +272,7 @@ Change only `PlayerName`. A `slim` result means adding `--slim` to `/npc skin`.
 │   └── worldguard/          # WorldGuard spawn region template
 ├── scripts/
 │   ├── build-plugins.sh     # Builds CoreProtect CE 25.0, GrimEscalation, trapaholics-spawn, fetches verified jars
+│   ├── build-resourcepack.sh # Zips resourcepack/ and prints its SHA-1
 │   ├── plugins/             # Builder Dockerfile and pinned versions/hashes (versions.env)
 │   ├── luckperms/           # Group definitions (groups.lp), setup.sh, and offline tests
 │   ├── backup/              # Backup, encrypted Google Drive offload, Drive prune, and test suite
