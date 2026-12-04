@@ -1,13 +1,38 @@
 #!/usr/bin/env bash
-# Zips resourcepack/ into ".build/Taco Bell.zip" and prints its SHA-1 for
-# resource-pack-sha1 in server.properties.
+# Builds the Taco Bell resource pack for both editions and prints each SHA-1:
+#   .build/Taco Bell.zip      Java pack from resourcepack/ (resource-pack-sha1)
+#   .build/taco-bell.mcpack   Bedrock pack from resourcepack-bedrock/ plus the
+#                             Java textures under their Bedrock names (Geyser)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-OUT="$ROOT/.build/Taco Bell.zip"
+JAVA="$ROOT/resourcepack"
+BUILD="$ROOT/.build"
+JAVA_OUT="$BUILD/Taco Bell.zip"
+BEDROCK_OUT="$BUILD/taco-bell.mcpack"
+STAGE="$BUILD/resourcepack-bedrock"
 
-mkdir -p "$(dirname "$OUT")"
-rm -f "$OUT" "$ROOT/.build/trapaholics-resourcepack.zip"
-(cd "$ROOT/resourcepack" && zip -qrX "$OUT" pack.mcmeta pack.png assets)
-printf '%s\n' "$OUT"
-sha1sum "$OUT" | cut -d' ' -f1
+declare -A BEDROCK_TEXTURE=(
+  [golden_apple]=apple_golden
+  [golden_carrot]=carrot_golden
+  [bread]=bread
+  [cooked_chicken]=chicken_cooked
+)
+
+mkdir -p "$BUILD"
+rm -f "$JAVA_OUT" "$BEDROCK_OUT"
+(cd "$JAVA" && zip -qrX "$JAVA_OUT" pack.mcmeta pack.png assets)
+
+rm -rf "$STAGE"
+cp -r "$ROOT/resourcepack-bedrock" "$STAGE"
+mkdir -p "$STAGE/textures/items"
+cp "$JAVA/pack.png" "$STAGE/pack_icon.png"
+for java_name in "${!BEDROCK_TEXTURE[@]}"; do
+  cp "$JAVA/assets/minecraft/textures/item/$java_name.png" \
+     "$STAGE/textures/items/${BEDROCK_TEXTURE[$java_name]}.png"
+done
+(cd "$STAGE" && zip -qrX "$BEDROCK_OUT" .)
+
+for f in "$JAVA_OUT" "$BEDROCK_OUT"; do
+  printf '%s  %s\n' "$(sha1sum "$f" | cut -d' ' -f1)" "$f"
+done
