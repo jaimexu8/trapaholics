@@ -45,7 +45,7 @@ Prefer `docker logs -f` and `rcon-cli` over `docker attach minecraft`: pressing 
 ## Ops Constraints (do not “helpfully” change these)
 
 - **Keep vanilla farm behavior.** Do not lower `max-entity-collisions`, add `entity-per-chunk-save-limit`, shorten arrow/projectile despawn, enable `optimize-explosions`, `ignore-occluding-blocks`, `prevent-moving-into-unloaded-chunks`, or other Paper/Spigot “anti-lag” knobs that change entity, hopper, explosion, or redstone behavior unless explicitly asked. Prefer investigating with spark / `/paper entity list` / `/stoplag` and removing the lag source.
-- **WorldGuard spawn regions are named per world: `survival_spawn` and `creative_spawn`.** Do not add a region named plain `spawn` in either world; `setup.sh` seeds and verifies these names.
+- **Do not create or suggest a WorldGuard `spawn` region in `creative`.** Survival spawn protection is intentional; creative spawn region is not requested.
 - **Backups always need local free space** for one new archive (≈ last archive size + 1 GiB margin). Google Drive offload only uploads **existing local** archives to free that space; it does not write the new backup straight to Drive. If `/home` is full and nothing local remains to offload, `backup.sh` aborts. See [docs/BACKUPS.md](docs/BACKUPS.md).
 
 ## Anti-Lag and Lag Investigation

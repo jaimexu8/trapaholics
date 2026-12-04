@@ -1,10 +1,9 @@
 # Template for WorldGuard regions.yml (WorldGuard 7). setup.sh writes this into
-# minecraft/plugins/WorldGuard/worlds/<world>/regions.yml for survival and creative,
-# renaming `spawn` to `<world>_spawn` (survival_spawn, creative_spawn), if that
-# region doesn't exist yet, then runs `wg reload` and verifies it loaded.
+# minecraft/plugins/WorldGuard/worlds/<world>/regions.yml for survival and creative
+# if no spawn region exists yet, then runs `wg reload` and verifies it loaded.
 #
 # Cuboid around 0,0 covering typical spawn. Adjust min/max in-game with
-# /rg redefine <world>_spawn after you pick a real hub.
+# /rg redefine spawn after you pick a real hub.
 regions:
   spawn:
     min: {x: -48, y: -64, z: -48}

@@ -247,9 +247,9 @@ scripts/luckperms/setup.sh --no-world
   Paper's own `_version` line is kept. Creative hopper rate/amount and spawner
   nerfing are Spigot settings, applied by the itzg patch
   `config/patches/minecraft/spigot-creative.json` on every start.
-- Seeds the WorldGuard spawn regions **survival_spawn** and **creative_spawn** from
+- Seeds the WorldGuard **spawn** region for both `survival` and `creative` from
   `config/worldguard/spawn-regions.yml`, runs `wg reload`, then has WorldGuard
-  re-save the regions and checks that each region and its flags came back.
+  re-save the regions and checks that the spawn region and its flags came back.
 - Verifies: the only LuckPerms `false` nodes are admin's `essentials.vanish.pickup` and `grim.verbose.enable-on-join`; builder FAWE/VoxelSniper only in
   creative worlds (`creative`, `creative_nether`, `creative_the_end`); default has no FAWE/WorldEdit/VoxelSniper nodes; default has
   `multiverse.teleport.self.ll.survival` / `.creative` and `trapaholics.{spawn,home,sethome,delhome}`; the live
@@ -262,7 +262,7 @@ docker exec minecraft rcon-cli "lp listgroups"
 docker exec minecraft rcon-cli "lp group builder permission info"
 grep -A3 '^  builder:' minecraft/plugins/FastAsyncWorldEdit/config.yml
 docker exec minecraft rcon-cli "mvinv list"
-grep -A3 '_spawn:' minecraft/plugins/WorldGuard/worlds/{survival,creative}/regions.yml
+grep -A3 'spawn:' minecraft/plugins/WorldGuard/worlds/{survival,creative}/regions.yml
 ```
 
 (WorldGuard's `rg` commands reply asynchronously, so `rg info` over RCON prints
@@ -485,13 +485,11 @@ probe and the container stays unhealthy once `proxies.proxy-protocol` is on.
 
 ## 9. Survival spawn, WorldGuard, Chunky pregen
 
-`setup.sh` (step 7) creates and verifies a spawn region (±48 blocks around
-0,0, no PvP/explosions/fire/mob spawning) named **survival_spawn** in `survival`
-and **creative_spawn** in `creative`. It's a **required** step: if `setup.sh`
-failed or was run with `--no-world`, don't open the server until the
-`regions.yml` files contain `survival_spawn:` and `creative_spawn:`. Once you've
-built a real hub, adjust the region in-game with `/rg redefine survival_spawn`
-(or `creative_spawn`).
+`setup.sh` (step 7) creates and verifies a **spawn** region (±48 blocks around
+0,0, no PvP/explosions/fire/mob spawning) in both `survival` and `creative`.
+It's a **required** step: if `setup.sh` failed or was run with `--no-world`,
+don't open the server until both `regions.yml` files contain `spawn:`. Once
+you've built a real hub, adjust the region in-game with `/rg redefine spawn`.
 
 Pre-generate survival before opening (Chunky; this CPU hates live generation):
 
