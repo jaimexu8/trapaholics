@@ -63,10 +63,11 @@ wait_ready() {
 }
 
 # Writes the spawn region from config/worldguard/spawn-regions.yml into a world's
-# WorldGuard regions.yml (only if that world has no `spawn` region yet). The
-# caller then runs `wg reload` and verifies the region round-trips (see below).
+# WorldGuard regions.yml as `<world>_spawn` (only if that world has no such region
+# yet). The caller then runs `wg reload` and verifies the region round-trips.
 install_wg_spawn() {
   local world="$1"
+  local region="${world}_spawn"
   local wg_dir="$MC_DATA_DIR/plugins/WorldGuard/worlds/$world"
   local regions="$wg_dir/regions.yml"
   local template="$ROOT/config/worldguard/spawn-regions.yml"
@@ -74,25 +75,25 @@ install_wg_spawn() {
 
   [[ -f "$template" ]] || die "missing $template"
   mkdir -p "$wg_dir"
-  if [[ -f "$regions" ]] && grep -qE '^ +spawn:' "$regions"; then
-    echo "WorldGuard spawn region already present in $world"
+  if [[ -f "$regions" ]] && grep -qE "^ +$region:" "$regions"; then
+    echo "WorldGuard region $region already present in $world"
     return 0
   fi
   # No file, or a file with no regions (`regions: {}` / bare `regions:`): use the
-  # template as-is. Otherwise append the template's spawn block under regions:,
+  # template. Otherwise append the template's spawn block under regions:,
   # re-indented to the file's indent unit (WorldGuard itself writes 4 spaces).
   if [[ ! -f "$regions" ]] || ! grep -qE '^ +[^ #]' "$regions"; then
-    cp "$template" "$regions"
+    sed "s/^  spawn:/  $region:/" "$template" >"$regions"
   else
     grep -qE '^regions:[[:space:]]*$' "$regions" \
       || die "unexpected layout in $regions; add the spawn region by hand (DEPLOY.md step 9)"
     unit="$(grep -m1 -oE '^ +' "$regions")"
-    sed -n '/^  spawn:/,$p' "$template" | awk -v u="$unit" '{
+    sed -n '/^  spawn:/,$p' "$template" | sed "s/^  spawn:/  $region:/" | awk -v u="$unit" '{
       match($0, /^ */); n = RLENGTH / 2; pre = ""
       for (i = 0; i < n; i++) pre = pre u
       print pre substr($0, RLENGTH + 1) }' >>"$regions"
   fi
-  echo "Wrote WorldGuard spawn region for $world -> $regions"
+  echo "Wrote WorldGuard region $region for $world -> $regions"
 }
 
 # The ONLY explicit false nodes allowed (admin, global context). Everything else
@@ -345,7 +346,7 @@ if (( DO_WORLD )); then
   # `wg reload` reloads config + region data. WorldGuard's `rg` commands reply
   # asynchronously (nothing comes back over RCON), so verify by round-trip:
   # `rg save` rewrites regions.yml from memory (dropping our template comments);
-  # the spawn region with its flags must survive that.
+  # the <world>_spawn region with its flags must survive that.
   wg_out="$(rcon "$MC_CONTAINER" wg reload)"
   printf '%s\n' "$wg_out"
   grep -qi 'reloaded' <<<"$wg_out" || die "wg reload failed: $wg_out"
@@ -355,11 +356,11 @@ if (( DO_WORLD )); then
   sleep 5
   for w in survival creative; do
     f="$MC_DATA_DIR/plugins/WorldGuard/worlds/$w/regions.yml"
-    if grep -q 'Template for WorldGuard' "$f" || ! grep -qE '^ +spawn:' "$f" \
+    if grep -q 'Template for WorldGuard' "$f" || ! grep -qE "^ +${w}_spawn:" "$f" \
        || ! grep -q 'pvp: deny' "$f"; then
-      die "WorldGuard did not load the spawn region for $w (see $f)"
+      die "WorldGuard did not load the ${w}_spawn region (see $f)"
     fi
-    echo "WorldGuard spawn region loaded in $w"
+    echo "WorldGuard region ${w}_spawn loaded in $w"
   done
 fi
 
