@@ -1,0 +1,12 @@
+{
+  "file": "/data/plugins/FancyNpcs/config.yml",
+  "ops": [
+    {
+      "$set": {
+        "path": "$.mineskin_timeout",
+        "value": 20000,
+        "value-type": "int"
+      }
+    }
+  ]
+}
