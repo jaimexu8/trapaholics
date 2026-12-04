@@ -8,7 +8,9 @@
 #      Paper per-world limits; installs WorldGuard spawn regions for survival + creative;
 #      moves unsafe nether spawns (default 0,128,0 is the bedrock roof) and End spawns
 #      (0,0 is the exit portal) to safe spots.
-#   3. Ensures Multiverse-Inventories groups are loaded; prints LuckPerms result.
+#   3. Ensures Multiverse-Inventories groups are loaded; makes the live GriefPrevention
+#      Claims.Mode match the repo for all six worlds (rewrite + gpreload on drift);
+#      prints LuckPerms result.
 #
 # Usage (from the repo root, stack running):
 #   scripts/luckperms/setup.sh            # everything
@@ -106,10 +108,12 @@ gp_claims_modes() {
        mode && /^      [^ #]/ { k = $1; sub(/:$/, "", k); v = $2; gsub(/["\047]/, "", v); print k, v }' "$1"
 }
 
-# gp_set_claims_modes <config.yml> "<world>=<mode> ...": prints the file with those
+# gp_set_claims_modes <config.yml> <world>=<mode>...: prints the file with those
 # GriefPrevention.Claims.Mode entries set (missing ones appended to the block).
 gp_set_claims_modes() {
-  awk -v want="$2" '
+  local file="$1"
+  shift
+  awk -v want="$*" '
     BEGIN { n = split(want, a, " "); for (i = 1; i <= n; i++) { split(a[i], kv, "="); W[kv[1]] = kv[2] } }
     function flush() { if (mode && !done) { for (k in W) if (!(k in seen)) print "      " k ": " W[k]; done = 1 } }
     /^[^ #]/ { flush(); top = $1; claims = mode = 0; print; next }
@@ -117,43 +121,83 @@ gp_set_claims_modes() {
     /^    [^ #]/ { flush(); mode = (claims && $1 == "Mode:"); print; next }
     mode && /^      [^ #]/ { k = $1; sub(/:$/, "", k); if (k in W) { print "      " k ": " W[k]; seen[k] = 1; next } }
     { print }
-    END { flush() }' "$1"
+    END { flush() }' "$file"
+}
+
+# gp_modes_drift <"world mode" lines> <world>=<mode>...: prints each world whose
+# mode is not the wanted one.
+gp_modes_drift() {
+  local have="$1" kv
+  shift
+  for kv in "$@"; do
+    grep -qxF "${kv%%=*} ${kv#*=}" <<<"$have" || echo "${kv%%=*}"
+  done
 }
 
 # rcon_batch <container>: runs one command per stdin line in a single rcon-cli
-# session and prints one reply line per command (stdin mode prefixes each "> ").
+# session and prints one reply line per command (stdin mode prefixes each "> ";
+# the final bare prompt is dropped, empty replies are kept).
 rcon_batch() {
-  docker exec -i "$1" rcon-cli | sed 's/\x1b\[[0-9;]*m//g' | sed -n 's/^> \(.\)/\1/p'
+  docker exec -i "$1" rcon-cli | sed 's/\x1b\[[0-9;]*m//g' | awk '
+    { line[NR] = $0 }
+    END {
+      n = NR
+      if (n && line[n] ~ /^> ?$/) n--
+      for (i = 1; i <= n; i++) if (line[i] ~ /^> /) print substr(line[i], 3); else if (line[i] == ">") print ""
+    }'
+}
+
+# rcon_lines <n> <command>...: runs the commands as one batch into REPLIES and dies
+# unless exactly n replies came back.
+rcon_lines() {
+  local want="$1" out
+  shift
+  out="$(printf '%s\n' "$@" | rcon_batch "$MC_CONTAINER")" || die "rcon batch failed: $1 ..."
+  REPLIES=()
+  [[ -z "$out" ]] || mapfile -t REPLIES <<<"$out"
+  (( ${#REPLIES[@]} == want )) || die "expected $want rcon replies, got ${#REPLIES[@]}: ${REPLIES[*]}"
 }
 
 # mv_world_spawn <world>: prints "<dimension> <x> <y> <z>" of the world's spawn in
 # Multiverse-Core's worlds.yml. Entries are keyed by dimension id; the vanilla
 # nether is `minecraft:the_nether` with `legacy-world-name: survival_nether`.
+# Fails unless exactly one entry matches and it has x, y and z.
 mv_world_spawn() {
   awk -v w="$1" '
-    function flush() { if (k != "" && (k == w || k == "minecraft:" w || l == w)) { print k, x, y, z; n++ } }
+    function flush() {
+      if (k != "" && (k == w || k == "minecraft:" w || l == w)) { n++; if (x == "" || y == "" || z == "") bad = 1; else print k, x, y, z }
+    }
     /^[^ #]/ { flush(); k = $1; sub(/:$/, "", k); l = x = y = z = ""; s = 0; next }
-    /^  [^ ]/ { s = ($1 == "spawn-location:") }
-    s && $1 == "x:" { x = $2 }
-    s && $1 == "y:" { y = $2 }
-    s && $1 == "z:" { z = $2 }
-    $1 == "legacy-world-name:" { l = $2 }
-    END { flush(); exit n != 1 }' "$MC_DATA_DIR/plugins/Multiverse-Core/worlds.yml"
+    /^  [^ #]/ { s = ($1 == "spawn-location:"); next }
+    s && /^    [^ #]/ && $1 == "x:" { x = $2 }
+    s && /^    [^ #]/ && $1 == "y:" { y = $2 }
+    s && /^    [^ #]/ && $1 == "z:" { z = $2 }
+    /^    [^ #]/ && $1 == "legacy-world-name:" { l = $2 }
+    END { flush(); exit (n != 1 || bad) }' "$MC_DATA_DIR/plugins/Multiverse-Core/worlds.yml"
 }
 
 floor_int() { awk -v v="$1" 'BEGIN { f = int(v); if (f > v) f--; print f }'; }
 
+# Every chunk this script force-loaded, as "<dim> <x> <z>" (block coordinates).
+# Released by chunk_release, and by the EXIT/INT/TERM trap if the script stops early.
+FORCED_CHUNKS=()
+SPAWN_PROBE_TAG=trapaholics_spawn_probe
+PROBE_DIMS=()
+
+# chunk_forced <dim> <x> <z>: records a force-load this script added.
+chunk_forced() { FORCED_CHUNKS+=("$1 $2 $3"); }
+
 # chunk_load <dim> <x> <z>: force-loads every chunk within 2 blocks of x,z that is not
-# force-loaded yet and waits until blocks there can be read. Prints the chunks it
-# added (pass them to chunk_unload). Returns 1 if they don't load within 60s.
+# force-loaded yet (recorded in FORCED_CHUNKS) and waits until blocks there can be
+# read. Returns 1, after releasing what it added, if they don't load within 60s.
 chunk_load() {
-  local dim="$1" x="$2" z="$3" added="" c cx cz ok
+  local dim="$1" x="$2" z="$3" c cx cz ok mark=${#FORCED_CHUNKS[@]}
   local -a corners=("$((x - 2)) $((z - 2))" "$((x + 2)) $((z - 2))" "$((x - 2)) $((z + 2))" "$((x + 2)) $((z + 2))")
   for c in "${corners[@]}"; do
     read -r cx cz <<<"$c"
     if rcon "$MC_CONTAINER" "execute in $dim run minecraft:forceload query $cx $cz" | grep -q 'is not marked'; then
+      chunk_forced "$dim" "$cx" "$cz"
       rcon "$MC_CONTAINER" "execute in $dim run minecraft:forceload add $cx $cz" >/dev/null
-      added+="$cx:$cz "
     fi
   done
   for _ in $(seq 1 60); do
@@ -162,64 +206,121 @@ chunk_load() {
       read -r cx cz <<<"$c"
       rcon "$MC_CONTAINER" "execute in $dim if block $cx 0 $cz minecraft:air" | grep -qE '^Test (passed|failed)' || ok=0
     done
-    if (( ok )); then echo "$added"; return 0; fi
+    (( ok )) && return 0
     sleep 1
   done
+  chunk_release "$mark"
   echo "chunks around $x,$z in $dim did not load within 60s" >&2
   return 1
 }
 
-# chunk_unload <dim> <chunks printed by chunk_load>
-chunk_unload() {
-  local c
-  for c in $2; do
-    rcon "$MC_CONTAINER" "execute in $1 run minecraft:forceload remove ${c%%:*} ${c#*:}" >/dev/null
+# chunk_release <mark>: removes the force-loads recorded since FORCED_CHUNKS had
+# <mark> entries (0 = all). Never dies (it also runs from the exit trap).
+chunk_release() {
+  local i dim x z
+  for (( i = ${#FORCED_CHUNKS[@]} - 1; i >= $1; i-- )); do
+    read -r dim x z <<<"${FORCED_CHUNKS[i]}"
+    rcon "$MC_CONTAINER" "execute in $dim run minecraft:forceload remove $x $z" >/dev/null \
+      || printf 'WARNING: could not remove force-load %s %s,%s\n' "$dim" "$x" "$z" >&2
+    unset 'FORCED_CHUNKS[i]'
   done
+  FORCED_CHUNKS=("${FORCED_CHUNKS[@]}")
 }
 
-NETHER_SPAWN_MAX_Y=120
+# Exit trap: kill any spawn probe marker, then drop every force-load we added.
+spawn_cleanup() {
+  local rc=$? out
+  if (( ${#PROBE_DIMS[@]} )); then
+    out="$(rcon "$MC_CONTAINER" "minecraft:kill @e[type=minecraft:marker,tag=$SPAWN_PROBE_TAG]" 2>&1)" || true
+    [[ "$out" == Killed* || "$out" == "No entity was found" ]] \
+      || printf 'WARNING: probe marker cleanup replied: %s\n' "$out" >&2
+  fi
+  (( ${#FORCED_CHUNKS[@]} == 0 )) || chunk_release 0
+  exit "$rc"
+}
+
+NETHER_MIN_FEET_Y=1        # floor y-1 >= 0
+NETHER_NEW_MAX_FEET_Y=117  # new spots: well under the bedrock roof (123-127)
+NETHER_KEEP_MAX_FEET_Y=126 # existing spawns: anything under the roof surface (128)
+END_MIN_FEET_Y=1
+END_MAX_FEET_Y=253         # checks reach y+2; build height ends at 255
 NETHER_SPAWN_FLOORS=('#minecraft:base_stone_nether' '#minecraft:nylium' '#minecraft:soul_fire_base_blocks')
 END_SPAWN_FLOORS=(minecraft:obsidian minecraft:end_stone)
-SPAWN_PROBE_TAG=trapaholics_spawn_probe
+# Blocks a player can stand inside (feet/head of an existing spawn), and floors
+# that hurt. Used only to judge an existing spawn, so admin-built hubs survive.
+PASSABLE_BLOCKS=('#minecraft:air' '#minecraft:replaceable' '#minecraft:wool_carpets' '#minecraft:all_signs'
+  '#minecraft:banners' '#minecraft:buttons' '#minecraft:pressure_plates' '#minecraft:rails'
+  minecraft:torch minecraft:wall_torch minecraft:soul_torch minecraft:soul_wall_torch
+  minecraft:redstone_torch minecraft:redstone_wall_torch minecraft:lever minecraft:ladder
+  minecraft:redstone_wire minecraft:tripwire)
+HARMFUL_FLOORS=(minecraft:magma_block '#minecraft:campfires' minecraft:cactus minecraft:powder_snow
+  minecraft:pointed_dripstone minecraft:sweet_berry_bush)
 
-# spot_safe <dim> <x> <y> <z> <max_y> <floor block or #tag>...: feet and head are
-# air, the floor is one of the given blocks, feet are below max_y, and no lava or
-# fire is in the 3x3 columns from the floor to one block above the head. Prints the
-# reason and returns 1 when unsafe; returns 2 if the server's replies are unusable.
-# The chunks must be loaded (chunk_load).
+# any_passed <offset> <count>: is any of the caller's replies[offset..offset+count)
+# "Test passed"?
+any_passed() {
+  local j
+  for (( j = $1; j < $1 + $2; j++ )); do [[ "${replies[j]}" == "Test passed" ]] && return 0; done
+  return 1
+}
+
+# spot_safe <keep|new> <dim> <x> <y> <z> <min_feet_y> <max_feet_y> [floor...]: is
+# block x,y,z a safe place to stand? Always: min_feet_y <= y <= max_feet_y and no
+# lava or fire in the 3x3 columns from the floor to one block above the head.
+#   keep: feet and head passable (PASSABLE_BLOCKS), any non-passable floor that is
+#         not in HARMFUL_FLOORS (an existing spawn, e.g. an admin hub).
+#   new:  feet and head air, floor one of the given blocks (choosing a new spot).
+# Prints the reason and returns 1 when unsafe; returns 2 if the replies are
+# unusable. The chunks must be loaded (chunk_load).
 spot_safe() {
-  local dim="$1" x="$2" y="$3" z="$4" max_y="$5" f dx dy dz i r nf
-  shift 5
-  nf=$#
-  local -a replies
-  (( y < max_y )) || { echo "feet y=$y is not below y=$max_y"; return 1; }
-  mapfile -t replies < <({
-    printf 'execute in %s if block %d %d %d #minecraft:air\n' "$dim" "$x" "$y" "$z"
-    printf 'execute in %s if block %d %d %d #minecraft:air\n' "$dim" "$x" "$((y + 1))" "$z"
-    for f in "$@"; do
-      printf 'execute in %s if block %d %d %d %s\n' "$dim" "$x" "$((y - 1))" "$z" "$f"
+  local mode="$1" dim="$2" x="$3" y="$4" z="$5" lo="$6" hi="$7" f dx dy dz i n out
+  shift 7
+  local -a cmds=() replies=() feet=() head=() floor=() harm=() hazard=()
+  (( y >= lo && y <= hi )) || { echo "feet y=$y is outside $lo..$hi"; return 1; }
+  if [[ "$mode" == keep ]]; then
+    for f in "${PASSABLE_BLOCKS[@]}"; do
+      feet+=("$(printf 'execute in %s if block %d %d %d %s' "$dim" "$x" "$y" "$z" "$f")")
+      head+=("$(printf 'execute in %s if block %d %d %d %s' "$dim" "$x" "$((y + 1))" "$z" "$f")")
+      floor+=("$(printf 'execute in %s if block %d %d %d %s' "$dim" "$x" "$((y - 1))" "$z" "$f")")
     done
-    for dy in -1 0 1 2; do for dx in -1 0 1; do for dz in -1 0 1; do
-      for f in minecraft:lava '#minecraft:fire'; do
-        printf 'execute in %s if block %d %d %d %s\n' "$dim" "$((x + dx))" "$((y + dy))" "$((z + dz))" "$f"
-      done
-    done; done; done
-  } | rcon_batch "$MC_CONTAINER")
-  if (( ${#replies[@]} != 2 + nf + 72 )); then
-    echo "checking $dim $x,$y,$z: expected $((2 + nf + 72)) replies, got ${#replies[@]}: ${replies[*]}" >&2
+    for f in "${HARMFUL_FLOORS[@]}"; do
+      harm+=("$(printf 'execute in %s if block %d %d %d %s' "$dim" "$x" "$((y - 1))" "$z" "$f")")
+    done
+  else
+    feet=("$(printf 'execute in %s if block %d %d %d #minecraft:air' "$dim" "$x" "$y" "$z")")
+    head=("$(printf 'execute in %s if block %d %d %d #minecraft:air' "$dim" "$x" "$((y + 1))" "$z")")
+    for f in "$@"; do
+      floor+=("$(printf 'execute in %s if block %d %d %d %s' "$dim" "$x" "$((y - 1))" "$z" "$f")")
+    done
+  fi
+  for dy in -1 0 1 2; do for dx in -1 0 1; do for dz in -1 0 1; do
+    for f in minecraft:lava '#minecraft:fire'; do
+      hazard+=("$(printf 'execute in %s if block %d %d %d %s' "$dim" "$((x + dx))" "$((y + dy))" "$((z + dz))" "$f")")
+    done
+  done; done; done
+  cmds=("${feet[@]}" "${head[@]}" "${floor[@]}" "${harm[@]}" "${hazard[@]}")
+  out="$(printf '%s\n' "${cmds[@]}" | rcon_batch "$MC_CONTAINER")" \
+    || { echo "rcon batch failed checking $dim $x,$y,$z" >&2; return 2; }
+  [[ -z "$out" ]] || mapfile -t replies <<<"$out"
+  if (( ${#replies[@]} != ${#cmds[@]} )); then
+    echo "checking $dim $x,$y,$z: expected ${#cmds[@]} replies, got ${#replies[@]}: ${replies[*]}" >&2
     return 2
   fi
-  for r in "${replies[@]}"; do
-    [[ "$r" =~ ^Test\ (passed|failed)$ ]] || { echo "checking $dim $x,$y,$z: unexpected reply: $r" >&2; return 2; }
+  for f in "${replies[@]}"; do
+    [[ "$f" =~ ^Test\ (passed|failed)$ ]] || { echo "checking $dim $x,$y,$z: unexpected reply: $f" >&2; return 2; }
   done
-  [[ "${replies[0]}" == "Test passed" ]] || { echo "feet block at y=$y is not air"; return 1; }
-  [[ "${replies[1]}" == "Test passed" ]] || { echo "head block at y=$((y + 1)) is not air"; return 1; }
-  r=1
-  for (( i = 2; i < 2 + nf; i++ )); do [[ "${replies[i]}" == "Test passed" ]] && r=0; done
-  (( r == 0 )) || { echo "floor at y=$((y - 1)) is not one of: $*"; return 1; }
-  for (( i = 2 + nf; i < ${#replies[@]}; i++ )); do
-    [[ "${replies[i]}" == "Test passed" ]] && { echo "lava or fire next to the spot"; return 1; }
-  done
+  i=0
+  n=${#feet[@]}; any_passed "$i" "$n" || { echo "feet block at y=$y is not passable"; return 1; }; i=$((i + n))
+  n=${#head[@]}; any_passed "$i" "$n" || { echo "head block at y=$((y + 1)) is not passable"; return 1; }; i=$((i + n))
+  n=${#floor[@]}
+  if [[ "$mode" == keep ]]; then
+    ! any_passed "$i" "$n" || { echo "nothing solid to stand on at y=$((y - 1))"; return 1; }
+  else
+    any_passed "$i" "$n" || { echo "floor at y=$((y - 1)) is not one of: $*"; return 1; }
+  fi
+  i=$((i + n))
+  n=${#harm[@]}; ! any_passed "$i" "$n" || { echo "harmful floor at y=$((y - 1))"; return 1; }; i=$((i + n))
+  n=${#hazard[@]}; ! any_passed "$i" "$n" || { echo "lava or fire next to the spot"; return 1; }
   return 0
 }
 
@@ -228,7 +329,7 @@ spot_safe() {
 check_spot() {
   local rc=0
   SPOT_WHY="$(spot_safe "$@")" || rc=$?
-  (( rc != 2 )) || die "could not check $1 $2,$3,$4 (see above)"
+  (( rc != 2 )) || die "could not check $2 $3,$4,$5 (see above)"
   return "$rc"
 }
 
@@ -246,69 +347,95 @@ set_mv_spawn() {
   echo "$world spawn set to $pos (read back from worlds.yml)"
 }
 
-# current_spawn_safe <world> <max_y> <floor>...: sets SPAWN_DIM/SPAWN_X/Y/Z from
-# worlds.yml and checks the spot with check_spot (reason in SPOT_WHY when unsafe).
+# current_spawn_safe <world> <min_feet_y> <max_feet_y>: sets SPAWN_DIM/SPAWN_X/Y/Z
+# from worlds.yml and checks the spot in keep mode (reason in SPOT_WHY when unsafe).
 current_spawn_safe() {
-  local world="$1" spawn sx sy sz added rc=0
-  shift
-  spawn="$(mv_world_spawn "$world")" || die "no single spawn-location for $world in Multiverse-Core worlds.yml"
+  local world="$1" spawn sx sy sz rc=0 mark=${#FORCED_CHUNKS[@]}
+  spawn="$(mv_world_spawn "$world")" || die "no single complete spawn-location for $world in Multiverse-Core worlds.yml"
   read -r SPAWN_DIM sx sy sz <<<"$spawn"
   SPAWN_X="$(floor_int "$sx")"; SPAWN_Y="$(floor_int "$sy")"; SPAWN_Z="$(floor_int "$sz")"
-  added="$(chunk_load "$SPAWN_DIM" "$SPAWN_X" "$SPAWN_Z")" || die "cannot load $world spawn chunks"
-  check_spot "$SPAWN_DIM" "$SPAWN_X" "$SPAWN_Y" "$SPAWN_Z" "$@" || rc=1
-  chunk_unload "$SPAWN_DIM" "$added"
+  chunk_load "$SPAWN_DIM" "$SPAWN_X" "$SPAWN_Z" || die "cannot load $world spawn chunks"
+  check_spot keep "$SPAWN_DIM" "$SPAWN_X" "$SPAWN_Y" "$SPAWN_Z" "$2" "$3" || rc=1
+  chunk_release "$mark"
   return "$rc"
 }
 
-# ensure_nether_spawn <world>: keeps the world's Multiverse spawn if it is safe;
-# otherwise (e.g. the default 0,128,0 on the bedrock roof) has vanilla
-# spreadplayers place a marker on ground under y=118 within 16, 32, 64, then 128
-# blocks of 0,0, checks that spot and sets it. A re-run finds it safe and keeps it.
+# probe_kill <dim> <x> <z>: kills the probe marker, loading its chunk if needed;
+# dies if it cannot be killed (a marker must never be left behind).
+probe_kill() {
+  local mark=${#FORCED_CHUNKS[@]}
+  rcon_lines 1 "minecraft:kill @e[type=minecraft:marker,tag=$SPAWN_PROBE_TAG]"
+  [[ "${REPLIES[0]}" == Killed* || "${REPLIES[0]}" == "No entity was found" ]] && return 0
+  chunk_load "$1" "$2" "$3" || die "cannot load the probe marker's chunk at $2,$3 in $1"
+  rcon_lines 1 "minecraft:kill @e[type=minecraft:marker,tag=$SPAWN_PROBE_TAG]"
+  chunk_release "$mark"
+  [[ "${REPLIES[0]}" == Killed* ]] || die "could not kill the spawn probe marker at $2,$3 in $1: ${REPLIES[0]}"
+}
+
+# ensure_nether_spawn <world>: keeps the world's Multiverse spawn if it is safe
+# (keep mode: admin-built floors are fine); otherwise (e.g. the default 0,128,0 on
+# the bedrock roof) has vanilla spreadplayers place a marker on ground under y=118
+# within 16, 32, 64, then 128 blocks of 0,0, checks that spot in new mode (air,
+# natural nether floor) and sets it. A re-run finds it safe and keeps it.
 ensure_nether_spawn() {
-  local world="$1" dim x y z added added0 radius attempt found=""
-  local kill_probe="minecraft:kill @e[type=minecraft:marker,tag=$SPAWN_PROBE_TAG]"
-  local -a replies xyz
-  if current_spawn_safe "$world" "$NETHER_SPAWN_MAX_Y" "${NETHER_SPAWN_FLOORS[@]}"; then
+  local world="$1" dim x y z radius attempt found="" mark0 mark m
+  local sel="@e[type=minecraft:marker,tag=$SPAWN_PROBE_TAG,limit=1]"
+  local -a xyz
+  if current_spawn_safe "$world" "$NETHER_MIN_FEET_Y" "$NETHER_KEEP_MAX_FEET_Y"; then
     echo "$world spawn $SPAWN_X,$SPAWN_Y,$SPAWN_Z is safe; unchanged"
     return 0
   fi
   dim="$SPAWN_DIM"
   echo "$world spawn $SPAWN_X,$SPAWN_Y,$SPAWN_Z is unsafe ($SPOT_WHY); searching near 0,0"
-  added0="$(chunk_load "$dim" 0 0)" || die "cannot load chunks at 0,0 in $dim"
+  mark0=${#FORCED_CHUNKS[@]}
+  chunk_load "$dim" 0 0 || die "cannot load chunks at 0,0 in $dim"
+  PROBE_DIMS+=("$dim")
+  probe_kill "$dim" 0 0
   for radius in 16 32 64 128; do
     for attempt in 1 2 3; do
-      mapfile -t replies < <(printf '%s\n' "$kill_probe" \
+      # summon, spread, force-load the marker's chunk, read its position, kill it
+      rcon_lines 5 \
         "execute in $dim run minecraft:summon minecraft:marker 0.5 64 0.5 {Tags:[\"$SPAWN_PROBE_TAG\"]}" \
-        "execute in $dim run minecraft:spreadplayers 0 0 0 $radius under $((NETHER_SPAWN_MAX_Y - 2)) false @e[type=minecraft:marker,tag=$SPAWN_PROBE_TAG]" \
-        "minecraft:data get entity @e[type=minecraft:marker,tag=$SPAWN_PROBE_TAG,limit=1] Pos" \
-        "$kill_probe" | rcon_batch "$MC_CONTAINER")
-      if [[ "${replies[2]:-}" != Spread* ]]; then
-        echo "  radius $radius: ${replies[2]:-no reply}"
+        "execute in $dim run minecraft:spreadplayers 0 0 0 $radius under $((NETHER_NEW_MAX_FEET_Y + 1)) false $sel" \
+        "execute in $dim at $sel run minecraft:forceload add ~ ~" \
+        "minecraft:data get entity $sel Pos" \
+        "minecraft:kill @e[type=minecraft:marker,tag=$SPAWN_PROBE_TAG]"
+      if [[ "${REPLIES[2]}" =~ ^Marked\ chunk\ \[(-?[0-9]+),\ (-?[0-9]+)\] ]]; then
+        chunk_forced "$dim" "$((BASH_REMATCH[1] * 16))" "$((BASH_REMATCH[2] * 16))"
+      fi
+      [[ "${REPLIES[0]}" == Summoned* ]] || die "summoning the spawn probe in $dim failed: ${REPLIES[0]}"
+      mapfile -t xyz < <(grep -oE -- '-?[0-9]+(\.[0-9]+)?d' <<<"${REPLIES[3]}" | tr -d d)
+      (( ${#xyz[@]} == 3 )) || { probe_kill "$dim" 0 0; die "could not read the probe position in $dim: ${REPLIES[3]}"; }
+      x="$(floor_int "${xyz[0]}")"; y="$(floor_int "${xyz[1]}")"; z="$(floor_int "${xyz[2]}")"
+      [[ "${REPLIES[4]}" == Killed* ]] || probe_kill "$dim" "$x" "$z"
+      if [[ "${REPLIES[1]}" == "Could not spread"* ]]; then
+        echo "  radius $radius: ${REPLIES[1]}"
         continue 2
       fi
-      mapfile -t xyz < <(grep -oE -- '-?[0-9]+(\.[0-9]+)?d' <<<"${replies[3]:-}" | tr -d d)
-      (( ${#xyz[@]} == 3 )) || die "could not read the probe position in $dim: ${replies[3]:-no reply}"
-      x="$(floor_int "${xyz[0]}")"; y="$(floor_int "${xyz[1]}")"; z="$(floor_int "${xyz[2]}")"
-      added="$(chunk_load "$dim" "$x" "$z")" || die "cannot load chunks at $x,$z in $dim"
-      check_spot "$dim" "$x" "$y" "$z" "$NETHER_SPAWN_MAX_Y" "${NETHER_SPAWN_FLOORS[@]}" && found=1
-      chunk_unload "$dim" "$added"
+      [[ "${REPLIES[1]}" == Spread* ]] || die "spreadplayers in $dim failed: ${REPLIES[1]}"
+      mark=${#FORCED_CHUNKS[@]}
+      chunk_load "$dim" "$x" "$z" || die "cannot load chunks at $x,$z in $dim"
+      check_spot new "$dim" "$x" "$y" "$z" "$NETHER_MIN_FEET_Y" "$NETHER_NEW_MAX_FEET_Y" "${NETHER_SPAWN_FLOORS[@]}" && found=1
+      chunk_release "$mark"
       [[ -n "$found" ]] && break 2
       echo "  radius $radius try $attempt: $x,$y,$z rejected ($SPOT_WHY)"
     done
   done
-  chunk_unload "$dim" "$added0"
+  chunk_release "$mark0"
+  for m in "${!PROBE_DIMS[@]}"; do [[ "${PROBE_DIMS[m]}" == "$dim" ]] && unset 'PROBE_DIMS[m]'; done
+  PROBE_DIMS=("${PROBE_DIMS[@]}")
   [[ -n "$found" ]] || die "no safe spawn found in $world within 128 blocks of 0,0; set one with /mv setspawn"
   set_mv_spawn "$world" "$x" "$y" "$z"
 }
 
 # ensure_end_spawn <world>: the default End spawn sits on the main island at 0,0,
 # where the exit portal's bedrock pillar is generated on first entry. Unless the
-# spawn is already safe and away from that podium, set it to 100,49,0 on the
-# obsidian platform vanilla builds there for every portal arrival (the same 5x5
-# floor at y=48 with 3 blocks of air above is placed here first).
+# spawn is already safe (keep mode) and away from that podium, set it to 100,49,0
+# on the obsidian platform vanilla builds there for every portal arrival (the same
+# 5x5 floor at y=48 with 3 blocks of air above is placed here first).
 ensure_end_spawn() {
-  local world="$1" dim added
-  if current_spawn_safe "$world" 256 "${END_SPAWN_FLOORS[@]}"; then
+  local world="$1" dim mark
+  if current_spawn_safe "$world" "$END_MIN_FEET_Y" "$END_MAX_FEET_Y"; then
     if (( SPAWN_X < -4 || SPAWN_X > 4 || SPAWN_Z < -4 || SPAWN_Z > 4 )); then
       echo "$world spawn $SPAWN_X,$SPAWN_Y,$SPAWN_Z is safe; unchanged"
       return 0
@@ -317,12 +444,13 @@ ensure_end_spawn() {
   fi
   dim="$SPAWN_DIM"
   echo "$world spawn $SPAWN_X,$SPAWN_Y,$SPAWN_Z is unsafe ($SPOT_WHY); using the obsidian platform at 100,49,0"
-  added="$(chunk_load "$dim" 100 0)" || die "cannot load chunks at 100,0 in $dim"
-  rcon "$MC_CONTAINER" "execute in $dim run minecraft:fill 98 48 -2 102 48 2 minecraft:obsidian" >/dev/null
-  rcon "$MC_CONTAINER" "execute in $dim run minecraft:fill 98 49 -2 102 51 2 minecraft:air" >/dev/null
-  check_spot "$dim" 100 49 0 256 "${END_SPAWN_FLOORS[@]}" \
+  mark=${#FORCED_CHUNKS[@]}
+  chunk_load "$dim" 100 0 || die "cannot load chunks at 100,0 in $dim"
+  rcon_ok "$MC_CONTAINER" "execute in $dim run minecraft:fill 98 48 -2 102 48 2 minecraft:obsidian" >/dev/null
+  rcon_ok "$MC_CONTAINER" "execute in $dim run minecraft:fill 98 49 -2 102 51 2 minecraft:air" >/dev/null
+  check_spot new "$dim" 100 49 0 "$END_MIN_FEET_Y" "$END_MAX_FEET_Y" "${END_SPAWN_FLOORS[@]}" \
     || die "$world obsidian platform at 100,48,0 is not safe after placing it: $SPOT_WHY"
-  chunk_unload "$dim" "$added"
+  chunk_release "$mark"
   set_mv_spawn "$world" 100 49 0
 }
 
@@ -449,6 +577,10 @@ wait_lp_settled() {
     elapsed=$((elapsed + LP_POLL_INTERVAL))
   done
 }
+
+trap spawn_cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 [[ -f "$GROUPS_FILE" ]] || die "missing $GROUPS_FILE"
 EXPECTED="$(expected_nodes)" || die "cannot model $GROUPS_FILE (see above)"
@@ -578,31 +710,32 @@ if (( DO_WORLD )); then
   gp_repo="$ROOT/config/minecraft/plugins/GriefPreventionData/config.yml"
   gp_live="$MC_DATA_DIR/plugins/GriefPreventionData/config.yml"
   [[ -f "$gp_live" ]] || die "missing $gp_live (is GriefPrevention installed?)"
-  gp_want=""
+  gp_want=()
   for w in survival survival_nether survival_the_end creative creative_nether creative_the_end; do
     m="$(gp_claims_modes "$gp_repo" | awk -v w="$w" '$1 == w { print $2 }')"
     [[ -n "$m" ]] || die "$gp_repo has no GriefPrevention.Claims.Mode for $w"
-    gp_want+="$w=$m "
+    gp_want+=("$w=$m")
   done
   gp_live_modes="$(gp_claims_modes "$gp_live")"
   [[ -n "$gp_live_modes" ]] || die "no GriefPrevention.Claims.Mode block in $gp_live"
-  gp_drift=""
-  for kv in $gp_want; do
-    grep -qxF "${kv%%=*} ${kv#*=}" <<<"$gp_live_modes" || gp_drift+="${kv%%=*} "
-  done
-  if [[ -n "$gp_drift" ]]; then
-    echo "GriefPrevention Claims.Mode differs from the repo for: $gp_drift(live: $(paste -sd, <<<"$gp_live_modes"))"
-    gp_set_claims_modes "$gp_live" "$gp_want" >"$gp_live.new"
+  mapfile -t gp_drift < <(gp_modes_drift "$gp_live_modes" "${gp_want[@]}")
+  if (( ${#gp_drift[@]} )); then
+    echo "GriefPrevention Claims.Mode differs from the repo for: ${gp_drift[*]} (live: $(paste -sd, <<<"$gp_live_modes"))"
+    gp_set_claims_modes "$gp_live" "${gp_want[@]}" >"$gp_live.new"
+    [[ -s "$gp_live.new" ]] || die "rewriting $gp_live produced an empty file"
+    mapfile -t gp_drift < <(gp_modes_drift "$(gp_claims_modes "$gp_live.new")" "${gp_want[@]}")
+    (( ${#gp_drift[@]} == 0 )) || die "rewritten $gp_live.new still differs for: ${gp_drift[*]}"
     mv "$gp_live.new" "$gp_live"
-    rcon "$MC_CONTAINER" gpreload >/dev/null
-    gp_live_modes="$(gp_claims_modes "$gp_live")"
-    for kv in $gp_want; do
-      grep -qxF "${kv%%=*} ${kv#*=}" <<<"$gp_live_modes" \
-        || die "GriefPrevention Claims.Mode for ${kv%%=*} is not ${kv#*=} in $gp_live after gpreload"
-    done
+    gp_mtime="$(stat -c %.9Y "$gp_live")"
+    # gpreload answers only in the server log; it re-saves config.yml when it loads it.
+    rcon_ok "$MC_CONTAINER" gpreload >/dev/null
+    [[ "$(stat -c %.9Y "$gp_live")" != "$gp_mtime" ]] \
+      || die "gpreload did not reload GriefPrevention ($gp_live was not re-saved)"
+    mapfile -t gp_drift < <(gp_modes_drift "$(gp_claims_modes "$gp_live")" "${gp_want[@]}")
+    (( ${#gp_drift[@]} == 0 )) || die "GriefPrevention Claims.Mode still differs after gpreload for: ${gp_drift[*]}"
     echo "GriefPrevention Claims.Mode corrected and reloaded (gpreload)"
   fi
-  echo "GriefPrevention Claims.Mode matches the repo: $gp_want"
+  echo "GriefPrevention Claims.Mode matches the repo: ${gp_want[*]}"
   live_commands="$MC_DATA_DIR/commands.yml"
   ! awk '/^[^ #]/{p=($0 ~ /^aliases:/)} p' "$live_commands" | grep -qE '^ +spawn:' \
     || die "$live_commands still aliases /spawn; trapaholics-spawn must own it"
@@ -711,15 +844,32 @@ SELECT COUNT(*) FROM luckperms_group_permissions
 SQL
 )"
 [[ "$default_mv" == "10" ]] || die "default is missing multiverse.access.<world> or multiverse.teleport.self.w.{survival,creative,creative_nether,creative_the_end} (found $default_mv/10)"
-survival_ne_tp="$(db -N -B <<'SQL'
-SELECT CONCAT(name, ' ', permission, ' world=', world) FROM luckperms_group_permissions
- WHERE name IN ('default', 'builder') AND value = 1
-   AND permission IN ('multiverse.teleport.self.w.survival_nether',
-     'multiverse.teleport.self.w.survival_the_end', 'multiverse.teleport.self.w.*',
-     'multiverse.teleport.self.*', 'multiverse.teleport.*', 'multiverse.*');
+# Teleport allowlist for default and builder (any world/server context): the only
+# multiverse.teleport* nodes allowed are the four w. and two ll. nodes below; no
+# node ending in `*` may
+# match a survival nether/end teleport node (catches `*`, `multiverse.*`, partial
+# wildcards); no regex (r=) nodes; no parent group except builder -> default
+# (catches group.admin). Prints "group<TAB>permission<TAB>world" per violation.
+tp_violations="$(db -N -B <<'SQL'
+SELECT name, permission, world FROM luckperms_group_permissions
+ WHERE name IN ('default', 'builder') AND value = 1 AND (
+   (permission LIKE 'multiverse.teleport%' AND permission NOT IN (
+     'multiverse.teleport.self.w.survival', 'multiverse.teleport.self.w.creative',
+     'multiverse.teleport.self.w.creative_nether', 'multiverse.teleport.self.w.creative_the_end',
+     'multiverse.teleport.self.ll.survival', 'multiverse.teleport.self.ll.creative'))
+   OR permission IN ('*', 'multiverse.*', 'group.admin')
+   OR (permission LIKE '%*' AND (
+     'multiverse.teleport.self.w.survival_nether' LIKE REPLACE(permission, '*', '%')
+     OR 'multiverse.teleport.self.w.survival_the_end' LIKE REPLACE(permission, '*', '%')
+     OR 'multiverse.teleport.self.ll.survival_nether' LIKE REPLACE(permission, '*', '%')
+     OR 'multiverse.teleport.self.ll.survival_the_end' LIKE REPLACE(permission, '*', '%')))
+   OR permission LIKE 'r=%'
+   OR (permission LIKE 'group.%' AND NOT (name = 'builder' AND permission = 'group.default')))
+ ORDER BY name, permission, world;
 SQL
 )"
-[[ -z "$survival_ne_tp" ]] || die "default/builder can /mv tp into survival_nether/survival_the_end: $survival_ne_tp"
+[[ -z "$tp_violations" ]] \
+  || die "default/builder have nodes outside the /mv tp allowlist (group permission world):"$'\n'"$tp_violations"
 
 # /spawn, /home, /sethome, /delhome (trapaholics-spawn) must stay usable by everyone.
 default_spawn_home="$(db -N -B <<'SQL'

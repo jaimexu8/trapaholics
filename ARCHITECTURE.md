@@ -207,8 +207,10 @@ Accepted trade-offs and how they're handled:
 - **Nether and End spawns:** Multiverse's default nether spawn is 0,128,0, on
   the bedrock roof; the default End spawn is on the main island at 0,0, where
   the exit portal's bedrock pillar is generated on first entry.
-  `scripts/luckperms/setup.sh` keeps a spawn that is already safe and otherwise
-  sets a new one with `/mv setspawn`, read back from `worlds.yml`:
+  `scripts/luckperms/setup.sh` keeps a spawn that is already safe (passable
+  feet and head, any solid non-harmful floor so admin-built hubs survive, no
+  lava/fire within one block, under the nether roof, off the End exit portal)
+  and otherwise sets a new one with `/mv setspawn`, read back from `worlds.yml`:
   - Nether (`survival_nether`, `creative_nether`): vanilla `spreadplayers` puts
     a marker on ground under y=118 within 16, then 32, 64, 128 blocks of 0,0
     (a random spot within that radius). The spot is used only if feet and head
