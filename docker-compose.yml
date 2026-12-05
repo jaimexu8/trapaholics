@@ -31,6 +31,21 @@ x-logging: &default-logging
     max-file: "3"
 
 services:
+  # Paper crashes on a malformed secret and `unless-stopped` then restart-loops it.
+  env-check:
+    image: itzg/minecraft-server:2026.11.0-java25
+    logging: *default-logging
+    network_mode: none
+    environment:
+      MANAGEMENT_SERVER_SECRET: ${MANAGEMENT_SERVER_SECRET:?set in .env}
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        printf '%s' "$$MANAGEMENT_SERVER_SECRET" | grep -Eqx '[A-Za-z0-9]{40}' || {
+          echo "MANAGEMENT_SERVER_SECRET must be exactly 40 letters/digits (openssl rand -hex 20)" >&2
+          exit 1
+        }
+
   minecraft:
     image: itzg/minecraft-server:2026.11.0-java25
     container_name: minecraft
@@ -43,6 +58,8 @@ services:
         ipv4_address: 172.28.10.2
       db:
     depends_on:
+      env-check:
+        condition: service_completed_successfully
       mariadb:
         condition: service_healthy
     environment:
