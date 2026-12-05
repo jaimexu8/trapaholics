@@ -698,11 +698,14 @@ if (( DO_WORLD )); then
     grep -qE "^ +- +${w}\$" <<<"$creative_worlds" \
       || die "$w is not in the creative group of $mvinv_groups"
   done
+  survival_worlds="$(awk '/^  [^ #]/{p=($0 ~ /^  survival:/)} p' "$mvinv_groups")"
+  grep -qE '^ +- +limbo$' <<<"$survival_worlds" \
+    || die "limbo (LibreLogin) is not in the survival group of $mvinv_groups"
   ! grep -qE '^ +- +-bed_spawn' "$mvinv_groups" \
     || die "$mvinv_groups excludes bed_spawn; keep shares: [all]"
   grep -qE '^ +validate-bed-anchor-respawn-location: +false$' "$mvinv_cfg" \
     || die "validate-bed-anchor-respawn-location is not false in $mvinv_cfg"
-  echo "Multiverse-Inventories: creative group has its nether/end, bed_spawn shared, respawn validation off"
+  echo "Multiverse-Inventories: creative group has its nether/end, limbo in survival, bed_spawn shared, respawn validation off"
 
   # GriefPrevention writes its own Claims.Mode (Creative for creative worlds) for a
   # world created after it loaded, and itzg's /config sync then skips the file

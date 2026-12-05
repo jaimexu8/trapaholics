@@ -11,7 +11,7 @@ What runs (all from `docker-compose.yml`, every version pinned):
 |---|---|---|
 | `minecraft` | Paper 26.3 build 258, 10 GB heap, all worlds | `./minecraft` |
 | `geyser` | Geyser Standalone 2.12.1-b1307 on the `mc` network (fixed IP `172.28.10.10`) | `./geyser` |
-| `mariadb` | MariaDB 12.3.3 (LTS), databases `luckperms` + `coreprotect` | `./mariadb` |
+| `mariadb` | MariaDB 12.3.3 (LTS), databases `luckperms` + `coreprotect` + `librelogin` | `./mariadb` |
 | `frpc` | frp client 0.72.0 on the `mc` network (fixed IP `172.28.10.11`), tunnels to frps on the GCP relay | - |
 
 No host ports are published. Players connect at **`mc.trapaholics.net`**
@@ -62,7 +62,7 @@ cd ~/trapaholics
 [ -e .env ] || cp .env.example .env
 chmod 600 .env
 fill() { grep -q "^$1=." .env || sed -i "s|^$1=\$|$1=$2|" .env; }
-for v in MARIADB_ROOT_PASSWORD LUCKPERMS_DB_PASSWORD COREPROTECT_DB_PASSWORD \
+for v in MARIADB_ROOT_PASSWORD LUCKPERMS_DB_PASSWORD COREPROTECT_DB_PASSWORD LIBRELOGIN_DB_PASSWORD \
          RCON_PASSWORD FRP_AUTH_TOKEN; do
   fill "$v" "$(openssl rand -hex 24)"
 done
@@ -77,7 +77,7 @@ grep -E '^[A-Z_]+=$' .env   # anything listed here is still empty
 Keep hex (or other `[A-Za-z0-9]`) values. Store a copy of `.env` in your password
 manager.
 
-> If you change `LUCKPERMS_DB_PASSWORD`, `COREPROTECT_DB_PASSWORD` or
+> If you change `LUCKPERMS_DB_PASSWORD`, `COREPROTECT_DB_PASSWORD`, `LIBRELOGIN_DB_PASSWORD` or
 > `MARIADB_ROOT_PASSWORD` **after** `./mariadb` was initialised, MariaDB keeps
 > the old ones: change them in SQL too (`ALTER USER`), or re-run
 > `01-databases.sh` (step 6).
@@ -145,15 +145,15 @@ docker compose ps mariadb          # repeat until (healthy)
 
 MariaDB runs `/docker-entrypoint-initdb.d` **only** on an empty datadir. If
 `./mariadb` already held data before this deploy (a reused volume, or a restore),
-the `luckperms` / `coreprotect` databases and users were never created. Run the
+the `luckperms` / `coreprotect` / `librelogin` databases and users were never created. Run the
 idempotent init script by hand. It's safe to run on a fresh datadir too, and it
 also re-applies the passwords from `.env`:
 
 ```bash
 docker exec mariadb /docker-entrypoint-initdb.d/01-databases.sh
 docker exec mariadb sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" -N -e "SHOW DATABASES;"' \
-  | grep -xE 'luckperms|coreprotect'
-# Expect both names. Re-run any time after rotating a DB password in .env.
+  | grep -xE 'luckperms|coreprotect|librelogin'
+# Expect all three names. Re-run any time after rotating a DB password in .env.
 ```
 
 Then start Paper:
@@ -197,6 +197,17 @@ If the tables are missing, re-run `01-databases.sh` (above). It re-applies the
 `coreprotect` password from `.env`, which `CFG_COREPROTECT_DB_PASSWORD` also
 feeds into CoreProtect's config. Then run `docker compose restart minecraft`
 and check again.
+
+### LibreLogin → MySQL (required check)
+
+```bash
+docker exec mariadb sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" -N librelogin -e "SHOW TABLES;"'
+# Expect LibreLogin's tables. An empty result means it could not reach MariaDB.
+docker logs minecraft 2>&1 | grep -E '\[LibreLogin\] (Successfully connected|Disabling)'
+```
+
+LibreLogin refuses every login while its database is unreachable. Fix it the
+same way as CoreProtect: re-run `01-databases.sh`, then restart minecraft.
 
 ### Plugins
 
@@ -587,7 +598,7 @@ Do this with two accounts or by switching worlds carefully:
 The backup system is `scripts/backup/` (`backup.sh`, `offload.sh`,
 `prune-drive.sh`, `backup.conf`), `systemd/` (three `.service` + `.timer` pairs)
 and **[docs/BACKUPS.md](docs/BACKUPS.md)**. It expects containers `minecraft`,
-`geyser`, `mariadb` and dumps databases **`luckperms`** and **`coreprotect`**.
+`geyser`, `mariadb` and dumps databases **`luckperms`**, **`coreprotect`** and **`librelogin`**.
 
 1. Install tools: `sudo apt-get install -y rclone zstd curl`.
 2. Create rclone remotes `gdrive` and `gdrive-crypt` as in docs/BACKUPS.md §2.

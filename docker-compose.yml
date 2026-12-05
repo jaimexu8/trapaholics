@@ -5,7 +5,7 @@
 #     ├─ :19132/tcp  ──► 172.28.10.10:19132 (Bedrock signaling, PROXY v2)
 #     └─ :19133/udp  ──► 172.28.10.10:19133 (Bedrock NetherNet media)
 #   geyser ──► minecraft:25565 (PROXY protocol)
-#   minecraft ──► mariadb:3306 (LuckPerms + CoreProtect; `db` internal-only)
+#   minecraft ──► mariadb:3306 (LuckPerms + CoreProtect + LibreLogin; `db` internal-only)
 #
 # No host ports are published: the only way in is the frp relay.
 # Secrets come from .env (see .env.example). Every image and server/plugin
@@ -74,7 +74,9 @@ services:
       MEMORY: 10G
       TZ: Etc/UTC
       USE_AIKAR_FLAGS: "true"
-      ONLINE_MODE: "TRUE"
+      # LibreLogin Next authenticates instead: premium names still go through
+      # Mojang, other names register a password (ARCHITECTURE.md §5.9).
+      ONLINE_MODE: "FALSE"
       ENABLE_WHITELIST: "FALSE"         # writes white-list=false (26.3 defaults it to true)
       # Paper proxies.proxy-protocol is on; without this, mc-health's status ping
       # is rejected and the container stays unhealthy.
@@ -118,8 +120,10 @@ services:
       # WorldGuard 7.0.21, GriefPrevention 16.18.8, Chunky 1.5.66, Frameify 1.0.0
       # (image URL -> map art), FancyNpcs 2.12.1+383 (NPCs), GrimAC 2.3.74
       # (anticheat, bundles PacketEvents 2.0), BetterModel 3.8.0 (custom mob models
-      # for The Predator).
+      # for The Predator), PacketEvents 2.14.0 (required by LibreLogin Next),
+      # SkinsRestorer 15.12.6 (skins for offline accounts).
       # EssentialsX(+Spawn) dev, CoreProtect 25.0 (source), Floodgate,
+      # LibreLogin Next 0.26.5 (login for offline accounts),
       # GrimEscalation (ours, plugins-src/grim-escalation: 2 Grim kicks in 24h ->
       # 12h ban, usher alerts), and trapaholics-spawn (ours, plugins-src/trapaholics-spawn:
       # per-world-group /spawn, /home, /sethome, /delhome, bed & respawn), and
@@ -141,12 +145,15 @@ services:
         fancynpcs:6MtRl94J
         grimac:baDrVvfo
         bettermodel:50Z2mzEV
+        packetevents:m78nFxYg
+        skinsrestorer:ziIzW16f
       LUCKPERMS_STORAGE_METHOD: mariadb
       LUCKPERMS_DATA_ADDRESS: mariadb:3306
       LUCKPERMS_DATA_DATABASE: luckperms
       LUCKPERMS_DATA_USERNAME: luckperms
       LUCKPERMS_DATA_PASSWORD: ${LUCKPERMS_DB_PASSWORD:?set in .env}
       CFG_COREPROTECT_DB_PASSWORD: ${COREPROTECT_DB_PASSWORD:?set in .env}
+      CFG_LIBRELOGIN_DB_PASSWORD: ${LIBRELOGIN_DB_PASSWORD:?set in .env}
       CFG_USHER_ALERT_TOKEN: ${USHER_ALERT_TOKEN:?set in .env}
     volumes:
       - ./minecraft:/data
@@ -191,6 +198,7 @@ services:
       MARIADB_AUTO_UPGRADE: "1"
       LUCKPERMS_DB_PASSWORD: ${LUCKPERMS_DB_PASSWORD:?set in .env}
       COREPROTECT_DB_PASSWORD: ${COREPROTECT_DB_PASSWORD:?set in .env}
+      LIBRELOGIN_DB_PASSWORD: ${LIBRELOGIN_DB_PASSWORD:?set in .env}
     command:
       - --innodb-buffer-pool-size=192M
       - --max-connections=60

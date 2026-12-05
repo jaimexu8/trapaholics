@@ -10,9 +10,10 @@
 #   - throwaway .env under .smoke-data/ (never reads the real .env); frpc is
 #     never started
 #
-# Checks: compose config; all plugins enabled; luckperms + coreprotect DBs exist
-# and CoreProtect uses MySQL; Geyser NetherNet built-in signaling
-# listens on TCP 19132 and media on UDP 19133; Geyser reaches
+# Checks: compose config; all plugins enabled; luckperms + coreprotect +
+# librelogin DBs exist and CoreProtect and LibreLogin use MySQL; Geyser
+# NetherNet built-in signaling listens on TCP 19132 and media on UDP 19133;
+# Geyser reaches
 # Paper over PROXY with no rejections;
 # scripts/luckperms/setup.sh passes its own checks. Then tears down and deletes
 # .smoke-data/.
@@ -82,6 +83,7 @@ RCON_PASSWORD=smokercon0000
 MANAGEMENT_SERVER_SECRET=smokemanagement0000000000000000000000000
 LUCKPERMS_DB_PASSWORD=smokelp0000
 COREPROTECT_DB_PASSWORD=smokecp0000
+LIBRELOGIN_DB_PASSWORD=smokell0000
 USHER_ALERT_TOKEN=smokeusher0000
 MARIADB_ROOT_PASSWORD=smokeroot0000
 FRP_AUTH_TOKEN=not-a-real-token
@@ -118,14 +120,16 @@ docker exec "$DB" /docker-entrypoint-initdb.d/01-databases.sh
 dbs="$(docker exec "$DB" sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" -N -e "SHOW DATABASES;"')"
 grep -qx luckperms <<<"$dbs" || die "database luckperms missing"
 grep -qx coreprotect <<<"$dbs" || die "database coreprotect missing"
-echo "databases: luckperms coreprotect OK"
+grep -qx librelogin <<<"$dbs" || die "database librelogin missing"
+echo "databases: luckperms coreprotect librelogin OK"
 
 log "Plugins"
 plugins="$(docker exec "$MC" rcon-cli plugins | sed 's/\x1b\[[0-9;]*m//g')"
 echo "$plugins"
 for p in CoreProtect Essentials EssentialsSpawn FastAsyncVoxelSniper FastAsyncWorldEdit \
          floodgate GriefPrevention GrimAC LuckPerms Multiverse-Core Multiverse-Inventories \
-         Multiverse-NetherPortals WorldGuard Chunky frameify FancyNpcs GrimEscalation trapaholics-spawn; do
+         Multiverse-NetherPortals WorldGuard Chunky frameify FancyNpcs GrimEscalation trapaholics-spawn \
+         packetevents LibreLogin SkinsRestorer; do
   grep -qiE "(^|[ ,:])$p(,|$| )" <<<"$plugins" || die "plugin $p not enabled"
 done
 if docker logs "$MC" 2>&1 | grep -E 'Error occurred while enabling|Could not load|disabling plugin'; then
@@ -140,6 +144,12 @@ log "CoreProtect uses MySQL"
 cp_tables="$(docker exec "$DB" sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" -N coreprotect -e "SHOW TABLES;"' | wc -l)"
 (( cp_tables > 5 )) || die "CoreProtect created no tables in MariaDB (still SQLite?)"
 echo "coreprotect tables in MariaDB: $cp_tables"
+
+log "LibreLogin uses MySQL"
+# shellcheck disable=SC2016
+ll_tables="$(docker exec "$DB" sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" -N librelogin -e "SHOW TABLES;"' | wc -l)"
+(( ll_tables > 0 )) || die "LibreLogin created no tables in MariaDB (still SQLite?)"
+echo "librelogin tables in MariaDB: $ll_tables"
 
 log "Floodgate key -> geyser"
 for _ in $(seq 1 30); do
