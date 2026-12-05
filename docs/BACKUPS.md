@@ -174,7 +174,7 @@ Single Paper server layout (containers: `minecraft`, `geyser`, `mariadb`, `frpc`
   `MARIADB_DATABASES` (default `luckperms` and `coreprotect`), via
   `docker exec mariadb mariadb-dump --single-transaction --databases <db>`
 - SQLite snapshots at `.backup-staging/sqlite/<path>` for each entry in
-  `SQLITE_SNAPSHOT_PATHS` (default GrimAC's `history.v1.db`). Plugins keep
+  `SQLITE_SNAPSHOT_PATHS` (default GrimAC's `history.v1.db` and the Predator's `encounters.db`). Plugins keep
   writing these under `save-off`, so tar skips the live DB and its
   `-wal`/`-shm`/`-journal` files and archives a copy taken with SQLite's online
   backup API (`python3` on the host)

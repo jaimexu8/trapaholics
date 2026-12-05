@@ -1,10 +1,12 @@
 package ac.trapaholics.predator;
 
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.logging.Logger;
 import java.util.random.RandomGenerator;
 import org.bukkit.Bukkit;
@@ -33,13 +35,21 @@ final class EncounterManager {
     private final RandomGenerator rng = RandomGenerator.getDefault();
     private final Map<UUID, Encounter> active = new HashMap<>();
     private final Map<UUID, Long> lastEncounter = new HashMap<>();
+    private final Map<UUID, Started> started = new HashMap<>();
+    private final Consumer<EncounterRecord> recorder;
 
-    EncounterManager(Plugin plugin, PredatorSettings settings, Tags tags, BedrockCheck bedrock, Logger logger) {
+    private record Started(Trigger trigger, String playerName, Instant at, Location spot, double distance,
+                           int dreadBefore) {
+    }
+
+    EncounterManager(Plugin plugin, PredatorSettings settings, Tags tags, BedrockCheck bedrock, Logger logger,
+                     Consumer<EncounterRecord> recorder) {
         this.plugin = plugin;
         this.settings = settings;
         this.tags = tags;
         this.bedrock = bedrock;
         this.logger = logger;
+        this.recorder = recorder;
     }
 
     void tick() {
@@ -52,7 +62,7 @@ final class EncounterManager {
         long now = System.currentTimeMillis();
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (Eligibility.eligible(conditions(player, now), settings) && rng.nextDouble() < settings.chancePerCheck()) {
-                start(player, phaseFor(player));
+                start(player, phaseFor(player), Trigger.AUTO);
             }
         }
     }
@@ -62,7 +72,7 @@ final class EncounterManager {
         return Dread.phaseFor(tags.dread(player), dark, settings.huntDread());
     }
 
-    StartResult start(Player target, Phase phase) {
+    StartResult start(Player target, Phase phase, Trigger trigger) {
         if (active.containsKey(target.getUniqueId())) {
             return StartResult.ALREADY_ACTIVE;
         }
@@ -80,6 +90,8 @@ final class EncounterManager {
             return StartResult.NO_MODEL;
         }
         active.put(target.getUniqueId(), encounter);
+        started.put(target.getUniqueId(), new Started(trigger, target.getName(), Instant.now(), spot.get(),
+                spot.get().distance(target.getLocation()), tags.dread(target)));
         return StartResult.STARTED;
     }
 
@@ -107,13 +119,22 @@ final class EncounterManager {
 
     private void ended(Encounter encounter, Outcome outcome) {
         active.remove(encounter.targetId());
-        if (outcome == Outcome.CANCELLED) {
-            return;
+        Started start = started.remove(encounter.targetId());
+        int dreadAfter = start == null ? 0 : start.dreadBefore();
+        if (outcome != Outcome.CANCELLED) {
+            lastEncounter.put(encounter.targetId(), System.currentTimeMillis());
+            Player target = Bukkit.getPlayer(encounter.targetId());
+            if (target != null) {
+                dreadAfter = Dread.after(tags.dread(target), encounter.phase(), outcome);
+                tags.setDread(target, dreadAfter);
+            }
         }
-        lastEncounter.put(encounter.targetId(), System.currentTimeMillis());
-        Player target = Bukkit.getPlayer(encounter.targetId());
-        if (target != null) {
-            tags.setDread(target, Dread.after(tags.dread(target), encounter.phase(), outcome));
+        if (start != null) {
+            Location spot = start.spot();
+            recorder.accept(new EncounterRecord(encounter.targetId(), start.playerName(), start.trigger(),
+                    encounter.phase(), start.at(), Instant.now(), spot.getWorld().getName(),
+                    spot.getX(), spot.getY(), spot.getZ(), start.distance(), outcome,
+                    encounter.noticed() || outcome == Outcome.SEEN, start.dreadBefore(), dreadAfter));
         }
     }
 

@@ -27,3 +27,14 @@ extinguish-lights: true
 skin:
   value: ""
   signature: ""
+
+# Every encounter is recorded in plugins/trapaholics-predator/encounters.db.
+# /predator history shows times in this zone.
+history-time-zone: America/New_York
+
+# Posts a summary of encounters to the Discord admin-log channel through usher,
+# at most once per interval and only if any encounter ended since the last one.
+report:
+  interval-hours: 6
+  usher-alert-url: http://usher:1790/alert
+  usher-alert-token: "${CFG_USHER_ALERT_TOKEN}"

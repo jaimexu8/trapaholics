@@ -110,7 +110,7 @@ backup_load_config() {
   MARIADB_DATABASES="luckperms coreprotect"
   BACKUP_EXCLUDES="minecraft/libraries minecraft/cache minecraft/versions minecraft/logs/*.log.gz minecraft/.cache minecraft/plugins/spark/tmp"
   BACKUP_INCLUDE_PATHS="minecraft geyser config scripts systemd docs docker-compose.yml .env frpc.toml relay"
-  SQLITE_SNAPSHOT_PATHS="minecraft/plugins/GrimAC/data/history.v1.db"
+  SQLITE_SNAPSHOT_PATHS="minecraft/plugins/GrimAC/data/history.v1.db minecraft/plugins/trapaholics-predator/encounters.db"
   SQLITE_SNAPSHOT_TIMEOUT_SEC=300
   DOCKER_TIMEOUT_SEC=60
   SAVE_ALL_FLUSH_TIMEOUT_SEC=300

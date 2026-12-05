@@ -8,8 +8,8 @@ softdepend: [floodgate]
 
 commands:
   predator:
-    description: Summon, dismiss, or inspect The Predator.
-    usage: /predator <summon|dismiss|dread> <player> [phase|value]
+    description: Summon, dismiss, or inspect The Predator, or show a player's encounter history.
+    usage: /predator <summon|dismiss|dread|history> <player> [phase|value|count]
     permission: trapaholics.predator.admin
 
 permissions:
