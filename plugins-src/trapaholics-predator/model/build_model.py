@@ -4,8 +4,10 @@ Usage: python3 build_model.py <skin.png> <out.bbmodel>
 """
 import base64
 import json
+import struct
 import sys
 import uuid
+import zlib
 
 SKIN, OUT = sys.argv[1], sys.argv[2]
 NS = uuid.UUID("6f0e6b7c-4a8e-4d55-9a57-2f3e2c1d9b10")
@@ -35,7 +37,7 @@ def box_uv(u, v, w, d, h, y0, y1):
 elements = []
 
 
-def cube(bone, name, frm, to, uv, inflate=0.0):
+def cube(bone, name, frm, to, uv, inflate=0.0, texture=0):
     element = {
         "name": name,
         "box_uv": False,
@@ -48,7 +50,8 @@ def cube(bone, name, frm, to, uv, inflate=0.0):
         "color": 0,
         "origin": [0, 0, 0],
         "inflate": inflate,
-        "faces": {k: {"uv": v, "texture": 0} for k, v in uv.items()},
+        "faces": {k: {"uv": v, "texture": texture} if v else {"uv": [0, 0, 0, 0], "texture": None}
+                  for k, v in uv.items()},
         "type": "cube",
         "uuid": uid(bone, name),
     }
@@ -81,9 +84,28 @@ def bone(name, origin, children):
     return {"name": name, "origin": origin, "uuid": uid(name), "children": children}
 
 
-head = bone("h_head", [0, NECK, 0], [
-    cube("h_head", "skin", [-3.5, NECK, -3.5], [3.5, NECK + 9.5, 3.5], box_uv(0, 0, 8, 8, 8, 0, 8)),
-    cube("h_head", "overlay", [-3.5, NECK, -3.5], [3.5, NECK + 9.5, 3.5], box_uv(32, 0, 8, 8, 8, 0, 8), 0.5),
+HEAD_HALF, HEAD_HEIGHT = 3.5, 9.5
+FACE_PX_W, FACE_PX_H = 2 * HEAD_HALF / 8, HEAD_HEIGHT / 8
+EYE_ROW, EYE_COLUMNS = 4, ((1, 2), (5, 6))
+EYE_DEPTH = 0.05
+
+
+def eye(name, first, last):
+    x_left = HEAD_HALF - first * FACE_PX_W
+    x_right = HEAD_HALF - (last + 1) * FACE_PX_W
+    y_top = NECK + HEAD_HEIGHT - EYE_ROW * FACE_PX_H
+    z = -HEAD_HALF - 0.01
+    return cube("glow_eyes", name, [x_right, y_top - FACE_PX_H, z - EYE_DEPTH], [x_left, y_top, z],
+                {"north": [0, 0, 4, 4], "east": None, "south": None, "west": None, "up": None, "down": None}, texture=1)
+
+
+eyes = bone("glow_eyes", [0, NECK, 0], [eye("right", *EYE_COLUMNS[0]), eye("left", *EYE_COLUMNS[1])])
+head = bone("hi_head", [0, NECK, 0], [
+    cube("hi_head", "skin", [-HEAD_HALF, NECK, -HEAD_HALF], [HEAD_HALF, NECK + HEAD_HEIGHT, HEAD_HALF],
+         box_uv(0, 0, 8, 8, 8, 0, 8)),
+    cube("hi_head", "overlay", [-HEAD_HALF, NECK, -HEAD_HALF], [HEAD_HALF, NECK + HEAD_HEIGHT, HEAD_HALF],
+         box_uv(32, 0, 8, 8, 8, 0, 8), 0.5),
+    eyes,
 ])
 
 
@@ -180,7 +202,7 @@ def swing(length, amp, phase=0.0, bias=0.0):
 ANIMATIONS = {
     "idle": ("loop", 4.0, {
         "body": rot([(0, (-10, 0, 0)), (2, (-13, 0, 0)), (4, (-10, 0, 0))]),
-        "h_head": rot([(0, (10, 0, 0)), (2, (12, 0, 9)), (4, (10, 0, 0))]),
+        "hi_head": rot([(0, (10, 0, 0)), (2, (12, 0, 9)), (4, (10, 0, 0))]),
         "right_arm": rot([(0, (-2, 0, 3)), (2, (2, 0, 4)), (4, (-2, 0, 3))]),
         "left_arm": rot([(0, (2, 0, -3)), (2, (-2, 0, -4)), (4, (2, 0, -3))]),
         "right_forearm": rot([(0, (-8, 0, 0)), (4, (-8, 0, 0))]),
@@ -189,7 +211,7 @@ ANIMATIONS = {
     "walk": ("loop", 2.0, {
         "root": pos([(0, (0, 0, 0)), (0.5, (0, -0.8, 0)), (1, (0, 0, 0)), (1.5, (0, -0.8, 0)), (2, (0, 0, 0))]),
         "body": rot([(0, (-12, 0, 0)), (2, (-12, 0, 0))]),
-        "h_head": rot([(0, (12, 0, 6)), (1, (12, 0, -6)), (2, (12, 0, 6))]),
+        "hi_head": rot([(0, (12, 0, 6)), (1, (12, 0, -6)), (2, (12, 0, 6))]),
         "right_leg": rot(swing(2.0, 24)),
         "left_leg": rot(swing(2.0, 24, phase=1)),
         "right_foreleg": rot([(0, (0, 0, 0)), (0.5, (22, 0, 0)), (1, (4, 0, 0)), (2, (0, 0, 0))]),
@@ -201,7 +223,7 @@ ANIMATIONS = {
     }),
     "stare": ("hold", 2.0, {
         "body": rot([(0, (-10, 0, 0)), (2, (-6, 0, 0))]),
-        "h_head": rot([(0, (10, 0, 0)), (1.2, (10, 0, 38)), (1.3, (10, 12, 44)), (1.35, (10, -6, 40)), (2, (8, 0, 46))], "linear"),
+        "hi_head": rot([(0, (10, 0, 0)), (1.2, (10, 0, 38)), (1.3, (10, 12, 44)), (1.35, (10, -6, 40)), (2, (8, 0, 46))], "linear"),
         "right_forearm": rot([(0, (-8, 0, 0)), (2, (-28, 0, 0))]),
         "left_forearm": rot([(0, (-8, 0, 0)), (2, (-28, 0, 0))]),
         "right_arm": rot([(0, (0, 0, 3)), (2, (-6, 0, 8))]),
@@ -209,7 +231,7 @@ ANIMATIONS = {
     }),
     "lunge": ("loop", 0.6, {
         "body": rot([(0, (-38, 0, 0)), (0.6, (-38, 0, 0))]),
-        "h_head": rot([(0, (34, 0, 0)), (0.3, (34, 0, 8)), (0.6, (34, 0, 0))]),
+        "hi_head": rot([(0, (34, 0, 0)), (0.3, (34, 0, 8)), (0.6, (34, 0, 0))]),
         "right_arm": rot([(0, (-82, 0, 6)), (0.3, (-92, 0, 6)), (0.6, (-82, 0, 6))]),
         "left_arm": rot([(0, (-92, 0, -6)), (0.3, (-82, 0, -6)), (0.6, (-92, 0, -6))]),
         "right_forearm": rot([(0, (-6, 0, 0)), (0.6, (-6, 0, 0))]),
@@ -218,6 +240,15 @@ ANIMATIONS = {
         "left_leg": rot(swing(0.6, 42, phase=1)),
         "right_foreleg": rot([(0, (0, 0, 0)), (0.15, (30, 0, 0)), (0.3, (6, 0, 0)), (0.6, (0, 0, 0))]),
         "left_foreleg": rot([(0, (6, 0, 0)), (0.3, (0, 0, 0)), (0.45, (30, 0, 0)), (0.6, (6, 0, 0))]),
+    }),
+    "scream": ("hold", 1.4, {
+        "body": rot([(0, (-10, 0, 0)), (0.15, (-28, 0, 0)), (1.4, (-24, 0, 0))]),
+        "hi_head": rot([(0, (10, 0, 0)), (0.12, (-30, 0, 0)), (0.3, (28, 0, -10)), (0.4, (22, 0, 12)),
+                        (0.5, (28, 0, -12)), (0.6, (22, 0, 10)), (0.7, (28, 0, -8)), (1.4, (26, 0, 6))], "linear"),
+        "right_arm": rot([(0, (0, 0, 3)), (0.2, (-150, 0, 30)), (1.4, (-140, 0, 26))]),
+        "left_arm": rot([(0, (0, 0, -3)), (0.2, (-150, 0, -30)), (1.4, (-140, 0, -26))]),
+        "right_forearm": rot([(0, (-8, 0, 0)), (0.2, (-35, 0, 0)), (1.4, (-30, 0, 0))]),
+        "left_forearm": rot([(0, (-8, 0, 0)), (0.2, (-35, 0, 0)), (1.4, (-30, 0, 0))]),
     }),
 }
 
@@ -238,8 +269,38 @@ def animation(name, loop, length, animators):
     }
 
 
+EYE_COLOR = (255, 42, 26, 255)
+
+
+def solid_png(size, rgba):
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    row = b"\x00" + bytes(rgba) * size
+    header = struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header)
+            + chunk(b"IDAT", zlib.compress(row * size)) + chunk(b"IEND", b""))
+
+
+def texture(name, index, png):
+    return {
+        "name": name,
+        "id": str(index),
+        "width": 64,
+        "height": 64,
+        "uv_width": 64,
+        "uv_height": 64,
+        "particle": False,
+        "render_mode": "default",
+        "frame_time": 1,
+        "frame_interpolate": False,
+        "uuid": uid("texture", name),
+        "source": "data:image/png;base64," + base64.b64encode(png).decode(),
+    }
+
+
 with open(SKIN, "rb") as f:
-    skin = "data:image/png;base64," + base64.b64encode(f.read()).decode()
+    skin = f.read()
 
 model = {
     "meta": {"format_version": "5.0", "model_format": "free", "box_uv": False},
@@ -250,20 +311,7 @@ model = {
     "elements": elements,
     "groups": to_groups(root, []),
     "outliner": [to_outliner(root)],
-    "textures": [{
-        "name": "predator.png",
-        "id": "0",
-        "width": 64,
-        "height": 64,
-        "uv_width": 64,
-        "uv_height": 64,
-        "particle": False,
-        "render_mode": "default",
-        "frame_time": 1,
-        "frame_interpolate": False,
-        "uuid": uid("texture"),
-        "source": skin,
-    }],
+    "textures": [texture("predator.png", 0, skin), texture("eyes.png", 1, solid_png(64, EYE_COLOR))],
     "animations": [animation(n, *a) for n, a in ANIMATIONS.items()],
 }
 

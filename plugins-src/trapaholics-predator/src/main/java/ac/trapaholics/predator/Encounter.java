@@ -1,5 +1,6 @@
 package ac.trapaholics.predator;
 
+import io.papermc.paper.entity.LookAnchor;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -26,21 +27,21 @@ import org.bukkit.util.Vector;
 
 final class Encounter {
     private static final double SIGHT_DEGREES = 30;
-    private static final double HEAD_HEIGHT = 2.4;
-    private static final int GLIMPSE_SEEN_TICKS = 8;
-    private static final int WATCH_SEEN_TICKS = 40;
-    private static final int STALK_SEEN_TICKS = 15;
-    private static final double STALK_TRAIL = 8;
-    private static final double STALK_CLOSE = 4;
+    private static final double STALK_TRAIL = 5;
+    private static final double STALK_CLOSE = 2.5;
     private static final int FOOTSTEP_TICKS = 14;
     private static final int LIGHT_BREAK_TICKS = 200;
     private static final int LIGHT_RADIUS = 8;
     private static final int LIGHT_HEIGHT = 3;
-    private static final double HUNT_REACH = 2.0;
+    private static final int HUNT_APPEAR_TICKS = 40;
+    private static final int HUNT_HEARTBEAT_TICKS = 16;
     private static final int HUNT_REPATH_TICKS = 5;
-    private static final int HUNT_WINDUP_TICKS = 20;
     private static final double HUNT_SPEED = 0.3;
     private static final double HUNT_PATH_SPEED = 1.35;
+    private static final double HUNT_REACH = 2.0;
+    private static final double STRIKE_DISTANCE = 1.4;
+    private static final int STRIKE_TICKS = 26;
+    private static final int BLACKOUT_TICKS = 40;
 
     private final UUID targetId;
     private final Phase phase;
@@ -49,9 +50,10 @@ final class Encounter {
     private final PredatorSettings settings;
     private final RandomGenerator rng;
     private final BiConsumer<Encounter, Outcome> onEnd;
+    private final Gaze gaze;
 
     private int age;
-    private int seenTicks;
+    private int strikeAge = -1;
     private boolean staring;
     private boolean ended;
 
@@ -64,6 +66,7 @@ final class Encounter {
         this.settings = settings;
         this.rng = rng;
         this.onEnd = onEnd;
+        this.gaze = Gaze.forPhase(phase);
     }
 
     static Encounter start(Plugin plugin, Player target, Phase phase, Location at, boolean bedrock,
@@ -99,7 +102,7 @@ final class Encounter {
         }
         Encounter encounter = new Encounter(target, phase, anchor, body, settings, rng, onEnd);
         if (phase == Phase.HUNT) {
-            encounter.beginHunt(target);
+            encounter.appear(target);
         }
         return encounter;
     }
@@ -126,7 +129,7 @@ final class Encounter {
             end(Outcome.CANCELLED);
             return;
         }
-        if (++age > phase.timeoutTicks()) {
+        if (++age > phase.timeoutTicks() && strikeAge < 0) {
             end(Outcome.TIMEOUT);
             return;
         }
@@ -158,37 +161,36 @@ final class Encounter {
 
     private void tickGlimpse(Player target, boolean seen) {
         anchor.lookAt(target);
-        if (seen && ++seenTicks >= GLIMPSE_SEEN_TICKS) {
+        if (gaze.tick(seen)) {
             end(Outcome.SEEN);
         }
     }
 
     private void tickWatch(Player target, boolean seen) {
         anchor.lookAt(target);
-        if (!seen) {
-            return;
+        if (seen) {
+            stare(target, 0.5f);
         }
-        if (!staring) {
-            staring = true;
-            body.animate("stare");
-            target.playSound(anchor.getLocation(), Sound.ENTITY_ENDERMAN_STARE, SoundCategory.HOSTILE, 0.5f, 0.5f);
-        }
-        if (++seenTicks >= WATCH_SEEN_TICKS) {
+        if (gaze.tick(seen)) {
             end(Outcome.SEEN);
         }
     }
 
     private void tickStalk(Player target, boolean seen) {
         anchor.lookAt(target);
-        if (seen) {
-            anchor.getPathfinder().stopPathfinding();
-            if (++seenTicks >= STALK_SEEN_TICKS) {
-                end(Outcome.SEEN);
-            }
+        if (gaze.tick(seen)) {
+            end(Outcome.SEEN);
             return;
         }
-        double distance = anchor.getLocation().distance(target.getLocation());
-        if (distance <= STALK_CLOSE) {
+        if (seen) {
+            anchor.getPathfinder().stopPathfinding();
+            stare(target, 0.35f);
+            return;
+        }
+        if (gaze.noticed()) {
+            return;
+        }
+        if (anchor.getLocation().distance(target.getLocation()) <= STALK_CLOSE) {
             target.playSound(target.getLocation(), Sound.ENTITY_WARDEN_SNIFF, SoundCategory.HOSTILE, 1.0f, 0.6f);
             end(Outcome.CLOSE);
             return;
@@ -205,34 +207,82 @@ final class Encounter {
         }
     }
 
-    private void beginHunt(Player target) {
-        anchor.getAttribute(Attribute.MOVEMENT_SPEED).setBaseValue(HUNT_SPEED);
-        body.animate("lunge");
-        target.addPotionEffect(new PotionEffect(PotionEffectType.DARKNESS, phase.timeoutTicks(), 0, false, false));
-        target.playSound(target.getLocation(), Sound.ENTITY_WARDEN_HEARTBEAT, SoundCategory.HOSTILE, 1.0f, 0.8f);
-        target.playSound(anchor.getLocation(), Sound.ENTITY_WARDEN_ROAR, SoundCategory.HOSTILE, 0.7f, 0.6f);
+    private void stare(Player target, float volume) {
+        if (staring) {
+            return;
+        }
+        staring = true;
+        body.animate("stare");
+        target.playSound(anchor.getLocation(), Sound.ENTITY_ENDERMAN_STARE, SoundCategory.HOSTILE, volume, 0.5f);
+    }
+
+    private void appear(Player target) {
+        body.animate("stare");
+        if (settings.extinguishLights()) {
+            breakNearbyLight(target);
+        }
+        target.playSound(anchor.getLocation(), Sound.ENTITY_WARDEN_ROAR, SoundCategory.HOSTILE, 0.8f, 0.6f);
     }
 
     private void tickHunt(Player target) {
-        anchor.lookAt(target);
-        if (age < HUNT_WINDUP_TICKS) {
+        if (strikeAge >= 0) {
+            tickStrike(target);
             return;
+        }
+        anchor.lookAt(target);
+        if (age % HUNT_HEARTBEAT_TICKS == 0) {
+            float pitch = 0.8f + Math.min(0.6f, age / 300f);
+            target.playSound(target.getLocation(), Sound.ENTITY_WARDEN_HEARTBEAT, SoundCategory.HOSTILE, 1.0f, pitch);
+        }
+        if (age < HUNT_APPEAR_TICKS) {
+            return;
+        }
+        if (age == HUNT_APPEAR_TICKS) {
+            anchor.getAttribute(Attribute.MOVEMENT_SPEED).setBaseValue(HUNT_SPEED);
+            body.animate("lunge");
         }
         if (age % HUNT_REPATH_TICKS == 0) {
             anchor.getPathfinder().moveTo(target, HUNT_PATH_SPEED);
         }
         if (anchor.getLocation().distance(target.getLocation()) <= HUNT_REACH) {
-            target.damage(settings.huntDamage(), anchor);
-            target.playSound(target.getLocation(), Sound.ENTITY_ENDERMAN_SCREAM, SoundCategory.HOSTILE, 1.0f, 0.5f);
-            target.removePotionEffect(PotionEffectType.DARKNESS);
-            end(Outcome.STRUCK);
+            beginStrike(target);
         }
+    }
+
+    private void beginStrike(Player target) {
+        strikeAge = 0;
+        anchor.getPathfinder().stopPathfinding();
+        Location front = target.getLocation().add(ViewMath.horizontalOffset(target.getYaw(), 0, STRIKE_DISTANCE));
+        if (!front.getBlock().isPassable() || !front.clone().add(0, 1, 0).getBlock().isPassable()) {
+            front = anchor.getLocation();
+        }
+        Vector toPlayer = target.getLocation().toVector().subtract(front.toVector());
+        front.setDirection(toPlayer.setY(0));
+        anchor.teleport(front);
+        anchor.setBodyYaw(front.getYaw());
+        Location face = anchor.getLocation().add(0, SpawnFinder.FACE_HEIGHT, 0);
+        target.lookAt(face.getX(), face.getY(), face.getZ(), LookAnchor.EYES);
+        target.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, STRIKE_TICKS, 6, false, false));
+        body.brightness(15, 15);
+        body.animate("scream");
+        target.playSound(target.getLocation(), Sound.ENTITY_ENDERMAN_SCREAM, SoundCategory.HOSTILE, 1.0f, 0.5f);
+        target.playSound(target.getLocation(), Sound.ENTITY_WARDEN_ROAR, SoundCategory.HOSTILE, 1.0f, 0.8f);
+    }
+
+    private void tickStrike(Player target) {
+        anchor.lookAt(target.getEyeLocation());
+        if (++strikeAge < STRIKE_TICKS) {
+            return;
+        }
+        target.damage(settings.huntDamage(), anchor);
+        target.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, BLACKOUT_TICKS, 0, false, false));
+        end(Outcome.STRUCK);
     }
 
     private boolean isSeenBy(Player target) {
         Location eye = target.getEyeLocation();
-        Vector head = anchor.getLocation().toVector().add(new Vector(0, HEAD_HEIGHT, 0));
-        return ViewMath.isLookingAt(eye.toVector(), eye.getDirection(), head, SIGHT_DEGREES)
+        Vector face = anchor.getLocation().toVector().add(new Vector(0, SpawnFinder.FACE_HEIGHT, 0));
+        return ViewMath.isLookingAt(eye.toVector(), eye.getDirection(), face, SIGHT_DEGREES)
                 && target.hasLineOfSight(anchor);
     }
 
