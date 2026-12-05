@@ -4,10 +4,10 @@ import java.util.Locale;
 import java.util.Optional;
 
 public enum Phase {
-    GLIMPSE(28, 40, 35, 60, 30 * 20, 10),
-    WATCH(16, 24, 120, 180, 45 * 20, 12),
-    STALK(18, 24, 140, 180, 60 * 20, 15),
-    HUNT(12, 16, 150, 180, 15 * 20, 0);
+    GLIMPSE(18, 26, 32, 48, 30 * 20, 10, true),
+    WATCH(12, 18, 130, 180, 45 * 20, 12, true),
+    STALK(16, 22, 140, 180, 60 * 20, 15, false),
+    HUNT(16, 22, 0, 25, 15 * 20, 0, true);
 
     private final double minDistance;
     private final double maxDistance;
@@ -15,14 +15,17 @@ public enum Phase {
     private final double maxBearing;
     private final int timeoutTicks;
     private final int dreadGain;
+    private final boolean needsSight;
 
-    Phase(double minDistance, double maxDistance, double minBearing, double maxBearing, int timeoutTicks, int dreadGain) {
+    Phase(double minDistance, double maxDistance, double minBearing, double maxBearing,
+          int timeoutTicks, int dreadGain, boolean needsSight) {
         this.minDistance = minDistance;
         this.maxDistance = maxDistance;
         this.minBearing = minBearing;
         this.maxBearing = maxBearing;
         this.timeoutTicks = timeoutTicks;
         this.dreadGain = dreadGain;
+        this.needsSight = needsSight;
     }
 
     public double minDistance() {
@@ -47,6 +50,10 @@ public enum Phase {
 
     public int dreadGain() {
         return dreadGain;
+    }
+
+    public boolean needsSight() {
+        return needsSight;
     }
 
     public String id() {

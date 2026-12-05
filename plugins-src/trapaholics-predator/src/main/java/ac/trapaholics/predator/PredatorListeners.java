@@ -29,6 +29,7 @@ final class PredatorListeners implements Listener {
             Entity damager = byEntity.getDamager();
             manager.owning(event.getEntity())
                     .filter(encounter -> encounter.targetId().equals(damager.getUniqueId()))
+                    .filter(encounter -> encounter.phase() != Phase.HUNT)
                     .ifPresent(encounter -> encounter.end(Outcome.SEEN));
         }
     }

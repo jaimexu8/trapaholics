@@ -46,6 +46,10 @@ final class MannequinBody implements PredatorBody {
     }
 
     @Override
+    public void brightness(int block, int sky) {
+    }
+
+    @Override
     public void close() {
         mannequin.remove();
     }

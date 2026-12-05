@@ -240,13 +240,13 @@ Change only `PlayerName`. A `slim` result means adding `--slim` to `/npc skin`.
 Our plugin `trapaholics-predator` (`plugins-src/trapaholics-predator/`) adds The Predator, a tall, long-limbed figure that stalks lone survival players. Its model is rendered by BetterModel (Modrinth) and only the targeted player can see or hear it.
 
 - **When:** checked every 30 s for players in survival in `survival`, at night or underground in the dark, with no other player within 64 blocks and at least 160 blocks from spawn. 5% chance per check, at most one encounter per 6 minutes per player.
-- **Escalation:** each player has a dread value (0-100, stored on the player). Glimpse (far off at the edge of view, gone when looked at) -> watch (behind you, stares and tilts its head) -> stalk (follows, footsteps, breaks nearby torches and lanterns, freezes and vanishes when seen) -> hunt (at 80+ dread and only in the dark: darkness, roar, winds up for a second, then charges a little faster than a sprint and hits for about 5 hearts on hard, then dread drops to 40).
+- **Escalation:** each player has a dread value (0-100, stored on the player). It always appears where you have a clear line of sight to it, has glowing red eyes and a faint silhouette in the dark, and once you've noticed it, it stays while you look and vanishes when you look away (or after a few seconds of staring). Glimpse (18-26 blocks away at the edge of your screen) -> watch (12-18 blocks behind you, stares and tilts its head) -> stalk (follows to about 5 blocks behind with footsteps and breaks nearby torches and lanterns, but freezes whenever you look at it) -> hunt (at 80+ dread and only in the dark: appears in front of you with a roar and heartbeat, stares for 2 seconds, charges a little faster than a sprint, then a jumpscare: it appears right in front of you lit up and screaming, your view snaps to its face, and after about a second it hits for about 5 hearts on hard and you black out. Dread then drops to 40).
 - **Bedrock:** players see a mannequin with the same skin, but only once `skin.value` and `skin.signature` (MineSkin, Mojang-signed) are set in `minecraft/plugins/trapaholics-predator/config.yml`. Until then Bedrock players are never targeted.
 - **Admin:** `/predator summon <player> [glimpse|watch|stalk|hunt]`, `/predator dismiss <player>`, `/predator dread <player> [value]` (op only).
 
 Model and skin:
 
-- `plugins-src/trapaholics-predator/model/predator-skin.png` is the skin baked into the model. `build_model.py` turns it into `config/minecraft/plugins/BetterModel/models/predator.bbmodel` (geometry and animations `idle`, `walk`, `stare`, `lunge`). The `.bbmodel` also opens in Blockbench.
+- `plugins-src/trapaholics-predator/model/predator-skin.png` is the skin baked into the model. `build_model.py` turns it into `config/minecraft/plugins/BetterModel/models/predator.bbmodel` (geometry, glowing eyes on a `glow_` bone, and animations `idle`, `walk`, `stare`, `lunge`, `scream`). The `.bbmodel` also opens in Blockbench.
 - `config/minecraft/plugins/BetterModel/config.yml` turns off obfuscation (stable asset names), `follow-mob-invisibility` (the model rides an invisible zombie) and the unused player-animation and armor modules.
 - BetterModel writes the model's assets to `minecraft/plugins/BetterModel/build.zip` on start. They are vendored into the Taco Bell pack, so after changing the model:
 
@@ -278,7 +278,7 @@ docker compose up -d minecraft
 cp .build/taco-bell.mcpack geyser/packs/ && docker compose restart geyser
 ```
 
-The current release is `resourcepack-v2`. Use a new tag for every later change: replacing the asset on the live tag makes the download stop matching `RESOURCE_PACK_SHA1` until the server is recreated, and Java players joining in between fail the hash check. Bedrock clients cache packs by manifest UUID and version, so bump the version for every change.
+The current release is `resourcepack-v3`. Use a new tag for every later change: replacing the asset on the live tag makes the download stop matching `RESOURCE_PACK_SHA1` until the server is recreated, and Java players joining in between fail the hash check. Bedrock clients cache packs by manifest UUID and version, so bump the version for every change.
 
 ## Repository Layout
 
