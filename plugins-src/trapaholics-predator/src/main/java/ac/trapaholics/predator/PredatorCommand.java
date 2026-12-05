@@ -1,5 +1,6 @@
 package ac.trapaholics.predator;
 
+import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -9,22 +10,36 @@ import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.Plugin;
 
 final class PredatorCommand implements TabExecutor {
-    private static final List<String> SUBCOMMANDS = List.of("summon", "dismiss", "dread");
+    private static final List<String> SUBCOMMANDS = List.of("summon", "dismiss", "dread", "history");
+    private static final int DEFAULT_HISTORY = 10;
+    private static final int MAX_HISTORY = 50;
 
+    private final Plugin plugin;
     private final EncounterManager manager;
     private final Tags tags;
+    private final Optional<EncounterJournal> journal;
+    private final ZoneId timeZone;
 
-    PredatorCommand(EncounterManager manager, Tags tags) {
+    PredatorCommand(Plugin plugin, EncounterManager manager, Tags tags, Optional<EncounterJournal> journal,
+                    ZoneId timeZone) {
+        this.plugin = plugin;
         this.manager = manager;
         this.tags = tags;
+        this.journal = journal;
+        this.timeZone = timeZone;
     }
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (args.length < 2) {
             return false;
+        }
+        if (args[0].equalsIgnoreCase("history")) {
+            history(sender, args);
+            return true;
         }
         Player target = Bukkit.getPlayerExact(args[1]);
         if (target == null) {
@@ -50,7 +65,7 @@ final class PredatorCommand implements TabExecutor {
             sender.sendMessage("Unknown phase " + args[2] + ".");
             return;
         }
-        String message = switch (manager.start(target, phase.get())) {
+        String message = switch (manager.start(target, phase.get(), Trigger.ADMIN)) {
             case STARTED -> "The Predator appeared for " + target.getName() + " (" + phase.get().id() + ").";
             case ALREADY_ACTIVE -> target.getName() + " is already being stalked.";
             case NO_SPOT -> "No place to stand near " + target.getName() + ".";
@@ -72,14 +87,41 @@ final class PredatorCommand implements TabExecutor {
         sender.sendMessage(target.getName() + " dread: " + tags.dread(target) + "/" + Dread.MAX);
     }
 
+    private void history(CommandSender sender, String[] args) {
+        if (journal.isEmpty()) {
+            sender.sendMessage("Encounter history is unavailable; see the server log.");
+            return;
+        }
+        int limit = DEFAULT_HISTORY;
+        if (args.length >= 3) {
+            try {
+                limit = Math.clamp(Integer.parseInt(args[2]), 1, MAX_HISTORY);
+            } catch (NumberFormatException e) {
+                sender.sendMessage("Count must be a number from 1 to " + MAX_HISTORY + ".");
+                return;
+            }
+        }
+        String name = args[1];
+        journal.get().history(name, limit).whenComplete((records, error) -> Bukkit.getScheduler().runTask(plugin, () -> {
+            if (error != null) {
+                plugin.getLogger().warning("Could not read encounter history: " + error);
+                sender.sendMessage("Could not read encounter history; see the server log.");
+            } else {
+                HistoryFormat.lines(name, records, timeZone).forEach(sender::sendMessage);
+            }
+        }));
+    }
+
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
         return switch (args.length) {
             case 1 -> filter(SUBCOMMANDS, args[0]);
             case 2 -> filter(Bukkit.getOnlinePlayers().stream().map(Player::getName).toList(), args[1]);
-            case 3 -> args[0].equalsIgnoreCase("summon")
-                    ? filter(Arrays.stream(Phase.values()).map(Phase::id).toList(), args[2])
-                    : List.of();
+            case 3 -> switch (args[0].toLowerCase(Locale.ROOT)) {
+                case "summon" -> filter(Arrays.stream(Phase.values()).map(Phase::id).toList(), args[2]);
+                case "history" -> filter(List.of("10", "25", "50"), args[2]);
+                default -> List.of();
+            };
             default -> List.of();
         };
     }

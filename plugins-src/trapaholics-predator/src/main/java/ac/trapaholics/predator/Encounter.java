@@ -55,6 +55,7 @@ final class Encounter {
     private int age;
     private int strikeAge = -1;
     private boolean staring;
+    private boolean seenBeforeStrike;
     private boolean ended;
 
     private Encounter(Player target, Phase phase, Mob anchor, PredatorBody body,
@@ -115,6 +116,10 @@ final class Encounter {
         return phase;
     }
 
+    boolean noticed() {
+        return phase == Phase.HUNT ? seenBeforeStrike : gaze.noticed();
+    }
+
     boolean owns(Entity entity) {
         return entity.getUniqueId().equals(anchor.getUniqueId());
     }
@@ -134,6 +139,9 @@ final class Encounter {
             return;
         }
         boolean seen = isSeenBy(target);
+        if (seen && strikeAge < 0) {
+            seenBeforeStrike = true;
+        }
         switch (phase) {
             case GLIMPSE -> tickGlimpse(target, seen);
             case WATCH -> tickWatch(target, seen);
