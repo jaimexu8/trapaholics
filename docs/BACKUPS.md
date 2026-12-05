@@ -173,11 +173,16 @@ Single Paper server layout (containers: `minecraft`, `geyser`, `mariadb`, `frpc`
 - MariaDB logical dumps at `.backup-staging/<db>.sql` for each name in
   `MARIADB_DATABASES` (default `luckperms` and `coreprotect`), via
   `docker exec mariadb mariadb-dump --single-transaction --databases <db>`
+- SQLite snapshots at `.backup-staging/sqlite/<path>` for each entry in
+  `SQLITE_SNAPSHOT_PATHS` (default GrimAC's `history.v1.db`). Plugins keep
+  writing these under `save-off`, so tar skips the live DB and its
+  `-wal`/`-shm`/`-journal` files and archives a copy taken with SQLite's online
+  backup API (`python3` on the host)
 - **Not** included: live `mariadb/` datadir (not on the include list). Optional
   excludes in `backup.conf` are **anchored** paths such as `minecraft/libraries`
   (never bare `data`, which would strip world/plugin data directories).
 
-`backup.sh` dumps MariaDB **before** pausing autosave, then runs `save-off` +
+`backup.sh` dumps MariaDB and snapshots SQLite **before** pausing autosave, then runs `save-off` +
 `save-all flush` on the running Paper container (`minecraft`) over `rcon-cli`,
 archives, and always restores `save-on` via an EXIT trap. `geyser` has no RCON
 and is not paused.
@@ -271,6 +276,8 @@ Practise this from a Drive copy periodically.
      MYSQL_PWD="$MARIADB_ROOT_PASSWORD" docker exec -e MYSQL_PWD -i mariadb \
        mariadb -uroot < "$f" || { echo "load failed: $f"; break; }
    done
+   # put SQLite snapshots back at their live paths:
+   [ -d .backup-staging/sqlite ] && cp -a .backup-staging/sqlite/. .
    docker compose up -d
    ```
 7. Confirm players can join (Java + Bedrock via Geyser); check LuckPerms groups;

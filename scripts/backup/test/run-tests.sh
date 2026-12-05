@@ -956,6 +956,102 @@ EOF
   teardown_fixture
 }
 
+test_w_sqlite_snapshot_instead_of_live_db() {
+  echo "TEST (w): live SQLite plugin DB archived as a consistent snapshot, never read by tar"
+  if ! command -v python3 >/dev/null 2>&1 || [[ "${TAR_IS_GNU:-0}" -ne 1 ]]; then
+    echo "  SKIP: needs python3 and GNU tar"; SKIP=$((SKIP + 1))
+    return 0
+  fi
+  setup_fixture
+  local rel="minecraft/plugins/GrimAC/data/history.v1.db"
+  local db="${FIX}/repo/${rel}"
+  mkdir -p "$(dirname "$db")"
+
+  # Hold the DB open like the plugin does, with committed rows still in the WAL.
+  coproc WRITER {
+    python3 -I -c '
+import sqlite3, sys
+con = sqlite3.connect(sys.argv[1], isolation_level=None)
+con.execute("PRAGMA journal_mode=WAL")
+con.execute("PRAGMA wal_autocheckpoint=0")
+con.execute("CREATE TABLE history (id INTEGER PRIMARY KEY, v TEXT)")
+con.executemany("INSERT INTO history (v) VALUES (?)", [("row%d" % i,) for i in range(500)])
+print("ready", flush=True)
+sys.stdin.read()
+' "$db"
+  }
+  local ready=""
+  read -r ready <&"${WRITER[0]}"
+  assert_true "writer holds DB with a live WAL" test "$ready" = "ready" -a -s "${db}-wal"
+
+  # Simulate the plugin writing during tar: any read of the live DB files is a change.
+  export TAR_BIN="${FIX}/stubs/tar-live-db"
+  cat >"$TAR_BIN" <<EOF
+#!/usr/bin/env bash
+tmp="\$(mktemp)"
+tar "\$@" | tee "\$tmp"
+rc=\${PIPESTATUS[0]}
+if tar -tf "\$tmp" 2>/dev/null | grep -E '^${rel}(-wal|-shm|-journal)?\$' >&2; then
+  echo "tar: ${rel}-wal: file changed as we read it" >&2
+  rc=1
+fi
+rm -f "\$tmp"
+exit "\$rc"
+EOF
+  chmod +x "$TAR_BIN"
+
+  export SQLITE_SNAPSHOT_PATHS="$rel"
+  backup_load_config
+  export BACKUP_ARCHIVE_STAMP="2026-01-21_0800"
+  local archive rc
+  set +e
+  archive="$(backup_create_archive 2>"${FIX}/state/w.err")"
+  rc=$?
+  set -e
+  assert_true "archive created while DB is being written" test "$rc" -eq 0
+  if [[ "$rc" -eq 0 ]]; then
+    local listing out="${FIX}/state/w-extract"
+    listing="$(zstd -dc "$archive" | tar -t)"
+    assert_false "live DB files not archived" grep -qE "^${rel}(-wal|-shm)?$" <<<"$listing"
+    assert_true "snapshot archived under .backup-staging/sqlite" grep -qx ".backup-staging/sqlite/${rel}" <<<"$listing"
+    mkdir -p "$out"
+    zstd -dc "$archive" | tar -x -C "$out"
+    assert_true "snapshot holds rows committed only to the WAL" test "$(python3 -I -c '
+import sqlite3, sys
+con = sqlite3.connect(sys.argv[1])
+assert con.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+print(con.execute("SELECT count(*) FROM history").fetchone()[0])
+' "${out}/.backup-staging/sqlite/${rel}")" = "500"
+  fi
+
+  exec {WRITER[1]}>&-
+  wait "$WRITER_PID" || true
+
+  export SQLITE_SNAPSHOT_PATHS="${rel} minecraft/plugins/Gone/data.db"
+  backup_load_config
+  export BACKUP_ARCHIVE_STAMP="2026-01-21_0801"
+  set +e
+  backup_create_archive >/dev/null 2>"${FIX}/state/w2.err"
+  rc=$?
+  set -e
+  assert_true "missing snapshot source only warns" test "$rc" -eq 0
+  assert_file_contains "missing source logged" "${FIX}/state/w2.err" 'Gone/data.db'
+
+  local bad
+  for bad in "/etc/passwd" "minecraft/../../x.db" ""; do
+    export SQLITE_SNAPSHOT_PATHS="$bad"
+    if [[ -z "$bad" ]]; then
+      assert_true "empty SQLITE_SNAPSHOT_PATHS accepted" backup_load_config
+    else
+      assert_false "SQLITE_SNAPSHOT_PATHS '${bad}' rejected" backup_load_config
+    fi
+  done
+
+  unset TAR_BIN SQLITE_SNAPSHOT_PATHS BACKUP_ARCHIVE_STAMP
+  TAR_BIN=tar
+  teardown_fixture
+}
+
 test_t_mariadb_database_name_validation() {
   echo "TEST (t): invalid MARIADB_DATABASES entry refused at config load"
   setup_fixture
@@ -1034,6 +1130,7 @@ test_s_touch_failures_alert
 test_t_mariadb_database_name_validation
 test_u_world_metadata_changed_during_tar
 test_v_estimate_excludes_and_last_archive
+test_w_sqlite_snapshot_instead_of_live_db
 
 echo ""
 echo "Results: ${PASS} passed, ${FAIL} failed, ${SKIP} skipped"
