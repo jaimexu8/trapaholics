@@ -6,6 +6,7 @@
 #   mcMMO 2.3.003-SNAPSHOT   -> plugins-built/minecraft/  (source build, Paper 26.3)
 #   EssentialsX(+Spawn) dev  -> plugins-built/minecraft/  (sha256-verified)
 #   Floodgate Spigot         -> plugins-built/minecraft/  (sha256-verified)
+#   LibreLogin Next          -> plugins-built/minecraft/  (sha256-verified)
 #   GrimEscalation (ours)    -> plugins-built/minecraft/  (plugins-src/grim-escalation, Gradle, unit-tested)
 #   trapaholics-spawn (ours) -> plugins-built/minecraft/  (plugins-src/trapaholics-spawn, Gradle, unit-tested)
 #   Geyser Standalone        -> plugins-built/geyser/     (sha256-verified)
@@ -150,8 +151,9 @@ in_builder bash -euo pipefail -c '
 ts_jar="$(find "$WORK/src/trapaholics-spawn/build/libs" -maxdepth 1 -name 'trapaholics-spawn-*.jar' | head -n1)"
 [[ -n "$ts_jar" && -f "$ts_jar" ]] || die "trapaholics-spawn jar not found in build/libs"
 
-# --- Floodgate + Geyser -----------------------------------------------------
+# --- Floodgate, LibreLogin Next, Geyser -------------------------------------
 fetch_verified "$FLOODGATE_URL" "$FLOODGATE_SHA256" "floodgate-spigot.jar"
+fetch_verified "$LIBRELOGIN_URL" "$LIBRELOGIN_SHA256" "LibreLoginNext.jar"
 fetch_verified "$GEYSER_URL" "$GEYSER_SHA256" "Geyser-Standalone.jar"
 
 # --- Install into output dirs ----------------------------------------------
@@ -164,6 +166,7 @@ cp "$mcmmo_jar"                 "$OUT/minecraft/$(basename "$mcmmo_jar")"
 cp "$ge_jar"                    "$OUT/minecraft/$(basename "$ge_jar")"
 cp "$ts_jar"                    "$OUT/minecraft/$(basename "$ts_jar")"
 cp "$WORK/floodgate-spigot.jar" "$OUT/minecraft/floodgate-spigot-${FLOODGATE_VERSION}.jar"
+cp "$WORK/LibreLoginNext.jar"   "$OUT/minecraft/LibreLoginNext-${LIBRELOGIN_VERSION}.jar"
 cp "$WORK/Geyser-Standalone.jar" "$OUT/geyser/Geyser-Standalone.jar"
 
 (
@@ -175,6 +178,7 @@ cp "$WORK/Geyser-Standalone.jar" "$OUT/geyser/Geyser-Standalone.jar"
     echo "# mcMMO $MCMMO_REF @ $MCMMO_COMMIT"
     echo "# EssentialsX $ESSENTIALSX_VERSION"
     echo "# Floodgate $FLOODGATE_VERSION"
+    echo "# LibreLogin Next $LIBRELOGIN_VERSION"
     echo "# Geyser Standalone $GEYSER_VERSION"
     find minecraft geyser -name '*.jar' -type f -print0 | sort -z | xargs -0 sha256sum
   } > MANIFEST.txt

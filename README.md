@@ -195,7 +195,7 @@ A single Paper 26.3 server hosts both Survival and Creative worlds so chat, tab 
 |---|---|---|
 | `minecraft` | `itzg/minecraft-server:2026.11.0-java25` (Paper 26.3 b258) | Single Paper server hosting all worlds (10 GB heap) |
 | `geyser` | `eclipse-temurin:21.0.9_10-jre-alpine` (Geyser Standalone 2.12.1-b1307) | Bedrock NetherNet translation to Paper via Floodgate |
-| `mariadb` | `mariadb:12.3.3` | Internal-only database for LuckPerms and CoreProtect |
+| `mariadb` | `mariadb:12.3.3` | Internal-only database for LuckPerms, CoreProtect and LibreLogin |
 | `frpc` | `fatedier/frpc:v0.72.0` | Tunnel client to `frps` on the GCP relay (`relay/`) |
 
 ### Worlds and Permissions
@@ -206,9 +206,26 @@ A single Paper 26.3 server hosts both Survival and Creative worlds so chat, tab 
 - **Nether and End spawns:** `scripts/luckperms/setup.sh` moves each nether's Multiverse spawn off the bedrock roof onto safe ground near 0,0 and each End spawn off the exit portal onto the obsidian arrival platform at 100,49,0, only when the current spawn is unsafe.
 - **Spawn, homes, and respawn (`trapaholics-spawn`):** `/spawn` goes to the current world group's overworld spawn (never nether/end, never across groups). Players have one home per world group (`survival` and `creative` independent), set via `/sethome` or right-clicking a bed in an overworld (existing beds are adopted automatically); dying in any dimension of a group respawns at that group's home (or its overworld spawn if none is set or the home became unsafe; `/sethome` refuses unsafe spots, creative homes may be mid-air), respawn anchors are overridden, and `/home` with no home falls back to the group's overworld spawn. Group spawns are set with `/mv setspawn` (EssentialsX `/setspawn` is disabled).
 - **LuckPerms groups** (`scripts/luckperms/groups.lp`):
-  - `default` — chat, `/tpa`, `/home`, `/sethome`, `/delhome`, `/spawn`, `/survival`, `/creative`, `/mv tp` to every world except `survival_nether` / `survival_the_end`, `/frameify create`, GriefPrevention claims in survival, hand-building in creative worlds.
+  - `default` — `/register`, `/login`, `/changepassword`, `/premium`, `/2fa`, chat, `/tpa`, `/home`, `/sethome`, `/delhome`, `/spawn`, `/survival`, `/creative`, `/mv tp` to every world except `survival_nether` / `survival_the_end`, `/frameify create`, GriefPrevention claims in survival, hand-building in creative worlds.
   - `builder` — inherits `default`; adds FastAsyncWorldEdit and FastAsyncVoxelSniper in creative worlds (`creative`, `creative_nether`, `creative_the_end`) only.
   - `admin` — `*` everywhere (except `essentials.vanish.pickup` and `grim.verbose.enable-on-join`), keeps gamemode across world switches while still swapping inventories.
+
+## Offline Accounts (LibreLogin Next)
+
+Players without a Mojang account can join (`online-mode=false`, details in ARCHITECTURE.md §5.9):
+
+- **Mojang account names** log in through Mojang as before and keep their UUID and data. Offline launchers can't use those names.
+- **Other names** register once with `/register <password> <password>`, then `/login <password>` (remembered for 12 hours per IP). `/skin <name>` sets a skin (SkinsRestorer).
+- **Bedrock** players are logged in automatically.
+
+```bash
+# Account lookup and staff fixes
+docker exec minecraft rcon-cli "librelogin user info <name>"
+docker exec minecraft rcon-cli "librelogin user setpassword <name> <newPassword>"
+docker exec minecraft rcon-cli "librelogin user unregister <name>"
+# Offline players can return under a new name after a ban; ban the IP instead
+docker exec minecraft rcon-cli "ban-ip <name>"
+```
 
 ## NPCs (FancyNpcs)
 
@@ -271,7 +288,7 @@ The current release is `resourcepack-v1`. Use a new tag for every later change: 
 │   └── trapaholics-spawn/   # Our per-world-group spawn/home/respawn plugin (Gradle, JUnit tests)
 ├── config/
 │   ├── geyser/              # Geyser Standalone config template (seeded once)
-│   ├── mariadb/init/        # Idempotent DB and user init script (luckperms, coreprotect)
+│   ├── mariadb/init/        # Idempotent DB and user init script (luckperms, coreprotect, librelogin)
 │   ├── minecraft/           # Config templates synced into /data on start (incl. FancyNpcs skins)
 │   ├── patches/minecraft/   # JSON patches re-applied on every start (Paper, Spigot, FAWE, Essentials, Multiverse, FancyNpcs)
 │   ├── paper/               # Per-world Paper limits for creative

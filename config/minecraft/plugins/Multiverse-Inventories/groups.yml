@@ -3,12 +3,15 @@
 # Keep bed_spawn in `all`: excluding `-bed_spawn` makes Multiverse-Inventories treat
 # bed_spawn as per-world, writing forced nether/end spawn points on dimension changes.
 # Respawn and homes are owned by trapaholics-spawn.
+# `limbo` is LibreLogin's pre-login world: it must share the survival profile, or
+# passing through it on a password login overwrites the survival inventory.
 groups:
   survival:
     worlds:
       - survival
       - survival_nether
       - survival_the_end
+      - limbo
     shares:
       - all
   creative:
