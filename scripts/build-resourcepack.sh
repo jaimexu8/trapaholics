@@ -28,6 +28,8 @@ declare -A BEDROCK_TEXTURE=(
   [cooked_porkchop]=porkchop_cooked
   [cooked_beef]=beef_cooked
   [mushroom_stew]=mushroom_stew
+  [cooked_rabbit]=rabbit_cooked
+  [chorus_fruit]=chorus_fruit
 )
 
 mkdir -p "$BUILD"
