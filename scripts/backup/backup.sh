@@ -41,12 +41,17 @@ main() {
   fi
   release_offload_lock || true
 
-  # Dump MariaDB before save-off so a long CoreProtect dump does not pause autosave.
+  # Dump MariaDB and snapshot SQLite before save-off so a long CoreProtect dump does not pause autosave.
   backup_prepare_staging || exit 1
   if ! mariadb_dump_all; then
     log_error "MariaDB dump failed"
     discord_alert "backup failure" \
       "mariadb-dump failed on $(hostname -s 2>/dev/null || hostname) (check MARIADB_DATABASES / journal)."
+    exit 1
+  fi
+  if ! sqlite_snapshot_all; then
+    discord_alert "backup failure" \
+      "SQLite snapshot failed on $(hostname -s 2>/dev/null || hostname) (check SQLITE_SNAPSHOT_PATHS / journal)."
     exit 1
   fi
 
