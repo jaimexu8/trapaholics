@@ -105,8 +105,8 @@ services:
       SIMULATION_DISTANCE: "8"
       SPAWN_PROTECTION: "0"             # spawn is protected with WorldGuard instead
       # Built by scripts/build-resourcepack.sh; SHA-1 must match the release asset.
-      RESOURCE_PACK: https://github.com/jaimexu8/trapaholics/releases/download/resourcepack-v1/taco-bell.zip
-      RESOURCE_PACK_SHA1: bdeeef52716c784ba781a676e2b3be1d3e556dcc
+      RESOURCE_PACK: https://github.com/jaimexu8/trapaholics/releases/download/resourcepack-v2/taco-bell.zip
+      RESOURCE_PACK_SHA1: e9bcb73b169efbdb0a188fd1ed766adaafe2a4a7
       RESOURCE_PACK_ENFORCE: "FALSE"
       COPY_CONFIG_DEST: /data
       PATCH_DEFINITIONS: /patches
@@ -115,12 +115,15 @@ services:
       # Multiverse-NetherPortals 5.1.0, FAWE 2.16.3, FastAsyncVoxelSniper 3.2.5,
       # WorldGuard 7.0.21, GriefPrevention 16.18.8, Chunky 1.5.66, Frameify 1.0.0
       # (image URL -> map art), FancyNpcs 2.12.1+383 (NPCs), GrimAC 2.3.74
-      # (anticheat, bundles PacketEvents 2.0).
+      # (anticheat, bundles PacketEvents 2.0), BetterModel 3.8.0 (custom mob models
+      # for The Predator).
       # EssentialsX(+Spawn) dev, CoreProtect 25.0 (source), Floodgate,
       # GrimEscalation (ours, plugins-src/grim-escalation: 2 Grim kicks in 24h ->
       # 12h ban, usher alerts), and trapaholics-spawn (ours, plugins-src/trapaholics-spawn:
-      # per-world-group /spawn, /home, /sethome, /delhome, bed & respawn) come from
-      # plugins-built/minecraft. spark is built into Paper.
+      # per-world-group /spawn, /home, /sethome, /delhome, bed & respawn), and
+      # trapaholics-predator (ours, plugins-src/trapaholics-predator: The Predator
+      # stalker mob, needs BetterModel) come from plugins-built/minecraft. spark is
+      # built into Paper.
       # NO ViaVersion / PlotSquared / regular WorldEdit / Velocity plugins.
       MODRINTH_PROJECTS: |
         luckperms:b0mk8uS6
@@ -135,6 +138,7 @@ services:
         frameify:xKp2fjaG
         fancynpcs:6MtRl94J
         grimac:baDrVvfo
+        bettermodel:50Z2mzEV
       LUCKPERMS_STORAGE_METHOD: mariadb
       LUCKPERMS_DATA_ADDRESS: mariadb:3306
       LUCKPERMS_DATA_DATABASE: luckperms

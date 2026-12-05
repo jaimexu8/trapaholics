@@ -235,6 +235,30 @@ name=PlayerName; id=$(curl -s https://api.mojang.com/users/profiles/minecraft/$n
 
 Change only `PlayerName`. A `slim` result means adding `--slim` to `/npc skin`.
 
+## The Predator (stalker mob)
+
+Our plugin `trapaholics-predator` (`plugins-src/trapaholics-predator/`) adds The Predator, a tall, long-limbed figure that stalks lone survival players. Its model is rendered by BetterModel (Modrinth) and only the targeted player can see or hear it.
+
+- **When:** checked every 30 s for players in survival in `survival`, at night or underground in the dark, with no other player within 64 blocks and at least 160 blocks from spawn. 5% chance per check, at most one encounter per 6 minutes per player.
+- **Escalation:** each player has a dread value (0-100, stored on the player). Glimpse (far off at the edge of view, gone when looked at) -> watch (behind you, stares and tilts its head) -> stalk (follows, footsteps, breaks nearby torches and lanterns, freezes and vanishes when seen) -> hunt (at 80+ dread and only in the dark: darkness, roar, winds up for a second, then charges a little faster than a sprint and hits for about 5 hearts on hard, then dread drops to 40).
+- **Bedrock:** players see a mannequin with the same skin, but only once `skin.value` and `skin.signature` (MineSkin, Mojang-signed) are set in `minecraft/plugins/trapaholics-predator/config.yml`. Until then Bedrock players are never targeted.
+- **Admin:** `/predator summon <player> [glimpse|watch|stalk|hunt]`, `/predator dismiss <player>`, `/predator dread <player> [value]` (op only).
+
+Model and skin:
+
+- `plugins-src/trapaholics-predator/model/predator-skin.png` is the skin baked into the model. `build_model.py` turns it into `config/minecraft/plugins/BetterModel/models/predator.bbmodel` (geometry and animations `idle`, `walk`, `stare`, `lunge`). The `.bbmodel` also opens in Blockbench.
+- `config/minecraft/plugins/BetterModel/config.yml` turns off obfuscation (stable asset names), `follow-mob-invisibility` (the model rides an invisible zombie) and the unused player-animation and armor modules.
+- BetterModel writes the model's assets to `minecraft/plugins/BetterModel/build.zip` on start. They are vendored into the Taco Bell pack, so after changing the model:
+
+```bash
+python3 plugins-src/trapaholics-predator/model/build_model.py \
+  plugins-src/trapaholics-predator/model/predator-skin.png config/minecraft/plugins/BetterModel/models/predator.bbmodel
+docker compose up -d minecraft                          # syncs the model; BetterModel rebuilds build.zip
+rm -rf resourcepack/assets/bettermodel
+unzip -o minecraft/plugins/BetterModel/build.zip 'assets/bettermodel/*' -d resourcepack/
+# then publish a new resource pack release (below)
+```
+
 ## Resource Pack (Taco Bell)
 
 The pack replaces seventeen vanilla food textures and names: apple -> Nacho Fries, golden apple -> Crunchwrap Supreme (enchanted golden apple -> Enchanted Crunchwrap Supreme), golden carrot -> Cheesy Gordita Crunch, bread -> Baja Blast, cooked chicken -> Chicken Quesadilla, cooked salmon -> Soft Taco, cooked cod -> Crunchy Taco, cooked mutton -> Doritos Locos Taco, cooked porkchop -> Grilled Cheese Burrito, steak -> Beefy 5-Layer Burrito, cooked rabbit -> Chalupa Supreme, chorus fruit -> Steakhouse Burrito, baked potato -> Cheesy Fiesta Potatoes, pumpkin pie -> Mexican Pizza, cookie -> Cinnabon Delights, mushroom stew -> Nachos BellGrande, rotten flesh -> Fire Sauce. Only textures and names change; item stats are vanilla.
@@ -254,7 +278,7 @@ docker compose up -d minecraft
 cp .build/taco-bell.mcpack geyser/packs/ && docker compose restart geyser
 ```
 
-The current release is `resourcepack-v1`. Use a new tag for every later change: replacing the asset on the live tag makes the download stop matching `RESOURCE_PACK_SHA1` until the server is recreated, and Java players joining in between fail the hash check. Bedrock clients cache packs by manifest UUID and version, so bump the version for every change.
+The current release is `resourcepack-v2`. Use a new tag for every later change: replacing the asset on the live tag makes the download stop matching `RESOURCE_PACK_SHA1` until the server is recreated, and Java players joining in between fail the hash check. Bedrock clients cache packs by manifest UUID and version, so bump the version for every change.
 
 ## Repository Layout
 
@@ -268,7 +292,8 @@ The current release is `resourcepack-v1`. Use a new tag for every later change: 
 ├── resourcepack-bedrock/    # Bedrock manifest and names; textures come from resourcepack/
 ├── plugins-src/
 │   ├── grim-escalation/     # Our GrimEscalation Paper plugin (Gradle, JUnit tests)
-│   └── trapaholics-spawn/   # Our per-world-group spawn/home/respawn plugin (Gradle, JUnit tests)
+│   ├── trapaholics-spawn/   # Our per-world-group spawn/home/respawn plugin (Gradle, JUnit tests)
+│   └── trapaholics-predator/ # The Predator stalker mob plugin, skin and model generator (Gradle, JUnit tests)
 ├── config/
 │   ├── geyser/              # Geyser Standalone config template (seeded once)
 │   ├── mariadb/init/        # Idempotent DB and user init script (luckperms, coreprotect)
@@ -277,7 +302,7 @@ The current release is `resourcepack-v1`. Use a new tag for every later change: 
 │   ├── paper/               # Per-world Paper limits for creative
 │   └── worldguard/          # WorldGuard spawn region template
 ├── scripts/
-│   ├── build-plugins.sh     # Builds CoreProtect CE 25.0, GrimEscalation, trapaholics-spawn, fetches verified jars
+│   ├── build-plugins.sh     # Builds CoreProtect CE 25.0, GrimEscalation, trapaholics-spawn, trapaholics-predator, fetches verified jars
 │   ├── build-resourcepack.sh # Builds the Java zip and Bedrock .mcpack
 │   ├── plugins/             # Builder Dockerfile and pinned versions/hashes (versions.env)
 │   ├── luckperms/           # Group definitions (groups.lp), setup.sh, and offline tests
@@ -294,7 +319,7 @@ The current release is `resourcepack-v1`. Use a new tag for every later change: 
 Full first-time setup (secrets, Floodgate key copy, GCP relay, Chunky pregen, and systemd timers) is in [DEPLOY.md](DEPLOY.md).
 
 ```bash
-# Build/download non-Modrinth plugin jars (CoreProtect, GrimEscalation, trapaholics-spawn, EssentialsX, Floodgate, Geyser)
+# Build/download non-Modrinth plugin jars (CoreProtect, GrimEscalation, trapaholics-spawn, trapaholics-predator, EssentialsX, Floodgate, Geyser)
 scripts/build-plugins.sh
 
 # Validate and start or update the stack
@@ -333,6 +358,10 @@ bash scripts/luckperms/test/test-setup-wait.sh
 
 # trapaholics-spawn unit tests (same image; build-plugins.sh also runs them)
 (cd plugins-src/trapaholics-spawn && docker run --rm -u "$(id -u):$(id -g)" -e GRADLE_USER_HOME=/tmp/gradle \
+  -v "$PWD":/w -w /w gradle:9.2-jdk25 ./gradlew --no-daemon test)
+
+# trapaholics-predator unit tests (same image; build-plugins.sh also runs them)
+(cd plugins-src/trapaholics-predator && docker run --rm -u "$(id -u):$(id -g)" -e GRADLE_USER_HOME=/tmp/gradle \
   -v "$PWD":/w -w /w gradle:9.2-jdk25 ./gradlew --no-daemon test)
 
 # Full local smoke test (refuses to run beside live ./minecraft, ./geyser, ./mariadb)
