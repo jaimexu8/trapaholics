@@ -22,7 +22,7 @@ Do **not** commit these. Put them in the repo-root `.env` (mode 600):
 |---|---|---|
 | `USHER_ALERT_URL` | all three scripts | Usher localhost alert endpoint (default `http://127.0.0.1:1790/alert`). If unset with the token, scripts log a warning and continue. |
 | `USHER_ALERT_TOKEN` | all three scripts | Same value as usher's `ALERT_TOKEN`. Bearer auth for backup → Discord admin-log posts. |
-| `MARIADB_ROOT_PASSWORD` | `backup.sh` | Password for `mariadb-dump` of each database in `MARIADB_DATABASES` (default: `luckperms` and `coreprotect`). |
+| `MARIADB_ROOT_PASSWORD` | `backup.sh` | Password for `mariadb-dump` of each database in `MARIADB_DATABASES` (default: `luckperms`, `coreprotect` and `librelogin`). |
 
 Tunables (non-secret) live in `scripts/backup/backup.conf`.
 
@@ -171,7 +171,7 @@ Single Paper server layout (containers: `minecraft`, `geyser`, `mariadb`, `frpc`
 - `config/`, `scripts/`, `systemd/`, `docs/`, `docker-compose.yml`, `.env`,
   `frpc.toml`, and `relay/`
 - MariaDB logical dumps at `.backup-staging/<db>.sql` for each name in
-  `MARIADB_DATABASES` (default `luckperms` and `coreprotect`), via
+  `MARIADB_DATABASES` (default `luckperms`, `coreprotect` and `librelogin`), via
   `docker exec mariadb mariadb-dump --single-transaction --databases <db>`
 - **Not** included: live `mariadb/` datadir (not on the include list). Optional
   excludes in `backup.conf` are **anchored** paths such as `minecraft/libraries`
