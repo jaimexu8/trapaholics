@@ -1,0 +1,29 @@
+# Worlds The Predator may appear in (exact world names).
+worlds:
+  - survival
+
+# How often lone players are checked, and the chance per check that an encounter starts.
+check-interval-seconds: 30
+chance-per-check: 0.05
+cooldown-minutes: 6
+
+# A player only counts as alone if no other player is within this many blocks.
+min-distance-from-other-players: 64
+# Never appears within this many blocks of the world spawn.
+min-distance-from-spawn: 160
+# Light level at or below which a spot counts as dark (underground or unlit).
+dark-light-level: 7
+
+# Dread at or above this, while the player stands in the dark, allows an attack.
+hunt-dread: 80
+# Scaled by difficulty like any mob hit: 7.0 is about 10.5 (5 hearts) on hard.
+hunt-damage: 7.0
+
+# Breaks torches and lanterns near the player while being stalked (items drop).
+extinguish-lights: true
+
+# Mojang-signed skin texture for Bedrock players (from MineSkin). Leave empty to
+# never target Bedrock players.
+skin:
+  value: ""
+  signature: ""

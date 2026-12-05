@@ -1,0 +1,18 @@
+name: trapaholics-predator
+version: '${version}'
+main: ac.trapaholics.predator.PredatorPlugin
+api-version: '26.3'
+description: The Predator, a long-limbed stalker that hunts lone players at night
+depend: [BetterModel]
+softdepend: [floodgate]
+
+commands:
+  predator:
+    description: Summon, dismiss, or inspect The Predator.
+    usage: /predator <summon|dismiss|dread> <player> [phase|value]
+    permission: trapaholics.predator.admin
+
+permissions:
+  trapaholics.predator.admin:
+    description: Use /predator
+    default: op

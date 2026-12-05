@@ -177,6 +177,8 @@ Accepted trade-offs and how they're handled:
 | Pre-generation | Chunky | Admin only |
 | Map art | **Frameify 1.0.0** | `/frameify create <name> <url> <w> <h>` bakes an image into vanilla maps. Players have `frameify.create` only; max 4x4, no animation, auto-place off (`config/minecraft/plugins/frameify/config.toml`) |
 | NPCs | **FancyNpcs 2.12.1+383** | Packet-based NPCs (`/npc create <name>`). Admin only (via admin `*`; no player nodes granted). Fixed skins live in `config/minecraft/plugins/FancyNpcs/skins/` (`/npc skin <npc> <file>.png`) or use a `textures.minecraft.net` URL; a player name follows that player's skin changes. MineSkin timeout raised to 20s (`config/patches/minecraft/fancynpcs.json`) |
+| Custom mob models | **BetterModel 3.8.0** | Renders Blockbench models with item displays. Only used for The Predator; config in `config/minecraft/plugins/BetterModel/` (obfuscation and player-animation/armor modules off, `follow-mob-invisibility: false`). Its generated assets are vendored into the Taco Bell pack |
+| Stalker mob | **trapaholics-predator 1.0.0** (ours, `plugins-src/trapaholics-predator`) | The Predator: appears only to lone survival players at night or in the dark, visible only to its target, escalating per-player dread from glimpses to a rare attack. Bedrock players get a mannequin fallback once a MineSkin texture is configured. `/predator` is op only |
 | Anticheat | **GrimAC 2.3.74** | Async simulation anticheat (bundles PacketEvents 2.0); automatically exempts Bedrock players via Floodgate |
 | Anticheat escalation | **GrimEscalation 1.0.0** (ours, `plugins-src/grim-escalation`) | Grim kick lines run `grimescalate kick ...` from the console. Every kick is recorded in `plugins/GrimEscalation/kicks.json` (7 days); the 2nd Grim kick within 24h becomes a 12h profile ban. Only Grim kicks count. Players marked with the console-only `grimmark` command (`plugins/GrimEscalation/marks.json`) are also kicked early when a check reaches its `marked-limits` value. Each kick and ban posts one message to the usher admin-log channel (`config/minecraft/plugins/GrimEscalation/config.yml`, token `CFG_USHER_ALERT_TOKEN` from `USHER_ALERT_TOKEN`). Details: README.md (Anticheat) |
 | Performance | spark (built into Paper) | |
@@ -373,7 +375,7 @@ trapaholics/
 ├── relay/                   ← frps config deployed to the GCP VM
 ├── .env                     ← secrets (gitignored)
 ├── config/                  ← tracked config templates and patches
-├── plugins-src/             ← our own plugins (grim-escalation, trapaholics-spawn), built by scripts/build-plugins.sh
+├── plugins-src/             ← our own plugins (grim-escalation, trapaholics-spawn, trapaholics-predator), built by scripts/build-plugins.sh
 ├── scripts/                 ← plugin builds, LuckPerms setup, backup/, smoke test
 ├── systemd/                 ← backup services and timers
 ├── docs/BACKUPS.md
