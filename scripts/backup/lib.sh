@@ -30,14 +30,14 @@ _BACKUP_OVERRIDE_KEYS=(
   OFFLOAD_AGE_HOURS PRUNE_AGE_DAYS PRUNE_SAFETY_MIN_AGE_DAYS
   OFFLOAD_FAIL_ALERT_THRESHOLD OFFLOAD_LOCK_SKIP_ALERT_THRESHOLD
   PAPER_CONTAINERS MARIADB_CONTAINER MARIADB_DATABASES
-  BACKUP_EXCLUDES BACKUP_INCLUDE_PATHS
+  BACKUP_EXCLUDES BACKUP_INCLUDE_PATHS SQLITE_SNAPSHOT_PATHS SQLITE_SNAPSHOT_TIMEOUT_SEC
   DOCKER_TIMEOUT_SEC SAVE_ALL_FLUSH_TIMEOUT_SEC MARIADB_DUMP_TIMEOUT_SEC
   OFFLOAD_LOCK_WAIT_SEC PRUNE_LOCK_WAIT_SEC
   LOCK_NAME OFFLOAD_LOCK_NAME PRUNE_LOCK_NAME
   UPLOADED_LOG_NAME OFFLOAD_FAIL_COUNT_NAME OFFLOAD_TOUCH_FAIL_COUNT_NAME OFFLOAD_LOCK_SKIP_COUNT_NAME
   LAST_ARCHIVE_BYTES_NAME
   DOCKER_BIN RCLONE_BIN TAR_BIN ZSTD_BIN DF_BIN DATE_BIN CURL_BIN TIMEOUT_BIN FLOCK_BIN
-  SHA256SUM_BIN BACKUP_ARCHIVE_STAMP
+  PYTHON_BIN SHA256SUM_BIN BACKUP_ARCHIVE_STAMP
 )
 
 _backup_snapshot_env_overrides() {
@@ -110,6 +110,8 @@ backup_load_config() {
   MARIADB_DATABASES="luckperms coreprotect"
   BACKUP_EXCLUDES="minecraft/libraries minecraft/cache minecraft/versions minecraft/logs/*.log.gz minecraft/.cache minecraft/plugins/spark/tmp"
   BACKUP_INCLUDE_PATHS="minecraft geyser config scripts systemd docs docker-compose.yml .env frpc.toml relay"
+  SQLITE_SNAPSHOT_PATHS="minecraft/plugins/GrimAC/data/history.v1.db"
+  SQLITE_SNAPSHOT_TIMEOUT_SEC=300
   DOCKER_TIMEOUT_SEC=60
   SAVE_ALL_FLUSH_TIMEOUT_SEC=300
   MARIADB_DUMP_TIMEOUT_SEC=900
@@ -165,6 +167,7 @@ backup_load_config() {
   CURL_BIN="${CURL_BIN:-curl}"
   TIMEOUT_BIN="${TIMEOUT_BIN:-timeout}"
   FLOCK_BIN="${FLOCK_BIN:-flock}"
+  PYTHON_BIN="${PYTHON_BIN:-python3}"
   if command -v sha256sum >/dev/null 2>&1; then
     SHA256SUM_BIN="${SHA256SUM_BIN:-sha256sum}"
   else
@@ -196,6 +199,9 @@ backup_load_config() {
   if ! backup_validate_mariadb_databases; then
     return 1
   fi
+  if ! backup_validate_sqlite_snapshot_paths; then
+    return 1
+  fi
 }
 
 # Every MARIADB_DATABASES entry must be a plain identifier (no injection / path tricks).
@@ -209,6 +215,18 @@ backup_validate_mariadb_databases() {
   for db in $MARIADB_DATABASES; do
     if [[ ! "$db" =~ ^[A-Za-z0-9_]+$ ]]; then
       log_error "Invalid MARIADB_DATABASES entry '${db}' (must match ^[A-Za-z0-9_]+\$)"
+      return 1
+    fi
+  done
+  return 0
+}
+
+backup_validate_sqlite_snapshot_paths() {
+  local rel
+  # shellcheck disable=SC2086
+  for rel in $SQLITE_SNAPSHOT_PATHS; do
+    if [[ "$rel" == /* || "/${rel}/" == */../* || ! "$rel" =~ ^[A-Za-z0-9_./-]+$ ]]; then
+      log_error "Invalid SQLITE_SNAPSHOT_PATHS entry '${rel}' (must be a plain path under REPO_ROOT)"
       return 1
     fi
   done
@@ -381,6 +399,11 @@ backup_dump_bytes() {
     total=$((total + $(wc -c <"$f" | tr -d ' ')))
   done
   shopt -u nullglob
+  if [[ -d "${STAGING_DIR}/sqlite" ]]; then
+    while IFS= read -r -d '' f; do
+      total=$((total + $(wc -c <"$f" | tr -d ' ')))
+    done < <(find "${STAGING_DIR}/sqlite" -type f -print0)
+  fi
   printf '%s' "$total"
 }
 
@@ -598,6 +621,52 @@ mariadb_dump_all() {
 }
 
 # ---------------------------------------------------------------------------
+# SQLite snapshots
+# ---------------------------------------------------------------------------
+
+# Plugins keep writing their SQLite DBs under save-off, so tar would read a torn
+# DB/WAL pair. Copy each through SQLite's online backup API instead.
+sqlite_snapshot_one() {
+  local src="$1" dst="$2"
+  mkdir -p "$(dirname "$dst")" || return 1
+  rm -f "$dst"
+  if ! with_timeout "$SQLITE_SNAPSHOT_TIMEOUT_SEC" "$PYTHON_BIN" -I -c '
+import sqlite3, sys
+src = sqlite3.connect(sys.argv[1], timeout=60)
+dst = sqlite3.connect(sys.argv[2])
+src.backup(dst)
+src.close()
+result = dst.execute("PRAGMA quick_check").fetchone()[0]
+dst.close()
+if result != "ok":
+    sys.exit("quick_check failed: " + result)
+' "$src" "$dst"; then
+    rm -f "$dst"
+    return 1
+  fi
+  chmod 600 "$dst"
+}
+
+# Snapshot every SQLITE_SNAPSHOT_PATHS entry into STAGING_DIR/sqlite/<path>.
+# Missing sources warn and are skipped; a failed snapshot returns 1.
+sqlite_snapshot_all() {
+  local rel src
+  # shellcheck disable=SC2086
+  for rel in $SQLITE_SNAPSHOT_PATHS; do
+    src="${REPO_ROOT}/${rel}"
+    if [[ ! -f "$src" ]]; then
+      log_warn "SQLite snapshot source missing, skipping: ${rel}"
+      continue
+    fi
+    log_info "Snapshotting SQLite ${rel}"
+    if ! sqlite_snapshot_one "$src" "${STAGING_DIR}/sqlite/${rel}"; then
+      log_error "SQLite snapshot failed for ${rel}"
+      return 1
+    fi
+  done
+}
+
+# ---------------------------------------------------------------------------
 # Archive creation
 # ---------------------------------------------------------------------------
 
@@ -611,6 +680,10 @@ backup_build_tar_args() {
   # shellcheck disable=SC2086
   for ex in $BACKUP_EXCLUDES; do
     _out+=(--exclude="$ex")
+  done
+  # shellcheck disable=SC2086
+  for ex in $SQLITE_SNAPSHOT_PATHS; do
+    _out+=(--exclude="$ex" --exclude="${ex}-wal" --exclude="${ex}-shm" --exclude="${ex}-journal")
   done
 }
 
@@ -647,9 +720,9 @@ backup_prepare_staging() {
 }
 
 # Create trapaholics-YYYY-MM-DD_HHMM.tar.zst + .sha256 in BACKUP_DIR.
-# Expects DB dumps already in STAGING_DIR (backup.sh dumps before save-off).
-# If staging has no dumps (direct test calls), dumps now. Uses mv (not cp) into
-# .backup-staging so each dump is not kept twice on disk.
+# Expects DB dumps and SQLite snapshots already in STAGING_DIR (backup.sh takes
+# them before save-off). If staging lacks them (direct test calls), takes them
+# now. Uses mv (not cp) into .backup-staging so each dump is not kept twice on disk.
 backup_create_archive() {
   local stamp name archive partial stage_link
   local dump_count=0 db
@@ -680,6 +753,9 @@ backup_create_archive() {
       return 1
     fi
   fi
+  if [[ ! -d "${STAGING_DIR}/sqlite" ]]; then
+    sqlite_snapshot_all || return 1
+  fi
 
   local tar_excludes=()
   backup_build_tar_args tar_excludes
@@ -705,10 +781,15 @@ backup_create_archive() {
       dump_count=$((dump_count + 1))
     fi
   done
-  if [[ "$dump_count" -gt 0 ]]; then
-    include_args+=(".backup-staging")
-  else
+  if [[ "$dump_count" -eq 0 ]]; then
     log_warn "No DB dump files; archive will not include MariaDB dumps"
+  fi
+  if [[ -d "${STAGING_DIR}/sqlite" ]]; then
+    mkdir -p "$stage_link" || return 1
+    mv "${STAGING_DIR}/sqlite" "${stage_link}/sqlite" || return 1
+  fi
+  if [[ -d "$stage_link" ]]; then
+    include_args+=(".backup-staging")
   fi
 
   if [[ ${#include_args[@]} -eq 0 ]]; then
