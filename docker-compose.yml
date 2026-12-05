@@ -89,6 +89,8 @@ services:
         execute in minecraft:creative run gamerule keep_inventory true
         execute in minecraft:creative_nether run gamerule keep_inventory true
         execute in minecraft:creative_the_end run gamerule keep_inventory true
+        execute in minecraft:overworld run gamerule players_sleeping_percentage 0
+        execute in minecraft:creative run gamerule players_sleeping_percentage 0
       # Vanilla management protocol (JSON-RPC over WebSocket) for the usher Discord
       # bot. Only reachable on the Docker networks: no host port, not tunnelled.
       MANAGEMENT_SERVER_ENABLED: "true"
