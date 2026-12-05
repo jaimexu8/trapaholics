@@ -17,6 +17,17 @@ declare -A BEDROCK_TEXTURE=(
   [golden_carrot]=carrot_golden
   [bread]=bread
   [cooked_chicken]=chicken_cooked
+  [rotten_flesh]=rotten_flesh
+  [apple]=apple
+  [cooked_salmon]=fish_salmon_cooked
+  [cooked_cod]=fish_cooked
+  [cooked_mutton]=mutton_cooked
+  [baked_potato]=potato_baked
+  [pumpkin_pie]=pumpkin_pie
+  [cookie]=cookie
+  [cooked_porkchop]=porkchop_cooked
+  [cooked_beef]=beef_cooked
+  [mushroom_stew]=mushroom_stew
 )
 
 mkdir -p "$BUILD"

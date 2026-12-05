@@ -3,14 +3,14 @@
   "header": {
     "name": "Taco Bell",
     "description": "Taco Bell",
-    "uuid": "f26026f2-79e1-4417-9627-71854c2a1e56",
+    "uuid": "ca4c007d-4c2c-46f4-b3a6-dead68de4286",
     "version": [1, 0, 0],
     "min_engine_version": [1, 21, 0]
   },
   "modules": [
     {
       "type": "resources",
-      "uuid": "1d1c40c1-6816-4b62-b0d1-2f2310632a56",
+      "uuid": "a96b30ef-8d9c-4d6f-8ddd-f338844ca263",
       "version": [1, 0, 0]
     }
   ]

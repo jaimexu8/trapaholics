@@ -237,7 +237,7 @@ Change only `PlayerName`. A `slim` result means adding `--slim` to `/npc skin`.
 
 ## Resource Pack (Taco Bell)
 
-The pack replaces four vanilla food textures and names: golden apple -> Crunchwrap Supreme, golden carrot -> Cheesy Gordita Crunch, bread -> Baja Blast, cooked chicken -> Chicken Quesadilla. Only textures and names change; item stats are vanilla.
+The pack replaces fifteen vanilla food textures and names: apple -> Nacho Fries, golden apple -> Crunchwrap Supreme (enchanted golden apple -> Enchanted Crunchwrap Supreme), golden carrot -> Cheesy Gordita Crunch, bread -> Baja Blast, cooked chicken -> Chicken Quesadilla, cooked salmon -> Soft Taco, cooked cod -> Crunchy Taco, cooked mutton -> Doritos Locos Taco, cooked porkchop -> Grilled Cheese Burrito, steak -> Beefy 5-Layer Burrito, baked potato -> Cheesy Fiesta Potatoes, pumpkin pie -> Mexican Pizza, cookie -> Cinnabon Delights, mushroom stew -> Nachos BellGrande, rotten flesh -> Fire Sauce. Only textures and names change; item stats are vanilla.
 
 - **Java:** `resourcepack/`. Players are prompted on join but can decline (`RESOURCE_PACK_ENFORCE: "FALSE"`).
 - **Bedrock:** `resourcepack-bedrock/` holds the manifest and names; the build copies the Java textures in under their Bedrock file names. Geyser sends every pack in `geyser/packs/`, and `force-resource-packs: true` means Bedrock players must accept it to join.
@@ -254,7 +254,7 @@ docker compose up -d minecraft
 cp .build/taco-bell.mcpack geyser/packs/ && docker compose restart geyser
 ```
 
-Use a new release tag for every change. Clients cache packs by URL and hash, so re-uploading over an existing asset breaks the SHA-1 check for players.
+The current release is `resourcepack-v1`. Use a new tag for every later change: replacing the asset on the live tag makes the download stop matching `RESOURCE_PACK_SHA1` until the server is recreated, and Java players joining in between fail the hash check. Bedrock clients cache packs by manifest UUID and version, so bump the version for every change.
 
 ## Repository Layout
 
