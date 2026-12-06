@@ -4,9 +4,15 @@
       Copy the source into rave/tracks/<id>/, normalize loudness, encode the
       full track and fixed-length segments as mono Ogg Vorbis into the Java
       pack, write rave/tracks/<id>/track.json, then sync.
+  rave.py analyze <id>
+      Write rave/tracks/<id>/analysis.json: tempo, beats, downbeats, energy, sections.
+  rave.py compose <id> [--force]
+      Write a baseline rave/tracks/<id>/show.yml from the analysis, then sync.
+      Refuses to overwrite an existing show unless --force.
   rave.py sync
       Regenerate the Java sounds.json, the Bedrock sound_definitions.json and
-      the plugin's tracks.yml from every rave/tracks/*/track.json.
+      the plugin's tracks.yml from every rave/tracks/*/track.json, and copy
+      every rave/tracks/*/show.yml to the plugin's shows/.
 """
 
 import argparse
@@ -23,7 +29,9 @@ TRACKS = ROOT / "rave" / "tracks"
 JAVA_AUDIO = ROOT / "resourcepack" / "assets" / "trapaholics" / "sounds" / "rave"
 JAVA_SOUNDS_JSON = ROOT / "resourcepack" / "assets" / "minecraft" / "sounds.json"
 BEDROCK_SOUND_DEFINITIONS = ROOT / "resourcepack-bedrock" / "sounds" / "sound_definitions.json"
-PLUGIN_TRACKS = ROOT / "config" / "minecraft" / "plugins" / "trapaholics-rave" / "tracks.yml"
+PLUGIN_DIR = ROOT / "config" / "minecraft" / "plugins" / "trapaholics-rave"
+PLUGIN_TRACKS = PLUGIN_DIR / "tracks.yml"
+PLUGIN_SHOWS = PLUGIN_DIR / "shows"
 
 SAMPLE_RATE = 44100
 SEGMENT_MS = 8000
@@ -168,7 +176,52 @@ def sync() -> None:
         ]
     PLUGIN_TRACKS.parent.mkdir(parents=True, exist_ok=True)
     PLUGIN_TRACKS.write_text("\n".join(lines) + "\n")
-    print(f"synced {len(tracks)} track(s)")
+
+    PLUGIN_SHOWS.mkdir(parents=True, exist_ok=True)
+    for stale in PLUGIN_SHOWS.glob("*.yml"):
+        stale.unlink()
+    shows = 0
+    for t in tracks:
+        show = TRACKS / t["id"] / "show.yml"
+        if show.is_file():
+            shutil.copyfile(show, PLUGIN_SHOWS / f"{t['id']}.yml")
+            shows += 1
+    print(f"synced {len(tracks)} track(s), {shows} show(s)")
+
+
+def track_dir(track_id: str) -> Path:
+    path = TRACKS / track_id
+    if not (path / "track.json").is_file():
+        sys.exit(f"unknown track {track_id!r}: add it first")
+    return path
+
+
+def analyze_track(track_id: str) -> None:
+    from analyze import analyze
+
+    path = track_dir(track_id)
+    source = next(path.glob("source.*"))
+    result = analyze(source)
+    write_json(path / "analysis.json", result)
+    levels = ", ".join(f"{s['start']:.0f}s {s['level']}{' DROP' if s['drop'] else ''}" for s in result["sections"])
+    print(f"{track_id}: {result['tempo']} BPM, {len(result['beats'])} beats, sections: {levels}")
+
+
+def compose_track(track_id: str, force: bool) -> None:
+    from compose import compose, to_yaml
+
+    path = track_dir(track_id)
+    show = path / "show.yml"
+    if show.exists() and not force:
+        sys.exit(f"{show.relative_to(ROOT)} exists; pass --force to replace it")
+    analysis_file = path / "analysis.json"
+    if not analysis_file.is_file():
+        sys.exit(f"no analysis for {track_id}: run analyze first")
+    analysis = json.loads(analysis_file.read_text())
+    cues = compose(analysis)
+    show.write_text(to_yaml(track_id, analysis, cues))
+    print(f"{track_id}: wrote {len(cues)} cues")
+    sync()
 
 
 def main() -> None:
@@ -179,10 +232,18 @@ def main() -> None:
     p_add.add_argument("source", type=Path)
     p_add.add_argument("--title")
     p_add.add_argument("--artist")
+    sub.add_parser("analyze").add_argument("id")
+    p_compose = sub.add_parser("compose")
+    p_compose.add_argument("id")
+    p_compose.add_argument("--force", action="store_true")
     sub.add_parser("sync")
     args = parser.parse_args()
     if args.command == "add":
         add(args.id, args.source, args.title, args.artist)
+    elif args.command == "analyze":
+        analyze_track(args.id)
+    elif args.command == "compose":
+        compose_track(args.id, args.force)
     else:
         sync()
 
