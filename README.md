@@ -327,7 +327,7 @@ docker compose up -d minecraft
 cp .build/taco-bell.mcpack geyser/packs/ && docker compose restart geyser
 ```
 
-The current release is `resourcepack-v4`. Use a new tag for every later change: replacing the asset on the live tag makes the download stop matching `RESOURCE_PACK_SHA1` until the server is recreated, and Java players joining in between fail the hash check. Bedrock clients cache packs by manifest UUID and version, so bump the version for every change.
+The current release is `resourcepack-v5`. Use a new tag for every later change: replacing the asset on the live tag makes the download stop matching `RESOURCE_PACK_SHA1` until the server is recreated, and Java players joining in between fail the hash check. Bedrock clients cache packs by manifest UUID and version, so bump the version for every change.
 
 ## Repository Layout
 
