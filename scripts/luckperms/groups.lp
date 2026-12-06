@@ -90,6 +90,15 @@ lp group default permission set griefprevention.createclaims true world=survival
 lp group default permission set griefprevention.claims true world=survival_the_end
 lp group default permission set griefprevention.abandonallclaims true world=survival_the_end
 
+# LibreLogin Next: player login commands (ARCHITECTURE.md §5.9). Staff
+# /librelogin commands stay admin-only.
+lp group default permission set librelogin.command.login true
+lp group default permission set librelogin.command.register true
+lp group default permission set librelogin.command.changepassword true
+lp group default permission set librelogin.command.premium true
+lp group default permission set librelogin.command.cracked true
+lp group default permission set librelogin.command.2fa true
+
 # Frameify map art: create only. `get` has no owner check (copies anyone's art),
 # `place` is disabled in config.toml, manage/delete/admin stay admin-only.
 lp group default permission set frameify.create true

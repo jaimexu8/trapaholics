@@ -107,7 +107,7 @@ backup_load_config() {
   OFFLOAD_LOCK_SKIP_ALERT_THRESHOLD=3
   PAPER_CONTAINERS="minecraft"
   MARIADB_CONTAINER="mariadb"
-  MARIADB_DATABASES="luckperms coreprotect"
+  MARIADB_DATABASES="luckperms coreprotect librelogin"
   BACKUP_EXCLUDES="minecraft/libraries minecraft/cache minecraft/versions minecraft/logs/*.log.gz minecraft/.cache minecraft/plugins/spark/tmp"
   BACKUP_INCLUDE_PATHS="minecraft geyser config scripts systemd docs docker-compose.yml .env frpc.toml relay"
   SQLITE_SNAPSHOT_PATHS="minecraft/plugins/GrimAC/data/history.v1.db minecraft/plugins/trapaholics-predator/encounters.db"

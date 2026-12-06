@@ -23,7 +23,8 @@
 - **One server:** survival and creative are separate **worlds on a single Paper
   server**, so chat, the tab list and `/tpa` are shared natively (§3.2).
 - **Java and Bedrock, vanilla clients only.** Bedrock players join through Geyser
-  + Floodgate (§5.7).
+  + Floodgate (§5.7). Java players without a Mojang account (offline/"cracked"
+  launchers) join with a password through LibreLogin Next (§5.9).
 - **Everything on Minecraft 26.3** (§4).
 - **LuckPerms** is the single source of truth for roles and permissions (§6).
 - Everything runs in Docker on the home server, reproducible from this repo.
@@ -36,9 +37,6 @@
   complex or security-critical (permissions, region protection, world editing).
 
 ### Non-Goals (for now)
-- **Offline (non-Mojang) Java accounts.** Would need a login plugin plus
-  SkinsRestorer; held back because a misconfigured login setup lets anyone join
-  under staff names.
 - **Plots** (PlotSquared) until it supports 26.3, and only if the owner wants them.
 - Modded gameplay, minigames, economy, ranks-for-purchase.
 
@@ -79,7 +77,7 @@
  │    worlds: survival (+ nether/end), creative (+ nether/end)             │
  │      │                                                                  │
  │      ▼                                                                  │
- │  mariadb:3306 (LuckPerms, CoreProtect; internal network only)           │
+ │  mariadb:3306 (LuckPerms, CoreProtect, LibreLogin; internal only)       │
  └─────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -151,8 +149,8 @@ Accepted trade-offs and how they're handled:
 ### 5.4 Minecraft server (one Paper 26.3 server)
 - Container **`minecraft`**, `TYPE=PAPER`, data in `./minecraft`, `MEMORY=10G`,
   Aikar flags.
-- **`online-mode=true`** (Mojang auth by Paper itself); `white-list=false` set
-  explicitly (26.3 defaults it to true).
+- **`online-mode=false`**: LibreLogin Next does authentication instead (§5.9).
+  `white-list=false` set explicitly (26.3 defaults it to true).
 - RCON enabled, password from `.env`, never tunnelled.
 - **Management server** (vanilla JSON-RPC over WebSocket, port 25585, TLS off,
   `MANAGEMENT_SERVER_SECRET` in `.env`), reachable only on the Docker networks.
@@ -174,6 +172,8 @@ Accepted trade-offs and how they're handled:
 | Player claims | **GriefPrevention 16.18.8** | **Survival worlds only** (creeper terrain damage and fire spread allowed outside claims). `Claims.Mode`: `Survival` for the three survival worlds, `Disabled` for the three creative worlds, so anyone builds freely in creative; `setup.sh` enforces this on the live config (DEPLOY.md step 7) |
 | Block logging / rollback | **CoreProtect 25.0** (source build, MariaDB) | Any world |
 | Bedrock | **Floodgate** | Paired with the Geyser container (§5.7) |
+| Login for offline accounts | **LibreLogin Next 0.26.5** (+ PacketEvents 2.14.0) | Mojang auth for premium names, password for the rest (§5.9). MariaDB storage |
+| Skins for offline accounts | **SkinsRestorer 15.12.6** | `/skin <name>` |
 | Pre-generation | Chunky | Admin only |
 | Map art | **Frameify 1.0.0** | `/frameify create <name> <url> <w> <h>` bakes an image into vanilla maps. Players have `frameify.create` only; max 4x4, no animation, auto-place off (`config/minecraft/plugins/frameify/config.toml`) |
 | NPCs | **FancyNpcs 2.12.1+383** | Packet-based NPCs (`/npc create <name>`). Admin only (via admin `*`; no player nodes granted). Fixed skins live in `config/minecraft/plugins/FancyNpcs/skins/` (`/npc skin <npc> <file>.png`) or use a `textures.minecraft.net` URL; a player name follows that player's skin changes. MineSkin timeout raised to 20s (`config/patches/minecraft/fancynpcs.json`) |
@@ -317,8 +317,33 @@ Accepted trade-offs and how they're handled:
   maps; Frameify is capped accordingly (§5.4).
 
 ### 5.8 Database (MariaDB)
-- One MariaDB container (`mariadb`) on an internal network for **LuckPerms** and
-  **CoreProtect**. Not exposed to the host or internet; credentials in `.env`.
+- One MariaDB container (`mariadb`) on an internal network for **LuckPerms**,
+  **CoreProtect** and **LibreLogin**. Not exposed to the host or internet;
+  credentials in `.env`.
+
+### 5.9 Offline accounts (LibreLogin Next)
+- Paper runs with `online-mode=false`, and **LibreLogin Next** decides how each
+  Java login is checked (`config/minecraft/plugins/LibreLogin/config.conf`):
+  - **A name that belongs to a Mojang account** must pass Mojang authentication
+    (`auto-register = true`). It keeps its Mojang UUID (`new-uuid-creator =
+    MOJANG`), so existing players keep their data, permissions, claims and bans.
+    A cracked client can't use that name. If the Mojang lookup fails, the login
+    is refused.
+  - **Any other name** is an offline account with the offline UUID. The player
+    runs `/register <password> <password>` once and `/login <password>` after
+    that. A login is remembered for 12 hours from the same IP.
+  - **Bedrock players** (Floodgate) are logged in automatically.
+- Until they log in, players wait frozen in LibreLogin's void world `limbo` and
+  can only run the login commands. After login they return to where they were.
+- `limbo` **must be in the survival group** of Multiverse-Inventories
+  (`groups.yml`). Otherwise the trip through limbo on a password login
+  overwrites the player's survival inventory. `scripts/luckperms/setup.sh`
+  fails if it is missing.
+- Accounts live in the MariaDB database `librelogin` (in the backups). Staff
+  commands: `/librelogin user info|setpassword|unregister|premium|cracked <name>`
+  (admin only).
+- A player who later buys a Mojang account for the same name can run `/premium`
+  to switch to Mojang login.
 
 ---
 
@@ -401,7 +426,7 @@ trapaholics/
 ## 10. Backups
 
 Every backup is a full snapshot (worlds, plugins and their data, Geyser data
-including the Floodgate key, a `mariadb-dump` of both databases, configs,
+including the Floodgate key, a `mariadb-dump` of the three databases, configs,
 `.env`), so one archive can rebuild the server. Implementation, install and
 restore steps: [docs/BACKUPS.md](docs/BACKUPS.md).
 
@@ -434,8 +459,12 @@ restore steps: [docs/BACKUPS.md](docs/BACKUPS.md).
   and Geyser. MariaDB is on an internal network. RCON and the
   management server are never tunnelled.
 - frp: token auth on both sides and TLS forced on the control connection.
-- `online-mode=true`: every Java player is verified by Mojang. Bedrock players
-  are verified through Geyser (Xbox Live) and Floodgate.
+- `online-mode=false` with LibreLogin Next (§5.9): names that belong to a Mojang
+  account are still verified by Mojang; other Java names are protected only by
+  their password. Bedrock players are verified through Geyser (Xbox Live) and
+  Floodgate.
+- Bans by player (GrimEscalation, `/ban`) don't stop an offline player from
+  coming back under a new name. Use `/ban-ip` for those.
 - The Floodgate `key.pem` lets whoever holds it log in as any Bedrock player. It
   lives in the gitignored `./geyser` and `./minecraft/plugins/floodgate` and is in
   the backups.
