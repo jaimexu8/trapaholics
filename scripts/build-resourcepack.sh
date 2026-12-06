@@ -49,6 +49,12 @@ mkdir -p "$STAGE/sounds"
 cp -r "$JAVA/assets/trapaholics/sounds/rave" "$STAGE/sounds/rave"
 (cd "$STAGE" && zip -qrX "$BEDROCK_OUT" .)
 
+if command -v sha1sum >/dev/null 2>&1; then
+  sha1_of() { sha1sum "$1" | cut -d' ' -f1; }
+else
+  sha1_of() { shasum -a 1 "$1" | cut -d' ' -f1; }
+fi
+
 for f in "$JAVA_OUT" "$BEDROCK_OUT"; do
-  printf '%s  %s\n' "$(sha1sum "$f" | cut -d' ' -f1)" "$f"
+  printf '%s  %s\n' "$(sha1_of "$f")" "$f"
 done

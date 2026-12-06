@@ -9,7 +9,7 @@
 #        scripts/dev/stack.sh rcon ... run a console command, e.g. `rcon op YourName`
 #
 # Build the plugins first (scripts/build-plugins.sh); the stack mounts plugins-built/minecraft.
-# Needs a .env with throwaway values (see HANDOFF.md), bash 4+, zip and sha1sum.
+# Needs a .env with throwaway values (see HANDOFF.md), bash 4+, zip and sha1sum (or shasum).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

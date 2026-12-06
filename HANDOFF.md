@@ -97,11 +97,8 @@ Open feedback and next steps:
 
 One-time setup:
 1. Install Docker Desktop (give it at least 6 GB of memory), Homebrew, then
-   `brew install bash coreutils gh git`. The repo scripts need bash 4+, `sha1sum` and
-   `sha256sum` (coreutils). `zip` ships with macOS. Add Homebrew's `bin` and coreutils'
-   `gnubin` to `PATH` in `~/.zshrc` so `env bash`, `sha1sum` and `sha256sum` resolve to
-   the Homebrew versions instead of macOS's bash 3.2 / `g`-prefixed names:
-   `export PATH="$(brew --prefix coreutils)/libexec/gnubin:$(brew --prefix)/bin:$PATH"`.
+   `brew install bash gh git`. The repo scripts need bash 4+ (Homebrew puts `/opt/homebrew/bin`
+   ahead of `/bin` via its standard `~/.zprofile` setup). `zip` and `shasum` ship with macOS.
 2. `gh auth login`, then `gh repo clone jaimexu8/trapaholics && cd trapaholics && git switch feat/rave-venue`.
 3. Create `.env` in the repo root with throwaway values only (never production secrets). The
    format is `.env.example`; `MANAGEMENT_SERVER_SECRET` must be exactly 40 letters/digits.
@@ -140,7 +137,7 @@ on the Mac; the server only pulls, receives files and restarts.
    cp ".build/Taco Bell.zip" .build/taco-bell.zip
    gh release create resourcepack-vN .build/taco-bell.zip --target <branch> --title "Resource pack vN" --notes "..."
    curl -sSfL -o /tmp/check.zip https://github.com/jaimexu8/trapaholics/releases/download/resourcepack-vN/taco-bell.zip
-   sha1sum /tmp/check.zip ".build/Taco Bell.zip"   # must match
+   shasum -a 1 /tmp/check.zip ".build/Taco Bell.zip"   # must match (or sha1sum on Linux)
    ```
    Update `RESOURCE_PACK` (URL) and `RESOURCE_PACK_SHA1` in `docker-compose.yml`, commit, push.
    The release is public as soon as it is created.

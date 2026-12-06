@@ -212,7 +212,11 @@ cp "$WORK/Geyser-Standalone.jar" "$OUT/geyser/Geyser-Standalone.jar"
     echo "# Floodgate $FLOODGATE_VERSION"
     echo "# LibreLogin Next $LIBRELOGIN_VERSION"
     echo "# Geyser Standalone $GEYSER_VERSION"
-    find minecraft geyser -name '*.jar' -type f -print0 | sort -z | xargs -0 sha256sum
+    if command -v sha256sum >/dev/null 2>&1; then
+      find minecraft geyser -name '*.jar' -type f -print0 | sort -z | xargs -0 sha256sum
+    else
+      find minecraft geyser -name '*.jar' -type f -print0 | sort -z | xargs -0 shasum -a 256
+    fi
   } > MANIFEST.txt
 )
 cat "$OUT/MANIFEST.txt"
