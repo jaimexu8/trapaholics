@@ -20,6 +20,9 @@ rclone.conf
 # Local smoke-test artefacts (never commit)
 /.smoke-data/
 
+# Local dev stack data (scripts/dev/stack.sh)
+/.dev-data/
+
 # Gradle state for plugins-src/*
 /plugins-src/*/.gradle/
 /plugins-src/*/.gradle-home/

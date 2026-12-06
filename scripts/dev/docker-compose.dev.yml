@@ -1,0 +1,47 @@
+# Local dev stack override for playing on the stack from a development machine.
+# Used ONLY by scripts/dev/stack.sh:
+#   docker compose -p trapaholics-dev -f docker-compose.yml -f scripts/dev/docker-compose.dev.yml
+#
+# - All data lives in the gitignored .dev-data/ (kept between runs; `stack.sh reset` wipes it).
+# - No fixed container names, so nothing collides with the production containers.
+# - Java on 127.0.0.1:25565 without PROXY protocol (production only accepts PROXY from the relay).
+# - The resource pack is served from the local build on 127.0.0.1:8080.
+# - geyser and frpc never start (Bedrock needs the relay; the smoke test covers Geyser).
+
+services:
+  minecraft:
+    container_name: !reset null
+    ports:
+      - "127.0.0.1:25565:25565"
+    environment:
+      MEMORY: 4G
+      USES_PROXY_PROTOCOL: "false"
+      RESOURCE_PACK: http://localhost:8080/taco-bell.zip
+      RESOURCE_PACK_SHA1: ${DEV_RESOURCE_PACK_SHA1:?set by scripts/dev/stack.sh}
+    volumes: !override
+      - ./.dev-data/minecraft:/data
+      - ./config/minecraft:/config:ro
+      - ./.dev-data/patches:/patches:ro
+      - ./plugins-built/minecraft:/plugins:ro
+
+  mariadb:
+    container_name: !reset null
+    volumes: !override
+      - ./.dev-data/mariadb:/var/lib/mysql
+      - ./config/mariadb/init:/docker-entrypoint-initdb.d:ro
+
+  pack:
+    image: python:3.13.9-slim-trixie
+    command: ["python", "-m", "http.server", "8080", "--directory", "/pack"]
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./.dev-data/pack:/pack:ro
+
+  geyser:
+    profiles: ["never-in-dev"]
+    container_name: !reset null
+
+  frpc:
+    profiles: ["never-in-dev"]
+    container_name: !reset null
