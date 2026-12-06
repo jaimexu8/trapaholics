@@ -1,5 +1,6 @@
 package ac.trapaholics.rave;
 
+import ac.trapaholics.rave.show.Frame;
 import java.io.File;
 import java.io.IOException;
 import java.util.Optional;
@@ -9,8 +10,9 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.configuration.file.YamlConfiguration;
 
-// Where the music plays from. Stored in venue.yml in the data folder, set in game with /rave setvenue.
-record Venue(String world, double x, double y, double z) {
+// Where the music plays from and which way the stage faces. Stored in venue.yml in the data
+// folder, set in game with /rave setvenue.
+record Venue(String world, double x, double y, double z, double yaw) {
     static Optional<Venue> load(File file) {
         if (!file.isFile()) {
             return Optional.empty();
@@ -20,11 +22,13 @@ record Venue(String world, double x, double y, double z) {
         if (world == null) {
             return Optional.empty();
         }
-        return Optional.of(new Venue(world, yaml.getDouble("x"), yaml.getDouble("y"), yaml.getDouble("z")));
+        return Optional.of(new Venue(world, yaml.getDouble("x"), yaml.getDouble("y"), yaml.getDouble("z"),
+                yaml.getDouble("yaw")));
     }
 
     static Venue of(Location location) {
-        return new Venue(location.getWorld().getName(), location.getX(), location.getY(), location.getZ());
+        return new Venue(location.getWorld().getName(), location.getX(), location.getY(), location.getZ(),
+                location.getYaw());
     }
 
     void save(File file) throws IOException {
@@ -33,19 +37,35 @@ record Venue(String world, double x, double y, double z) {
         yaml.set("x", x);
         yaml.set("y", y);
         yaml.set("z", z);
+        yaml.set("yaw", yaw);
         yaml.save(file);
     }
 
+    Optional<World> bukkitWorld() {
+        return Optional.ofNullable(Bukkit.getWorld(world));
+    }
+
     Optional<Location> location() {
-        World w = Bukkit.getWorld(world);
-        return w == null ? Optional.empty() : Optional.of(new Location(w, x, y, z));
+        return bukkitWorld().map(w -> new Location(w, x, y, z));
+    }
+
+    Frame frame() {
+        return new Frame(x, y, z, yaw);
+    }
+
+    int chunkX() {
+        return (int) Math.floor(x) >> 4;
+    }
+
+    int chunkZ() {
+        return (int) Math.floor(z) >> 4;
     }
 
     long chunkKey() {
-        return Chunk.getChunkKey((int) Math.floor(x) >> 4, (int) Math.floor(z) >> 4);
+        return Chunk.getChunkKey(chunkX(), chunkZ());
     }
 
     String describe() {
-        return "%s %.1f %.1f %.1f".formatted(world, x, y, z);
+        return "%s %.1f %.1f %.1f facing %.0f".formatted(world, x, y, z, yaw);
     }
 }

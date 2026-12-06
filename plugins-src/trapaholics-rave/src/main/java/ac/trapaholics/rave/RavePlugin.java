@@ -1,9 +1,16 @@
 package ac.trapaholics.rave;
 
+import ac.trapaholics.rave.show.Cue;
+import ac.trapaholics.rave.show.Show;
+import io.papermc.paper.event.packet.PlayerChunkLoadEvent;
+import io.papermc.paper.event.packet.PlayerChunkUnloadEvent;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.logging.Level;
@@ -11,11 +18,14 @@ import net.kyori.adventure.key.Key;
 import net.kyori.adventure.sound.Sound;
 import net.kyori.adventure.sound.SoundStop;
 import org.bukkit.Location;
+import org.bukkit.Particle;
+import org.bukkit.World;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -27,12 +37,18 @@ public final class RavePlugin extends JavaPlugin implements Listener {
     private Playlist playlist;
     private Venue venue;
     private double exitMargin;
-    private AudioDirector director;
+    private AudioDirector audio;
+    private ShowDirector show;
+    private BedrockCheck bedrock;
     private long ticks;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        if (!new File(getDataFolder(), "fixtures.yml").isFile()) {
+            saveResource("fixtures.yml", false);
+        }
+        bedrock = BedrockCheck.detect();
         clock = loadClock();
         load();
 
@@ -51,9 +67,7 @@ public final class RavePlugin extends JavaPlugin implements Listener {
 
     @Override
     public void onDisable() {
-        if (director != null) {
-            director.stopAll();
-        }
+        stopDirectors();
         if (clock != null) {
             saveClock();
         }
@@ -61,8 +75,41 @@ public final class RavePlugin extends JavaPlugin implements Listener {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
-        if (director != null) {
-            director.forget(event.getPlayer().getUniqueId());
+        UUID id = event.getPlayer().getUniqueId();
+        if (audio != null) {
+            audio.forget(id);
+        }
+        if (show != null) {
+            show.removeViewer(event.getPlayer(), false);
+        }
+    }
+
+    @EventHandler
+    public void onChangedWorld(PlayerChangedWorldEvent event) {
+        if (show != null) {
+            show.removeViewer(event.getPlayer(), false);
+        }
+    }
+
+    @EventHandler
+    public void onChunkLoad(PlayerChunkLoadEvent event) {
+        if (show == null || !event.getWorld().equals(show.world())) {
+            return;
+        }
+        int x = event.getChunk().getX();
+        int z = event.getChunk().getZ();
+        if (x == venue.chunkX() && z == venue.chunkZ()) {
+            show.addViewer(event.getPlayer());
+        } else {
+            show.resendChunk(event.getPlayer(), x, z);
+        }
+    }
+
+    @EventHandler
+    public void onChunkUnload(PlayerChunkUnloadEvent event) {
+        if (show != null && event.getWorld().equals(show.world())
+                && event.getChunk().getX() == venue.chunkX() && event.getChunk().getZ() == venue.chunkZ()) {
+            show.removeViewer(event.getPlayer(), false);
         }
     }
 
@@ -79,11 +126,19 @@ public final class RavePlugin extends JavaPlugin implements Listener {
         }
     }
 
-    private void load() {
-        if (director != null) {
-            director.stopAll();
-            director = null;
+    private void stopDirectors() {
+        if (audio != null) {
+            audio.stopAll();
+            audio = null;
         }
+        if (show != null) {
+            show.stop();
+            show = null;
+        }
+    }
+
+    private void load() {
+        stopDirectors();
         catalog = Catalog.load(new File(getDataFolder(), "tracks.yml"));
         venue = Venue.load(new File(getDataFolder(), "venue.yml")).orElse(null);
         exitMargin = getConfig().getDouble("exit-margin", 16);
@@ -103,18 +158,83 @@ public final class RavePlugin extends JavaPlugin implements Listener {
             getLogger().warning("No venue set: run /rave setvenue where the music should play from");
             return;
         }
-        director = new AudioDirector(new VenueSink(venue), clock, playlist, catalog.segmentMs());
+        Optional<World> world = venue.bukkitWorld();
+        if (world.isEmpty()) {
+            getLogger().warning("Venue world " + venue.world() + " is not loaded");
+            return;
+        }
+        audio = new AudioDirector(new VenueSink(venue), clock, playlist, catalog.segmentMs());
+
+        List<String> errors = new ArrayList<>();
+        Fixtures fixtures = Fixtures.load(new File(getDataFolder(), "fixtures.yml"), errors);
+        Map<String, Show> shows = loadShows(fixtures, errors);
+        errors.forEach(error -> getLogger().warning(error));
+        show = new ShowDirector(world.get(), venue.frame(), fixtures, shows, clock, playlist, bedrock,
+                catalog.audioRadius() + exitMargin);
+        for (Player player : getServer().getOnlinePlayers()) {
+            if (player.getWorld().equals(world.get()) && player.isChunkSent(venue.chunkKey())) {
+                show.addViewer(player);
+            }
+        }
+    }
+
+    private Map<String, Show> loadShows(Fixtures fixtures, List<String> errors) {
+        Map<String, Show> shows = new HashMap<>();
+        for (Track track : playlist.tracks()) {
+            File file = new File(getDataFolder(), "shows/" + track.id() + ".yml");
+            if (!file.isFile()) {
+                continue;
+            }
+            List<String> showErrors = new ArrayList<>();
+            Show parsed = Show.parse(YamlConfiguration.loadConfiguration(file).getMapList("cues"), showErrors);
+            List<Cue> usable = new ArrayList<>();
+            for (Cue cue : parsed.cues()) {
+                Optional<String> problem = check(cue, fixtures);
+                if (problem.isPresent()) {
+                    showErrors.add("cue at " + cue.atMs() / 1000.0 + "s: " + problem.get());
+                } else {
+                    usable.add(cue);
+                }
+            }
+            showErrors.forEach(error -> errors.add("shows/" + track.id() + ".yml " + error));
+            shows.put(track.id(), new Show(usable));
+        }
+        return shows;
+    }
+
+    private static Optional<String> check(Cue cue, Fixtures fixtures) {
+        boolean known = cue instanceof Cue.Beacon
+                ? fixtures.beacons().containsKey(cue.fixtures())
+                : fixtures.groups().containsKey(cue.fixtures());
+        if (!known) {
+            return Optional.of("unknown fixtures group " + cue.fixtures());
+        }
+        if (cue instanceof Cue.Particles particles) {
+            try {
+                Particle particle = Particle.valueOf(particles.type().toUpperCase(Locale.ROOT));
+                if (particle != Particle.DUST && particle.getDataType() != Void.class) {
+                    return Optional.of("particle " + particles.type() + " needs data, which shows can't give");
+                }
+            } catch (IllegalArgumentException e) {
+                return Optional.of("unknown particle " + particles.type());
+            }
+        }
+        return Optional.empty();
     }
 
     private void tick() {
         ticks++;
-        if (director != null) {
-            director.tick(now(), ticks);
+        long now = now();
+        if (audio != null) {
+            audio.tick(now, ticks);
+        }
+        if (show != null) {
+            show.tick(now);
         }
     }
 
     private void scan() {
-        if (director == null) {
+        if (audio == null) {
             return;
         }
         Optional<Location> center = venue.location();
@@ -124,14 +244,21 @@ public final class RavePlugin extends JavaPlugin implements Listener {
         long chunkKey = venue.chunkKey();
         for (Player player : getServer().getOnlinePlayers()) {
             UUID id = player.getUniqueId();
-            boolean listening = director.isListening(id);
             boolean sent = player.getWorld().equals(center.get().getWorld()) && player.isChunkSent(chunkKey);
+            if (sent != show.isViewer(id)) {
+                if (sent) {
+                    show.addViewer(player);
+                } else {
+                    show.removeViewer(player, false);
+                }
+            }
+            boolean listening = audio.isListening(id);
             double distanceSq = sent ? player.getLocation().distanceSquared(center.get()) : Double.MAX_VALUE;
             boolean hears = Range.hears(listening, sent, distanceSq, catalog.audioRadius(), exitMargin);
             if (hears && !listening) {
-                director.join(id, now(), ticks);
+                audio.join(id, now(), ticks);
             } else if (!hears && listening) {
-                director.leave(id);
+                audio.leave(id);
             }
         }
     }
@@ -149,7 +276,11 @@ public final class RavePlugin extends JavaPlugin implements Listener {
     }
 
     int listenerCount() {
-        return director == null ? 0 : director.listenerCount();
+        return audio == null ? 0 : audio.listenerCount();
+    }
+
+    int viewerCount() {
+        return show == null ? 0 : show.viewerCount();
     }
 
     long now() {
@@ -158,6 +289,16 @@ public final class RavePlugin extends JavaPlugin implements Listener {
 
     void setVenue(Venue newVenue) throws IOException {
         newVenue.save(new File(getDataFolder(), "venue.yml"));
+        load();
+    }
+
+    void addBeacon(String group, int x, int y, int z) throws IOException {
+        Fixtures.addBeacon(new File(getDataFolder(), "fixtures.yml"), group, x, y, z);
+        load();
+    }
+
+    void clearBeacons(String group) throws IOException {
+        Fixtures.clearBeacons(new File(getDataFolder(), "fixtures.yml"), group);
         load();
     }
 

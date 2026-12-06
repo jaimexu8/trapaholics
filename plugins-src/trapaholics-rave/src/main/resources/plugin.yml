@@ -2,12 +2,13 @@ name: trapaholics-rave
 version: '${version}'
 main: ac.trapaholics.rave.RavePlugin
 api-version: '26.3'
-description: Rave venue that plays a playlist 24/7 to players in range
+description: Rave venue that plays a playlist and light show 24/7 to players in range
+softdepend: [floodgate]
 
 commands:
   rave:
     description: Control the rave venue playlist.
-    usage: /rave <status|skip|pause|resume|goto|setvenue|reload>
+    usage: /rave <status|skip|pause|resume|goto|setvenue|beacon|reload>
     permission: trapaholics.rave.admin
 
 permissions:

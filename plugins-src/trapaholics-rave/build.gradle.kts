@@ -1,5 +1,6 @@
 plugins {
     java
+    id("io.papermc.paperweight.userdev") version "2.0.0-beta.24"
 }
 
 group = "ac.trapaholics"
@@ -13,11 +14,13 @@ java {
 
 repositories {
     maven("https://repo.papermc.io/repository/maven-public/")
+    maven("https://repo.opencollab.dev/main/")
     mavenCentral()
 }
 
 dependencies {
-    compileOnly("io.papermc.paper:paper-api:26.3.build.258-stable")
+    paperweight.paperDevBundle("26.3.build.258-stable")
+    compileOnly("org.geysermc.floodgate:api:2.2.5-SNAPSHOT")
 
     testImplementation(platform("org.junit:junit-bom:5.13.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")

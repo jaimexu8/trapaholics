@@ -19,9 +19,9 @@ must never break the server or the client.
 
 ```
 track.mp3 ──► rave.sh add (ffmpeg) ──► full.ogg + 8 s segments ──► Java + Bedrock packs
-          └─► analyze (librosa)  ──► analysis.json ──► show.yml (agent-authored)
+          └─► rave.sh analyze (librosa) ──► analysis.json ──► rave.sh compose ──► show.yml (refined by agent)
                                                            │
-plugin trapaholics-rave: PlaylistClock ─► ShowRunner ─► PacketRenderer (per viewer)
+plugin trapaholics-rave: PlaylistClock ─► ShowRunner ─► ShowDirector (packets per viewer)
                                        └► AudioDirector ─► playSound per listener
 ```
 
@@ -37,14 +37,15 @@ redistribute the tracks).
 |---|---|
 | `rave/tracks/<id>/source.mp3` | the track as provided |
 | `rave/tracks/<id>/track.json` | title, artist, duration, segment length and count (written by `rave.sh add`) |
-| `rave/tracks/<id>/analysis.json` | phase 3: BPM, beats, downbeats, onsets, energy curve, sections |
-| `rave/tracks/<id>/show.yml` | phase 2+: the cue timeline the plugin plays |
+| `rave/tracks/<id>/analysis.json` | tempo, beats, downbeats, onsets, energy curve, sections (`rave.sh analyze`) |
+| `rave/tracks/<id>/show.yml` | the cue timeline the plugin plays (`rave.sh compose`, then refined) |
 | `resourcepack/assets/trapaholics/sounds/rave/<id>/` | `full.ogg`, `seg-NNN.ogg` (generated) |
 | `resourcepack/assets/minecraft/sounds.json` | Java sound events (generated) |
 | `resourcepack-bedrock/sounds/sound_definitions.json` | Bedrock sounds (generated); the pack build copies the Java oggs in |
 | `config/minecraft/plugins/trapaholics-rave/tracks.yml` | track list for the plugin (generated) |
 | `config/minecraft/plugins/trapaholics-rave/config.yml` | playlist order, gap, exit margin |
-| `scripts/rave/` | tool image (Dockerfile), `rave.sh` wrapper, `rave.py`; later `analyze.py`, `compose-show.py` |
+| `config/minecraft/plugins/trapaholics-rave/shows/<id>.yml` | copy of each `show.yml` for the plugin (generated) |
+| `scripts/rave/` | tool image (Dockerfile), `rave.sh` wrapper, `rave.py`, `analyze.py`, `compose.py`, `requirements.txt` |
 | `plugins-src/trapaholics-rave/` | the Paper plugin (Gradle, Java 25, JUnit) |
 
 ## Components
@@ -73,33 +74,69 @@ redistribute the tracks).
 
 ### 2. Analysis and show authoring
 
-- `analyze.py` writes `analysis.json`: tempo, beat and downbeat times, onset
-  strength peaks, an RMS energy curve, and section boundaries (intro, build,
-  drop, breakdown) from spectral novelty.
-- `compose-show.py` turns an analysis into a baseline `show.yml` using simple
-  rules (downbeats -> beams, drops -> firework bursts, builds -> rising sweeps).
-- An agent then refines `show.yml` from the analysis plus the user's direction
-  ("more lasers in the second chorus"). The file is plain YAML so it can also be
-  edited by hand and reviewed in git.
+- `rave.sh analyze <id>` (`scripts/rave/analyze.py`, librosa) writes
+  `analysis.json`: tempo, beats, downbeats, onset peaks, an energy curve (10 Hz,
+  0 to 1) and sections with an energy level (low, mid, high) and a `drop` flag
+  (a high section after a lower one).
+  - Beats are a fitted constant-tempo grid (tempo to 0.01 BPM plus phase,
+    maximizing onset strength on the grid). librosa's own tempo is quantized to
+    its frame grid (both test tracks came out at 129.2 instead of 128), which
+    drifts about half a second per minute. Measured on both tracks: onsets sit
+    10 to 20 ms from the grid in every quarter of the track, with no drift.
+  - Downbeats: the beat phase (of 4) with the strongest bass onsets.
+  - Sections: agglomerative segmentation of beat-synced chroma and MFCC,
+    snapped to downbeats.
+- `rave.sh compose <id>` (`scripts/rave/compose.py`) writes a baseline
+  `show.yml`: per section a color, laser sweep speed and width by energy, beacon
+  color; drops get a big double burst; high sections fire alternating
+  left/right fireworks every bar and particles every beat; mid sections every
+  2 bars; the 4 bars before each drop narrow and speed up the lasers with rising
+  particles. It refuses to overwrite a show unless `--force`, since shows are
+  meant to be refined by hand or by an agent ("more lasers in the second
+  chorus"). The file is plain YAML, reviewed in git.
 
-Show format (v1):
+Show format (one cue per line, times in seconds from track start; colors are
+the 16 dye names, fireworks and dust also take `#rrggbb`):
 
 ```yaml
-track: example-id
 cues:
-  - { t: 0.00,  effect: beacon,   fixtures: beacons_all, color: blue }
-  - { t: 31.92, effect: laser,    fixtures: stage_lasers, pattern: fan, color: magenta, duration: 7.5 }
-  - { t: 62.48, effect: firework, fixtures: stage_left, shape: large_ball, colors: [magenta, white] }
+  - {"t": 0.0, "effect": "laser", "fixtures": "lasers", "color": "magenta", "motion": "sweep",
+     "yaw": [-45, 45], "pitch": -40, "period": 1.875, "phase": 0.125, "spread": 30, "duration": 30}
+  - {"t": 3.0, "effect": "laser", "fixtures": "lasers", "color": "cyan", "yaw": 10, "pitch": -60, "spread": 40}
+  - {"t": 47.469, "effect": "firework", "fixtures": "mortars", "shape": "ball_large",
+     "colors": ["magenta", "white"], "fade": ["lime"], "height": 26, "trail": true, "flicker": true}
+  - {"t": 47.469, "effect": "beacon", "fixtures": "beacons", "color": "purple"}
+  - {"t": 48.0, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
 ```
 
-Times are seconds from track start. `fixtures` name groups defined in the venue
-config, so shows don't depend on where the venue is built.
+- `laser`: `motion` `aim` (default; `yaw` a number) or `sweep` (`yaw` [from,
+  to], under 180 degrees apart, `period` seconds for a full back-and-forth,
+  `phase` offset per fixture as a fraction of the period for chases). `spread`
+  fans the group's fixtures across that many degrees. Yaw is relative to the
+  venue's facing; pitch -90 is straight up. Optional `duration` (default until
+  replaced or the track ends), `length` (40), `width` (0.15), `glow` (outline
+  through walls, default off). `color: off` turns the group off.
+- `firework`: `shape` (`ball`, `ball_large`, `star`, `burst`, `creeper`),
+  `colors`, optional `fade`, `height` above the fixture (20), `trail`, `flicker`.
+  The burst happens exactly at `t` (no rising rocket).
+- `beacon`: `color` or `off` (blocks the beam).
+- `particles`: `type` (any Bukkit particle that takes no data, or `dust` with
+  `color` and `size`), `count`, `spread`, `speed`. Only players within hearing
+  range get them.
+
+`fixtures` name groups in the plugin's `fixtures.yml`, so shows don't depend on
+where the venue is built.
 
 ### 3. Plugin `trapaholics-rave` (`ac.trapaholics.rave`)
 
-Dependencies: Paper API 26.3 (compileOnly), PacketEvents API (compileOnly,
-`depend: [packetevents]`, already installed), Floodgate API (to detect Bedrock
-players, as the Predator plugin does).
+Dependencies: the Paper 26.3 dev bundle through paperweight-userdev (Paper API
+plus Minecraft internals, pinned to the server's build 258), Floodgate API (to
+detect Bedrock players, as the Predator plugin does). PacketEvents was the first
+idea, but it has no helpers for display entities, so every metadata index would
+have been hardcoded and could silently break on a Minecraft update. Building the
+packets from Minecraft's own entity classes makes such a change a compile error
+instead (26.x had already moved the entity type constants to `EntityTypes`).
+All internals use is in one class, `ClientEntities`.
 
 - **PlaylistClock**: current track and start time in epoch ms; position is
   `now - start`. Advances at track end plus the configured gap. Persists to
@@ -107,12 +144,17 @@ players, as the Predator plugin does).
 - **Venue**: set in game with `/rave setvenue` (saved to `venue.yml` in the
   data folder, not templated), in the survival overworld near spawn. The audio
   radius (64) comes from `tracks.yml`; listeners keep hearing until
-  `exit-margin` (16) blocks past it. Phase 2 adds fixtures (named groups of
-  offsets from the venue with a type: laser head, light bar, beacon, firework
-  mortar).
-- **ViewerTracker** (every 10 ticks):
+  `exit-margin` (16) blocks past it. The stage faces the way the admin looked
+  when running `/rave setvenue`.
+- **Fixtures** (`fixtures.yml` in the data folder, seeded with a default
+  layout): named groups of positions relative to the venue (x right, y up, z
+  forward), and beacon groups of absolute beacon block positions, added with
+  `/rave beacon add <group>` while looking at a beacon.
+- **Viewers and listeners** (Paper's chunk-send events, plus a check every 10
+  ticks to catch anything missed):
   - *viewer*: the venue's anchor chunk has been sent to the player
-    (`Player#isChunkSent`). Gets the visual show.
+    (`Player#isChunkSent`). Gets the visual show. When the chunk is re-sent the
+    viewer's lasers and beacon colors are sent again.
   - *listener*: viewer within the audio radius (leaves at radius plus exit
     margin, which prevents flicker at the edge). Gets audio.
   - No viewers: the show and audio subsystems are idle.
@@ -124,25 +166,28 @@ players, as the Predator plugin does).
     Segments are scheduled by counting server ticks (160 per segment) rather
     than wall-clock time, so seams depend only on tick regularity.
   - Leaving the range sends `stopSound` for that track's sounds.
-- **ShowRunner**: loads the current track's cues, finds the first cue at the
-  current position by binary search, and fires due cues each tick while there
-  are viewers. When a viewer joins mid-cue, long cues (sweeps) are sent in their
-  current state.
-- **PacketRenderer**: all effects are client-side packets per viewer; nothing
-  is spawned in the world.
-  - Display entities (block, item and text displays with interpolated
-    transforms and full brightness) for lasers, moving heads, light bars and
-    panels. Entity ids come from Paper's id allocator to avoid collisions.
-  - Fireworks: spawn packet plus explode entity event at the cue time.
-  - Beacons: client-side glass color changes, re-sent when the chunk is re-sent
-    to the player (Paper chunk-send event).
-  - Particles in long-distance mode, lightning effect, titles and action bar
-    (titles only for listeners).
-  - Level of detail: viewers outside the audio range get beams, lasers,
-    fireworks and beacons but no small particles.
-  - Bedrock players (Floodgate) don't get display-entity packets.
+- **ShowRunner** (pure): fires the current track's cues as their time comes.
+  On a new track, a jump, a pause, or the first viewer arriving, it resets and
+  replays the state cues already in effect (lasers, beacons) so a viewer who
+  arrives mid-track sees the right state; one-off cues (fireworks, particles)
+  that were missed are skipped.
+- **ShowDirector** and **ClientEntities**: every effect is packets per viewer;
+  nothing is spawned or placed in the world.
+  - Lasers: one block display per fixture (colored concrete, full brightness,
+    view range 5, so about 320 blocks), stretched into a thin beam and rotated
+    by a quaternion. A sweep is a triangle wave, so the plugin sends only the
+    turning points and lets the client's transform interpolation move the beam
+    between them; `LaserMotion` computes the turning points.
+  - Fireworks: a rocket spawned at the burst point, exploded at once (entity
+    event 17) and removed, so the burst lands exactly on the cue.
+  - Beacons: client-side block changes above each beacon (stained glass, or
+    black concrete for off), restored to the real block on reset.
+  - Particles: long-distance mode, only for players within hearing range.
+  - Bedrock players (Floodgate) don't get the display-entity packets;
+    fireworks, beacons and particles go to everyone.
 - **Commands** (`trapaholics.rave.admin`): `/rave status`, `skip`, `pause`,
-  `resume`, `goto <track> [seconds]`, `reload`.
+  `resume`, `goto <track> [seconds]`, `setvenue`, `beacon add|clear <group>`,
+  `reload`.
 
 ### 4. Venue build and server config
 
@@ -158,7 +203,7 @@ players, as the Predator plugin does).
 
 Each phase ends with something testable in game.
 
-1. **Audio prototype** (implemented, awaiting in-game check): tool image,
+1. **Audio prototype** (done, checked in game): tool image,
    `rave.sh`, pack integration, plugin with clock, playlist, range tracking,
    AudioDirector and commands. No effects. Two tracks (`outside`, `clarity`)
    looping 24/7.
@@ -166,12 +211,14 @@ Each phase ends with something testable in game.
    acceptable on Java; nothing runs when nobody is near (spark).
    *Decision here*: if seams are clean, consider dropping `full.ogg` and using
    segments for everyone, which halves pack size per track.
-2. **Packet renderer and show format**: show parser, ShowRunner, laser,
-   firework and beacon effects, viewer range, a hand-written test show.
+2. **Packet renderer and show format** (implemented, awaiting in-game check):
+   show parser, ShowRunner, laser, firework, beacon and particle effects,
+   viewer range. Done together with phase 3 so the test show is on the beat.
    *Exit*: show visible and in sync from 150 blocks; Bedrock client connects
    and sees fireworks and beacons.
-3. **Analysis and authoring**: `analyze.py`, `compose-show.py`, then an
-   agent-authored show for a real track.
+3. **Analysis and authoring** (implemented, awaiting in-game check):
+   `analyze.py`, `compose.py`, and composed shows for both tracks with a
+   build-up before each drop. Next: refine them from in-game feedback.
 4. **Full venue**: venue build, fixtures, full effect vocabulary, decor models,
    WorldGuard region, LOD tuning, spark profile with a full venue of players.
 5. **Deploy**: pack release with the tracks, enforce the Java pack, plugin in

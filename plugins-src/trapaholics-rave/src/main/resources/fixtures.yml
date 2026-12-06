@@ -1,0 +1,23 @@
+# Effect positions for the rave show, in blocks relative to the venue point set with
+# /rave setvenue: x to the right, y up, z forward (the way you faced when running it).
+# Show cues name a group under `fixtures:`.
+groups:
+  lasers:
+    - [-6, 3, 0]
+    - [-2, 3, 0]
+    - [2, 3, 0]
+    - [6, 3, 0]
+  mortars:
+    - [-10, 0, 0]
+    - [10, 0, 0]
+  mortars_left:
+    - [-10, 0, 0]
+  mortars_right:
+    - [10, 0, 0]
+  stage:
+    - [0, 2, 0]
+
+# Real beacon blocks whose beam the show recolors (it changes the block above each one for
+# viewers only). Absolute block positions; add with /rave beacon add <group> while looking at one.
+beacons:
+  beacons: []

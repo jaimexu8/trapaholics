@@ -280,23 +280,33 @@ unzip -o minecraft/plugins/BetterModel/build.zip 'assets/bettermodel/*' -d resou
 
 ## Rave Venue (trapaholics-rave)
 
-Our own Paper plugin (`plugins-src/trapaholics-rave/`) plays a playlist 24/7 at a venue in `survival` near spawn. The plan for the full venue (light show, effects, synced shows) is in [docs/RAVE-PLAN.md](docs/RAVE-PLAN.md); phase 1 (audio only) is implemented.
+Our own Paper plugin (`plugins-src/trapaholics-rave/`) plays a playlist and a synced light show 24/7 at a venue in `survival` near spawn. The plan and its phases are in [docs/RAVE-PLAN.md](docs/RAVE-PLAN.md).
 
-- **Always on:** the playlist position is worked out from the wall clock and saved in `minecraft/plugins/trapaholics-rave/state.yml`, so it keeps running with nobody nearby and resumes in place after a restart. Nothing is sent while no player is in range.
+- **Always on:** the playlist position is worked out from the wall clock and saved in `minecraft/plugins/trapaholics-rave/state.yml`, so it keeps running with nobody nearby and resumes in place after a restart. Nothing is sent while nobody can see or hear the venue.
 - **Hearing it:** players within `audio-radius` (64 blocks, from `tracks.yml`) of the venue hear the music from the venue point, fading with distance like a jukebox. They keep hearing it until `exit-margin` (16) blocks past that.
 - **Walking up mid-song:** a sound can only start from its beginning, so a player who arrives mid-track hears the rest of it as 8-second segments from the next boundary (a few seconds of silence first), then every following track in one piece.
-- **Admin** (op only): `/rave setvenue` (in game: the music plays from where you stand, saved to `venue.yml`), `/rave status`, `/rave skip`, `/rave pause`, `/rave resume`, `/rave goto <track> [seconds]`, `/rave reload`.
+- **Seeing it:** every player whose client has the venue's chunk (out to the view distance, 160 blocks) sees the show: lasers (block display entities, Java only), firework bursts and beacon colors (Java and Bedrock), and particles (only within hearing range). Every effect is sent as packets to each viewer; nothing is spawned or placed in the world, so there is nothing to save, tick or clean up.
+- **Admin** (op only):
+  - `/rave setvenue`: in game, the music plays from where you stand and the stage faces the way you look (saved to `venue.yml`).
+  - `/rave status`, `/rave skip`, `/rave pause`, `/rave resume`, `/rave goto <track> [seconds]`, `/rave reload`.
+  - `/rave beacon add <group>` (looking at a real beacon) and `/rave beacon clear <group>`.
 - **Playlist order and gap:** `config/minecraft/plugins/trapaholics-rave/config.yml`.
+- **Fixtures:** `minecraft/plugins/trapaholics-rave/fixtures.yml` (created on first start, venue-specific like `venue.yml`) places the effect groups relative to the venue: x to the right, y up, z forward. Beacon groups list real beacon blocks; the show recolors their beam by changing the block above each one for viewers only.
+- **Shows:** `rave/tracks/<id>/show.yml`, a list of timed cues (`laser`, `firework`, `beacon`, `particles`); the format is in docs/RAVE-PLAN.md. Problems are logged on start and on `/rave reload`, and bad cues are skipped.
 
 To add a track (any format ffmpeg reads):
 
 ```bash
 scripts/rave/rave.sh add <id> path/to/song.mp3 --title "Title" --artist "Artist"
+scripts/rave/rave.sh analyze <id>     # tempo, beats, downbeats, energy, sections -> analysis.json
+scripts/rave/rave.sh compose <id>     # baseline show.yml from the analysis (--force to replace)
 # add <id> to `playlist` in config/minecraft/plugins/trapaholics-rave/config.yml,
 # then publish a new resource pack release (below) and `/rave reload`
 ```
 
-`rave.sh` runs in a pinned Docker image (ffmpeg). It stores the source in `rave/tracks/<id>/`, normalizes loudness, encodes the full track and its segments as mono Ogg into `resourcepack/assets/trapaholics/sounds/rave/<id>/`, and regenerates the Java `sounds.json`, the Bedrock `sound_definitions.json` and the plugin's `tracks.yml`. Sounds are named `minecraft:rave.<id>.*` because Geyser forwards custom sound names to Bedrock with only the `minecraft:` prefix removed. `scripts/rave/rave.sh sync` regenerates the three files without re-encoding.
+`rave.sh` runs in a pinned Docker image (ffmpeg, librosa; `scripts/rave/requirements.txt`). `add` stores the source in `rave/tracks/<id>/`, normalizes loudness, encodes the full track and its segments as mono Ogg into `resourcepack/assets/trapaholics/sounds/rave/<id>/`, and regenerates the Java `sounds.json`, the Bedrock `sound_definitions.json` and the plugin's `tracks.yml`. Sounds are named `minecraft:rave.<id>.*` because Geyser forwards custom sound names to Bedrock with only the `minecraft:` prefix removed. `analyze` fits a constant-tempo beat grid (right for most dance music). `compose` writes a starting show to edit by hand or with an agent. `scripts/rave/rave.sh sync` regenerates the generated files and copies every `show.yml` to the plugin's `shows/` without re-encoding.
+
+The plugin compiles against Paper's internals with paperweight-userdev (for the client-side entities), pinned to the server's Paper build. When Paper is updated, bump `paperDevBundle` in `plugins-src/trapaholics-rave/build.gradle.kts` to the same build and rebuild.
 
 ## Resource Pack (Taco Bell)
 
