@@ -109,9 +109,9 @@ services:
       SIMULATION_DISTANCE: "8"
       SPAWN_PROTECTION: "0"             # spawn is protected with WorldGuard instead
       # Built by scripts/build-resourcepack.sh; SHA-1 must match the release asset.
-      RESOURCE_PACK: https://github.com/jaimexu8/trapaholics/releases/download/resourcepack-v3/taco-bell.zip
-      RESOURCE_PACK_SHA1: 844c68cc0405dcc19f74b6f1ab9264f2101b7099
-      RESOURCE_PACK_ENFORCE: "FALSE"
+      RESOURCE_PACK: https://github.com/jaimexu8/trapaholics/releases/download/resourcepack-v4/taco-bell.zip
+      RESOURCE_PACK_SHA1: 0e4d354f7efdefad2c095f66fab23501d2eab262
+      RESOURCE_PACK_ENFORCE: "TRUE"
       COPY_CONFIG_DEST: /data
       PATCH_DEFINITIONS: /patches
       MODRINTH_DOWNLOAD_DEPENDENCIES: none

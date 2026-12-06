@@ -302,7 +302,7 @@ scripts/rave/rave.sh add <id> path/to/song.mp3 --title "Title" --artist "Artist"
 
 The pack replaces seventeen vanilla food textures and names: apple -> Nacho Fries, golden apple -> Crunchwrap Supreme (enchanted golden apple -> Enchanted Crunchwrap Supreme), golden carrot -> Cheesy Gordita Crunch, bread -> Baja Blast, cooked chicken -> Chicken Quesadilla, cooked salmon -> Soft Taco, cooked cod -> Crunchy Taco, cooked mutton -> Doritos Locos Taco, cooked porkchop -> Grilled Cheese Burrito, steak -> Beefy 5-Layer Burrito, cooked rabbit -> Chalupa Supreme, chorus fruit -> Steakhouse Burrito, baked potato -> Cheesy Fiesta Potatoes, pumpkin pie -> Mexican Pizza, cookie -> Cinnabon Delights, mushroom stew -> Nachos BellGrande, rotten flesh -> Fire Sauce. Only textures and names change; item stats are vanilla.
 
-- **Java:** `resourcepack/`. Players are prompted on join but can decline (`RESOURCE_PACK_ENFORCE: "FALSE"`).
+- **Java:** `resourcepack/`. Players must accept it to join (`RESOURCE_PACK_ENFORCE: "TRUE"`).
 - **Bedrock:** `resourcepack-bedrock/` holds the manifest, names and rave sound definitions; the build copies the Java textures in under their Bedrock file names and the rave audio into `sounds/rave/`. Geyser sends every pack in `geyser/packs/`, and `force-resource-packs: true` means Bedrock players must accept it to join.
 
 To publish a change:
@@ -317,7 +317,7 @@ docker compose up -d minecraft
 cp .build/taco-bell.mcpack geyser/packs/ && docker compose restart geyser
 ```
 
-The current release is `resourcepack-v3`. Use a new tag for every later change: replacing the asset on the live tag makes the download stop matching `RESOURCE_PACK_SHA1` until the server is recreated, and Java players joining in between fail the hash check. Bedrock clients cache packs by manifest UUID and version, so bump the version for every change.
+The current release is `resourcepack-v4`. Use a new tag for every later change: replacing the asset on the live tag makes the download stop matching `RESOURCE_PACK_SHA1` until the server is recreated, and Java players joining in between fail the hash check. Bedrock clients cache packs by manifest UUID and version, so bump the version for every change.
 
 ## Repository Layout
 
