@@ -46,9 +46,12 @@ log "Building builder image $IMAGE"
 docker build -q -t "$IMAGE" "$ROOT/scripts/plugins" >/dev/null
 
 # Run a command inside the builder as the invoking user, with /work = .build/.
+# Bypass the maven image entrypoint: it defaults MAVEN_CONFIG to /root/.m2 and
+# fails (noisily) under --user. We already point the local repo at /work/cache/m2.
 in_builder() {
   docker run --rm \
     --user "$(id -u):$(id -g)" \
+    --entrypoint "" \
     -e HOME=/work/home \
     -e GRADLE_USER_HOME=/work/cache/gradle \
     -e MAVEN_OPTS="-Dmaven.repo.local=/work/cache/m2" \

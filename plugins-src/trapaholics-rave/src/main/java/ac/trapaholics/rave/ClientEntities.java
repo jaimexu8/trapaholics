@@ -76,7 +76,11 @@ final class ClientEntities {
         }
 
         void pose(Quaternionf rotation, Vector3f scale, int interpolationTicks) {
-            entity.setTransformation(new Transformation(new Vector3f(), rotation, scale, UNFLIP));
+            pose(new Vector3f(), rotation, scale, interpolationTicks);
+        }
+
+        void pose(Vector3f translation, Quaternionf rotation, Vector3f scale, int interpolationTicks) {
+            entity.setTransformation(new Transformation(translation, rotation, scale, UNFLIP));
             entity.setTransformationInterpolationDuration(interpolationTicks);
             entity.setTransformationInterpolationDelay(0);
         }

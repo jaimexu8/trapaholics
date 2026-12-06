@@ -40,6 +40,11 @@ def analyze(path: Path) -> dict:
     scale = np.percentile(energy, 95) or 1.0
     energy = np.clip(energy / scale, 0, 1)
 
+    bass_power = np.sqrt(np.maximum(mel[mel_freqs <= BASS_MAX_HZ].mean(axis=0), 0))
+    bass = _resample(bass_power, duration, ENERGY_RATE)
+    bass_scale = np.percentile(bass, 95) or 1.0
+    bass = np.clip(bass / bass_scale, 0, 1)
+
     peaks = librosa.onset.onset_detect(onset_envelope=onset_env, sr=sr, hop_length=HOP, units="frames")
     strength = onset_env[peaks] / (onset_env.max() or 1.0)
     onsets = [{"t": _ms(t), "strength": round(float(s), 3)}
@@ -53,6 +58,7 @@ def analyze(path: Path) -> dict:
         "downbeats": [_ms(t) for t in downbeats],
         "onsets": onsets,
         "energy": {"rate": ENERGY_RATE, "values": [round(float(v), 3) for v in energy]},
+        "bass": {"rate": ENERGY_RATE, "values": [round(float(v), 3) for v in bass]},
         "sections": sections,
     }
 

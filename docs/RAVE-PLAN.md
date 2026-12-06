@@ -188,7 +188,8 @@ All internals use is in one class, `ClientEntities`.
   - Transitions: a new cue glides from the current aim over 400 ms and
     crossfades the color over 300 ms; beams grow out of the lens when they
     switch on and shrink back in when they switch off.
-  - Props: static item displays sent to each Java viewer.
+  - Props: item displays sent to each Java viewer. Speakers bounce and pulse on the
+    track's bass envelope (synced from analysis); other props stay static.
   - Fireworks: a rocket spawned at the burst point, exploded at once (entity
     event 17) and removed, so the burst lands exactly on the cue.
   - Beacons: client-side block changes above each beacon (stained glass, or
@@ -197,7 +198,7 @@ All internals use is in one class, `ClientEntities`.
   - Bedrock players (Floodgate) don't get the display-entity packets;
     fireworks, beacons and particles go to everyone.
 - **Commands** (`trapaholics.rave.admin`): `/rave status`, `skip`, `pause`,
-  `resume`, `goto <track> [seconds]`, `place`, `setvenue`, `reload`.
+  `resume`, `goto <track> [seconds]`, `place`, `setvenue`, `unsetvenue`, `reload`.
 
 ### 4. Venue build and server config
 

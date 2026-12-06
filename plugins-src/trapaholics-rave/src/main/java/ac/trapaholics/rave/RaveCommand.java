@@ -15,7 +15,8 @@ import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Player;
 
 final class RaveCommand implements TabExecutor {
-    private static final List<String> SUBCOMMANDS = List.of("status", "skip", "pause", "resume", "goto", "setvenue", "place", "reload");
+    private static final List<String> SUBCOMMANDS = List.of(
+            "status", "skip", "pause", "resume", "goto", "setvenue", "unsetvenue", "place", "reload");
 
     private final RavePlugin plugin;
 
@@ -35,6 +36,7 @@ final class RaveCommand implements TabExecutor {
                 status(sender);
             }
             case "setvenue" -> setVenue(sender);
+            case "unsetvenue" -> unsetVenue(sender);
             case "place" -> place(sender, args);
             case "skip", "pause", "resume", "goto" -> {
                 Optional<Playlist> playlist = plugin.playlist();
@@ -98,6 +100,21 @@ final class RaveCommand implements TabExecutor {
             error(sender, "Could not save venue.yml: " + e.getMessage());
             return;
         }
+        status(sender);
+    }
+
+    private void unsetVenue(CommandSender sender) {
+        if (plugin.venue().isEmpty()) {
+            error(sender, "No venue is set.");
+            return;
+        }
+        try {
+            plugin.clearVenue();
+        } catch (IOException e) {
+            error(sender, "Could not clear venue.yml: " + e.getMessage());
+            return;
+        }
+        sender.sendMessage(Component.text("Venue cleared. Audio stopped and fixtures despawned.", NamedTextColor.GRAY));
         status(sender);
     }
 

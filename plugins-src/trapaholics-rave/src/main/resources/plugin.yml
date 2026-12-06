@@ -8,7 +8,7 @@ softdepend: [floodgate, FastAsyncWorldEdit]
 commands:
   rave:
     description: Control the rave venue playlist.
-    usage: /rave <status|skip|pause|resume|goto|setvenue|place|reload>
+    usage: /rave <status|skip|pause|resume|goto|setvenue|unsetvenue|place|reload>
     permission: trapaholics.rave.admin
 
 permissions:

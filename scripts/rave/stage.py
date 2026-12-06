@@ -1,11 +1,11 @@
-"""The prebuilt rave stage: a block schematic (Sponge v3, pasted by /rave build) and the
+"""The prebuilt rave stage: a block schematic (Sponge v3, pasted by /rave place) and the
 matching fixtures.yml (effect positions, props and beacons), generated from one layout so they
 always line up.
 
 Coordinates are relative to the venue point (the block the admin stands on with /rave setvenue):
-r to the right, u up, f forward (towards the crowd). The stage sits behind the point (f <= 0).
-The schematic is stored facing south (forward = +z, right = -x); the plugin rotates it to the
-venue's facing.
+r to the right, u up, f forward (towards the crowd). The stage sits behind the point (f <= 0)
+with a one-block apron of steps at f = 1. The schematic is stored facing south (forward = +z,
+right = -x); the plugin rotates it to the venue's facing.
 """
 
 import gzip
@@ -18,7 +18,7 @@ DATA_VERSION = 5023  # Minecraft 26.3
 PLUGIN_DIR = Path("/repo/config/minecraft/plugins/trapaholics-rave")
 
 R_MIN, R_MAX = -14, 14
-F_MIN, F_MAX = -11, 0
+F_MIN, F_MAX = -11, 1
 U_MIN, U_MAX = -1, 12
 
 BEACONS = [(-12, -9), (12, -9), (-5, -10), (5, -10)]
@@ -32,15 +32,22 @@ MORTARS = [(-10, 0, 0), (10, 0, 0)]
 def block_at(r: int, u: int, f: int) -> str:
     near_beacon = any(abs(r - br) <= 1 and abs(f - bf) <= 1 for br, bf in BEACONS)
     if u == -1:
+        if f == 1 and abs(r) == R_MAX:
+            return "minecraft:air"
         return "minecraft:iron_block" if near_beacon else "minecraft:polished_blackstone_bricks"
+    if f == 1:
+        if u == 0 and abs(r) < R_MAX:
+            return ("minecraft:polished_blackstone_stairs[facing=south,half=bottom,shape=straight,"
+                    "waterlogged=false]")
+        return "minecraft:air"
     if u == 0:
         if (r, f) in BEACONS:
             return "minecraft:beacon"
         if f == 0 and r % 4 == 0:
             return "minecraft:sea_lantern"
-        if abs(r) == R_MAX or f in (F_MIN, F_MAX):
+        if abs(r) == R_MAX or f in (F_MIN, 0):
             return "minecraft:gray_concrete"
-        return "minecraft:black_concrete"
+        return "minecraft:polished_blackstone"
     if f == F_MIN and 1 <= u <= 9:
         if u == 9:
             return "minecraft:polished_blackstone_bricks"
@@ -68,9 +75,10 @@ def props() -> list[dict]:
     for r in (-13, 13):
         for f in range(-9, -1):
             truss(r, 11.5, f, "z")
-    for r, _, f in LASERS:
-        for u in (1, 2):
-            truss(r, u + 0.5, f, "y")
+    # Mounting rail behind the lasers (same height as the pivots). Vertical posts under the
+    # lasers were removed: upward pitch swung the emitter body into them.
+    for r in range(-6, 7):
+        truss(r, 3.0, -0.5, "x")
     for side in (-1, 1):
         for r in (11 * side, 12 * side):
             for u in range(1, 5):

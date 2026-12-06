@@ -34,10 +34,15 @@ final class ShowDirector {
     private static final long FADE_MS = 300;
     private static final int DARK = 0x202020;
 
+    private static final float SPEAKER_BOUNCE = 0.14f;
+    private static final float SPEAKER_PULSE = 0.22f;
+    private static final int SPEAKER_TICKS = 2;
+
     private final World world;
     private final Frame frame;
     private final Fixtures fixtures;
     private final Map<String, Show> shows;
+    private final Map<String, BassCurve> bass;
     private final PlaylistClock clock;
     private final Playlist playlist;
     private final BedrockCheck bedrock;
@@ -46,17 +51,22 @@ final class ShowDirector {
     private final Map<UUID, Player> viewers = new LinkedHashMap<>();
     private final Map<String, List<Rig>> rigs = new HashMap<>();
     private final List<ClientEntities.Part> props = new ArrayList<>();
+    private final List<Speaker> speakers = new ArrayList<>();
     private final Map<Long, BeaconState> beacons = new LinkedHashMap<>();
 
     private record BeaconState(int x, int y, int z, BlockData glass) {
     }
 
-    ShowDirector(World world, Frame frame, Fixtures fixtures, Map<String, Show> shows, PlaylistClock clock,
-                 Playlist playlist, BedrockCheck bedrock, double nearRadius) {
+    private record Speaker(ClientEntities.Part part, Quaternionf rotation) {
+    }
+
+    ShowDirector(World world, Frame frame, Fixtures fixtures, Map<String, Show> shows, Map<String, BassCurve> bass,
+                 PlaylistClock clock, Playlist playlist, BedrockCheck bedrock, double nearRadius) {
         this.world = world;
         this.frame = frame;
         this.fixtures = fixtures;
         this.shows = shows;
+        this.bass = bass;
         this.clock = clock;
         this.playlist = playlist;
         this.bedrock = bedrock;
@@ -79,6 +89,9 @@ final class ShowDirector {
             }
             part.pose(rotation, new Vector3f(1), 0);
             props.add(part);
+            if ("speaker".equals(prop.model())) {
+                speakers.add(new Speaker(part, new Quaternionf(rotation)));
+            }
         }
     }
 
@@ -153,6 +166,26 @@ final class ShowDirector {
             apply(cue, at);
         }
         forEachRig(rig -> rig.update(at));
+        updateSpeakers(position.inGap() ? 0f : bassLevel(position.track().id(), at));
+    }
+
+    private float bassLevel(String trackId, long atMs) {
+        BassCurve curve = bass.get(trackId);
+        return curve == null ? 0f : curve.at(atMs);
+    }
+
+    private void updateSpeakers(float level) {
+        if (speakers.isEmpty()) {
+            return;
+        }
+        Vector3f translation = new Vector3f(0, level * SPEAKER_BOUNCE, 0);
+        Vector3f scale = new Vector3f(1, 1 + level * SPEAKER_PULSE, 1);
+        List<Packet<?>> packets = new ArrayList<>();
+        for (Speaker speaker : speakers) {
+            speaker.part().pose(translation, speaker.rotation(), scale, SPEAKER_TICKS);
+            packets.addAll(speaker.part().changes());
+        }
+        sendToJava(packets);
     }
 
     private void apply(Cue cue, long at) {

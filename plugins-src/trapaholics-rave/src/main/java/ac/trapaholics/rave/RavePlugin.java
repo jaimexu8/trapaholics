@@ -6,6 +6,7 @@ import io.papermc.paper.event.packet.PlayerChunkLoadEvent;
 import io.papermc.paper.event.packet.PlayerChunkUnloadEvent;
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -166,13 +167,22 @@ public final class RavePlugin extends JavaPlugin implements Listener {
         Fixtures fixtures = Fixtures.load(new File(getDataFolder(), "fixtures.yml"), errors);
         Map<String, Show> shows = loadShows(fixtures, errors);
         errors.forEach(error -> getLogger().warning(error));
-        show = new ShowDirector(world.get(), venue.frame(), fixtures, shows, clock, playlist, bedrock,
+        show = new ShowDirector(world.get(), venue.frame(), fixtures, shows, loadBass(), clock, playlist, bedrock,
                 catalog.audioRadius() + exitMargin);
         for (Player player : getServer().getOnlinePlayers()) {
             if (player.getWorld().equals(world.get()) && player.isChunkSent(venue.chunkKey())) {
                 show.addViewer(player);
             }
         }
+    }
+
+    private Map<String, BassCurve> loadBass() {
+        Map<String, BassCurve> bass = new HashMap<>();
+        for (Track track : playlist.tracks()) {
+            BassCurve.load(new File(getDataFolder(), "bass/" + track.id() + ".yml"))
+                    .ifPresent(curve -> bass.put(track.id(), curve));
+        }
+        return bass;
     }
 
     private Map<String, Show> loadShows(Fixtures fixtures, List<String> errors) {
@@ -286,6 +296,11 @@ public final class RavePlugin extends JavaPlugin implements Listener {
 
     void setVenue(Venue newVenue) throws IOException {
         newVenue.save(new File(getDataFolder(), "venue.yml"));
+        load();
+    }
+
+    void clearVenue() throws IOException {
+        Files.deleteIfExists(new File(getDataFolder(), "venue.yml").toPath());
         load();
     }
 
