@@ -128,8 +128,9 @@ services:
       # 12h ban, usher alerts), and trapaholics-spawn (ours, plugins-src/trapaholics-spawn:
       # per-world-group /spawn, /home, /sethome, /delhome, bed & respawn), and
       # trapaholics-predator (ours, plugins-src/trapaholics-predator: The Predator
-      # stalker mob, needs BetterModel) come from plugins-built/minecraft. spark is
-      # built into Paper.
+      # stalker mob, needs BetterModel), and trapaholics-rave (ours,
+      # plugins-src/trapaholics-rave: 24/7 rave venue playlist) come from
+      # plugins-built/minecraft. spark is built into Paper.
       # NO ViaVersion / PlotSquared / regular WorldEdit / Velocity plugins.
       MODRINTH_PROJECTS: |
         luckperms:b0mk8uS6

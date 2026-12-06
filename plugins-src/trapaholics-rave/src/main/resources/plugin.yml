@@ -1,0 +1,16 @@
+name: trapaholics-rave
+version: '${version}'
+main: ac.trapaholics.rave.RavePlugin
+api-version: '26.3'
+description: Rave venue that plays a playlist 24/7 to players in range
+
+commands:
+  rave:
+    description: Control the rave venue playlist.
+    usage: /rave <status|skip|pause|resume|goto|setvenue|reload>
+    permission: trapaholics.rave.admin
+
+permissions:
+  trapaholics.rave.admin:
+    description: Use /rave
+    default: op

@@ -278,12 +278,32 @@ unzip -o minecraft/plugins/BetterModel/build.zip 'assets/bettermodel/*' -d resou
 # then publish a new resource pack release (below)
 ```
 
+## Rave Venue (trapaholics-rave)
+
+Our own Paper plugin (`plugins-src/trapaholics-rave/`) plays a playlist 24/7 at a venue in `survival` near spawn. The plan for the full venue (light show, effects, synced shows) is in [docs/RAVE-PLAN.md](docs/RAVE-PLAN.md); phase 1 (audio only) is implemented.
+
+- **Always on:** the playlist position is worked out from the wall clock and saved in `minecraft/plugins/trapaholics-rave/state.yml`, so it keeps running with nobody nearby and resumes in place after a restart. Nothing is sent while no player is in range.
+- **Hearing it:** players within `audio-radius` (64 blocks, from `tracks.yml`) of the venue hear the music from the venue point, fading with distance like a jukebox. They keep hearing it until `exit-margin` (16) blocks past that.
+- **Walking up mid-song:** a sound can only start from its beginning, so a player who arrives mid-track hears the rest of it as 8-second segments from the next boundary (a few seconds of silence first), then every following track in one piece.
+- **Admin** (op only): `/rave setvenue` (in game: the music plays from where you stand, saved to `venue.yml`), `/rave status`, `/rave skip`, `/rave pause`, `/rave resume`, `/rave goto <track> [seconds]`, `/rave reload`.
+- **Playlist order and gap:** `config/minecraft/plugins/trapaholics-rave/config.yml`.
+
+To add a track (any format ffmpeg reads):
+
+```bash
+scripts/rave/rave.sh add <id> path/to/song.mp3 --title "Title" --artist "Artist"
+# add <id> to `playlist` in config/minecraft/plugins/trapaholics-rave/config.yml,
+# then publish a new resource pack release (below) and `/rave reload`
+```
+
+`rave.sh` runs in a pinned Docker image (ffmpeg). It stores the source in `rave/tracks/<id>/`, normalizes loudness, encodes the full track and its segments as mono Ogg into `resourcepack/assets/trapaholics/sounds/rave/<id>/`, and regenerates the Java `sounds.json`, the Bedrock `sound_definitions.json` and the plugin's `tracks.yml`. Sounds are named `minecraft:rave.<id>.*` because Geyser forwards custom sound names to Bedrock with only the `minecraft:` prefix removed. `scripts/rave/rave.sh sync` regenerates the three files without re-encoding.
+
 ## Resource Pack (Taco Bell)
 
 The pack replaces seventeen vanilla food textures and names: apple -> Nacho Fries, golden apple -> Crunchwrap Supreme (enchanted golden apple -> Enchanted Crunchwrap Supreme), golden carrot -> Cheesy Gordita Crunch, bread -> Baja Blast, cooked chicken -> Chicken Quesadilla, cooked salmon -> Soft Taco, cooked cod -> Crunchy Taco, cooked mutton -> Doritos Locos Taco, cooked porkchop -> Grilled Cheese Burrito, steak -> Beefy 5-Layer Burrito, cooked rabbit -> Chalupa Supreme, chorus fruit -> Steakhouse Burrito, baked potato -> Cheesy Fiesta Potatoes, pumpkin pie -> Mexican Pizza, cookie -> Cinnabon Delights, mushroom stew -> Nachos BellGrande, rotten flesh -> Fire Sauce. Only textures and names change; item stats are vanilla.
 
 - **Java:** `resourcepack/`. Players are prompted on join but can decline (`RESOURCE_PACK_ENFORCE: "FALSE"`).
-- **Bedrock:** `resourcepack-bedrock/` holds the manifest and names; the build copies the Java textures in under their Bedrock file names. Geyser sends every pack in `geyser/packs/`, and `force-resource-packs: true` means Bedrock players must accept it to join.
+- **Bedrock:** `resourcepack-bedrock/` holds the manifest, names and rave sound definitions; the build copies the Java textures in under their Bedrock file names and the rave audio into `sounds/rave/`. Geyser sends every pack in `geyser/packs/`, and `force-resource-packs: true` means Bedrock players must accept it to join.
 
 To publish a change:
 

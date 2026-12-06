@@ -1,0 +1,12 @@
+# Track ids from tracks.yml (written by scripts/rave/rave.sh), in play order.
+# Empty plays every track in tracks.yml.
+playlist:
+  - outside
+  - clarity
+
+# Seconds of silence between tracks.
+gap-seconds: 2
+
+# Players start hearing the music within audio-radius (tracks.yml) of the venue
+# and keep hearing it until they are this many blocks past it.
+exit-margin: 16
