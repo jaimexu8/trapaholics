@@ -87,9 +87,18 @@ Live server details for the rave:
 - FastAsyncWorldEdit 2.16.3 is installed on the server (needed by `/rave place`).
 
 Open feedback and next steps:
-- The user accepted the stage layout and the laser thickness, brightness and length. They plan
-  to edit the stage in game and send adjustments (blocks: `//copy` then `//schem save`, diff
-  against `stage.schem`; props are not blocks, so they describe changes and you regenerate).
+- Stage feedback from in-game check:
+  - Keep all current stage elements (do not remove them); more detail can be added.
+  - Add a floor for the stage (there is none yet in `stage.schem` / `scripts/rave/stage.py`).
+  - Fix the upward-angled lasers clipping into their mounting truss when they pivot (rework or
+    remove/reposition that truss so the laser movement looks natural).
+  - The user also plans to edit the stage in game and send adjustments (blocks: `//copy` then
+    `//schem save`, diff against `stage.schem`; props are not blocks, so they describe changes
+    and you regenerate).
+- New features requested:
+  - Add a `/rave` command to remove/unset the venue (clears `venue.yml`, stops audio, and
+    despawns client-side props/fixtures without deleting files on the server by hand).
+  - Bass-reactive speakers: make the speaker props bounce/pulse on the bass.
 - Remaining plan phases: WorldGuard region for the venue, DJ NPC, level-of-detail tuning, spark
   profile with a full venue, merge to main.
 
