@@ -1,0 +1,83 @@
+{
+ "textures": {
+  "aperture": "rave:item/aperture",
+  "particle": "rave:item/aperture"
+ },
+ "elements": [
+  {
+   "from": [
+    6.5,
+    7,
+    8
+   ],
+   "to": [
+    9.5,
+    9,
+    8.2
+   ],
+   "shade": false,
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#aperture",
+     "tintindex": 0
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#aperture",
+     "tintindex": 0
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#aperture",
+     "tintindex": 0
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#aperture",
+     "tintindex": 0
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#aperture",
+     "tintindex": 0
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#aperture",
+     "tintindex": 0
+    }
+   }
+  }
+ ]
+}

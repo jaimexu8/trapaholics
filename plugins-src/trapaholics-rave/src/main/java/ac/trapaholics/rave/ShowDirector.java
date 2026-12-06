@@ -22,11 +22,17 @@ import org.bukkit.Particle;
 import org.bukkit.World;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Player;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 // Plays the current track's show to every player whose client has the venue chunk. All effects
 // are sent per player; nothing is placed or spawned in the world.
 final class ShowDirector {
     private static final long TICK_MS = 50;
+    private static final long GLIDE_MS = 400;
+    private static final long GROW_MS = 300;
+    private static final long FADE_MS = 300;
+    private static final int DARK = 0x202020;
 
     private final World world;
     private final Frame frame;
@@ -38,7 +44,8 @@ final class ShowDirector {
     private final double nearRadius;
     private final ShowRunner runner = new ShowRunner();
     private final Map<UUID, Player> viewers = new LinkedHashMap<>();
-    private final Map<String, List<Laser>> lasers = new HashMap<>();
+    private final Map<String, List<Rig>> rigs = new HashMap<>();
+    private final List<ClientEntities.Part> props = new ArrayList<>();
     private final Map<Long, BeaconState> beacons = new LinkedHashMap<>();
 
     private record BeaconState(int x, int y, int z, BlockData glass) {
@@ -54,14 +61,25 @@ final class ShowDirector {
         this.playlist = playlist;
         this.bedrock = bedrock;
         this.nearRadius = nearRadius;
-        fixtures.groups().forEach((name, positions) -> {
-            List<Laser> group = new ArrayList<>();
-            for (double[] local : positions) {
-                double[] at = frame.toWorld(local[0], local[1], local[2]);
-                group.add(new Laser(new ClientEntities.LaserBeam(world, at[0], at[1], at[2])));
+        fixtures.groups().forEach((name, group) -> {
+            List<Rig> list = new ArrayList<>();
+            for (double[] local : group.points()) {
+                list.add(new Rig(group.model(), frame.toWorld(local[0], local[1], local[2])));
             }
-            lasers.put(name, group);
+            rigs.put(name, list);
         });
+        for (Fixtures.Prop prop : fixtures.props()) {
+            double[] at = frame.toWorld(prop.at()[0], prop.at()[1], prop.at()[2]);
+            ClientEntities.Part part = new ClientEntities.Part(world, at[0], at[1], at[2], prop.model(), false);
+            Quaternionf rotation = new Quaternionf().rotateY((float) Math.toRadians(-frame.worldYaw(prop.yaw())));
+            if ("x".equals(prop.axis())) {
+                rotation.rotateZ((float) (Math.PI / 2));
+            } else if ("z".equals(prop.axis())) {
+                rotation.rotateX((float) (Math.PI / 2));
+            }
+            part.pose(rotation, new Vector3f(1), 0);
+            props.add(part);
+        }
     }
 
     World world() {
@@ -79,14 +97,12 @@ final class ShowDirector {
     void addViewer(Player player) {
         if (viewers.isEmpty()) {
             runner.forget();
+            forEachRig(Rig::forget);
         }
         viewers.put(player.getUniqueId(), player);
         if (!bedrock.isBedrock(player)) {
-            forEachLaser(laser -> {
-                if (laser.cue != null) {
-                    ClientEntities.send(player, laser.beam.spawn());
-                }
-            });
+            props.forEach(part -> ClientEntities.send(player, part.spawn()));
+            forEachRig(rig -> ClientEntities.send(player, rig.spawn()));
         }
         beacons.values().forEach(state -> sendBlock(player, state.x, state.y + 1, state.z, state.glass));
     }
@@ -96,11 +112,8 @@ final class ShowDirector {
             return;
         }
         if (!bedrock.isBedrock(player)) {
-            forEachLaser(laser -> {
-                if (laser.cue != null) {
-                    ClientEntities.send(player, laser.beam.remove());
-                }
-            });
+            props.forEach(part -> ClientEntities.send(player, part.remove()));
+            forEachRig(rig -> ClientEntities.send(player, rig.remove()));
         }
         beacons.values().forEach(state -> restoreBlock(player, state));
     }
@@ -120,7 +133,7 @@ final class ShowDirector {
         for (Player player : List.copyOf(viewers.values())) {
             removeViewer(player, true);
         }
-        forEachLaser(Laser::clear);
+        forEachRig(Rig::forget);
         beacons.clear();
     }
 
@@ -133,38 +146,42 @@ final class ShowDirector {
         long at = position.positionMs();
         ShowRunner.Step step = runner.advance(show, position.play(), clock.generation(), clock.paused(), at);
         if (step.reset()) {
-            forEachLaser(this::switchOff);
+            forEachRig(rig -> rig.off(at));
             restoreAllBeacons();
         }
         for (Cue cue : step.cues()) {
             apply(cue, at);
         }
-        forEachLaser(laser -> laser.update(at));
+        forEachRig(rig -> rig.update(at));
     }
 
     private void apply(Cue cue, long at) {
         switch (cue) {
             case Cue.Laser laser -> {
-                List<Laser> group = lasers.getOrDefault(laser.fixtures(), List.of());
+                List<Rig> group = rigs.getOrDefault(laser.fixtures(), List.of());
                 for (int i = 0; i < group.size(); i++) {
                     if (laser.off() || at >= laser.endMs()) {
-                        switchOff(group.get(i));
+                        group.get(i).off(at);
                     } else {
                         group.get(i).start(laser, i, group.size(), at);
                     }
                 }
             }
             case Cue.Beacon beacon -> {
-                for (int[] pos : fixtures.beaconGroup(beacon.fixtures())) {
-                    BlockData glass = (beacon.color().equals("off") ? Material.BLACK_CONCRETE
-                            : Material.valueOf(beacon.color().toUpperCase(Locale.ROOT) + "_STAINED_GLASS")).createBlockData();
-                    BeaconState state = new BeaconState(pos[0], pos[1], pos[2], glass);
-                    beacons.put(key(pos[0], pos[1], pos[2]), state);
-                    viewers.values().forEach(p -> sendBlock(p, state.x, state.y + 1, state.z, glass));
+                BlockData glass = (beacon.color().equals("off") ? Material.BLACK_CONCRETE
+                        : Material.valueOf(beacon.color().toUpperCase(Locale.ROOT) + "_STAINED_GLASS")).createBlockData();
+                for (int[] local : fixtures.beaconGroup(beacon.fixtures())) {
+                    double[] p = frame.toWorld(local[0], local[1], local[2]);
+                    int x = (int) Math.floor(p[0]);
+                    int y = (int) Math.floor(p[1]);
+                    int z = (int) Math.floor(p[2]);
+                    BeaconState state = new BeaconState(x, y, z, glass);
+                    beacons.put(key(x, y, z), state);
+                    viewers.values().forEach(player -> sendBlock(player, state.x, state.y + 1, state.z, glass));
                 }
             }
             case Cue.Firework firework -> {
-                for (double[] local : fixtures.group(firework.fixtures())) {
+                for (double[] local : fixtures.points(firework.fixtures())) {
                     double[] p = frame.toWorld(local[0], local[1] + firework.height(), local[2]);
                     List<Packet<?>> packets = ClientEntities.fireworkBurst(world, p[0], p[1], p[2], firework);
                     viewers.values().forEach(player -> ClientEntities.send(player, packets));
@@ -181,7 +198,7 @@ final class ShowDirector {
                 : null;
         Location venue = new Location(world, frame.x(), frame.y(), frame.z());
         double nearSq = nearRadius * nearRadius;
-        for (double[] local : fixtures.group(cue.fixtures())) {
+        for (double[] local : fixtures.points(cue.fixtures())) {
             double[] p = frame.toWorld(local[0], local[1], local[2]);
             for (Player player : viewers.values()) {
                 if (player.getWorld().equals(world) && player.getLocation().distanceSquared(venue) <= nearSq) {
@@ -190,15 +207,6 @@ final class ShowDirector {
                 }
             }
         }
-    }
-
-    private void switchOff(Laser laser) {
-        if (laser.cue == null) {
-            return;
-        }
-        Packet<?> remove = laser.beam.remove();
-        forEachJavaViewer(player -> ClientEntities.send(player, remove));
-        laser.clear();
     }
 
     private void restoreAllBeacons() {
@@ -222,71 +230,195 @@ final class ShowDirector {
         return ((long) x & 0x3FFFFFF) << 38 | ((long) z & 0x3FFFFFF) << 12 | (y & 0xFFF);
     }
 
-    private void forEachLaser(Consumer<Laser> action) {
-        lasers.values().forEach(group -> group.forEach(action));
+    private void forEachRig(Consumer<Rig> action) {
+        rigs.values().forEach(group -> group.forEach(action));
     }
 
-    private void forEachJavaViewer(Consumer<Player> action) {
+    private void sendToJava(List<Packet<?>> packets) {
+        if (packets.isEmpty()) {
+            return;
+        }
         for (Player player : viewers.values()) {
             if (!bedrock.isBedrock(player)) {
-                action.accept(player);
+                ClientEntities.send(player, packets);
             }
         }
     }
 
-    private final class Laser {
-        final ClientEntities.LaserBeam beam;
-        Cue.Laser cue;
-        int index;
-        int count;
-        long nextKeyMs;
+    // One fixture: a beam plus, for modelled fixtures, the housing parts that turn with it.
+    // Changes between cues glide and crossfade; beams grow out of the lens and shrink back in.
+    private final class Rig {
+        private final ClientEntities.Part beam;
+        private final double beamScale;
+        private final List<ClientEntities.Part> heads = new ArrayList<>();
+        private final List<ClientEntities.Part> lenses = new ArrayList<>();
+        private final ClientEntities.Part yoke;
+        private Cue.Laser cue;
+        private int index;
+        private int count;
+        private boolean beamShown;
+        private long glideEndMs;
+        private long nextKeyMs = Long.MAX_VALUE;
+        private long removeAtMs = Long.MAX_VALUE;
+        private int colorFrom = DARK;
+        private int colorTo = DARK;
+        private long colorStartMs = Long.MIN_VALUE / 2;
+        private int shownColor = DARK;
+        private LaserMotion.Aim aim;
 
-        Laser(ClientEntities.LaserBeam beam) {
-            this.beam = beam;
+        Rig(String model, double[] at) {
+            boolean head = "moving_head".equals(model);
+            beam = new ClientEntities.Part(world, at[0], at[1], at[2], head ? "spot_beam" : "laser_beam", true);
+            beamScale = head ? 4 : 8;
+            aim = new LaserMotion.Aim(0, head ? 45 : -30);
+            if (head) {
+                yoke = new ClientEntities.Part(world, at[0], at[1], at[2], "moving_head_base", false);
+                heads.add(new ClientEntities.Part(world, at[0], at[1], at[2], "moving_head", false));
+                lenses.add(new ClientEntities.Part(world, at[0], at[1], at[2], "moving_head_lens", true));
+            } else {
+                yoke = null;
+                if ("laser".equals(model)) {
+                    heads.add(new ClientEntities.Part(world, at[0], at[1], at[2], "laser_emitter", false));
+                    lenses.add(new ClientEntities.Part(world, at[0], at[1], at[2], "laser_aperture", true));
+                }
+            }
+            lenses.forEach(lens -> lens.color(DARK));
+            poseHousing(0);
+        }
+
+        List<Packet<?>> spawn() {
+            List<Packet<?>> packets = new ArrayList<>();
+            housing().forEach(part -> packets.addAll(part.spawn()));
+            if (beamShown) {
+                packets.addAll(beam.spawn());
+            }
+            return packets;
+        }
+
+        List<Packet<?>> remove() {
+            List<Packet<?>> packets = new ArrayList<>();
+            housing().forEach(part -> packets.add(part.remove()));
+            if (beamShown) {
+                packets.add(beam.remove());
+            }
+            return packets;
+        }
+
+        void forget() {
+            cue = null;
+            beamShown = false;
+            nextKeyMs = Long.MAX_VALUE;
+            removeAtMs = Long.MAX_VALUE;
+            colorFrom = DARK;
+            colorTo = DARK;
+            setColor(DARK);
         }
 
         void start(Cue.Laser laser, int i, int n, long at) {
-            boolean wasOn = cue != null;
+            colorFrom = shownColor;
+            colorTo = Colors.rgbOfDye(laser.color());
+            colorStartMs = at;
             cue = laser;
             index = i;
             count = n;
-            beam.style(laser.color(), laser.length(), laser.glow(), Colors.rgbOfDye(laser.color()));
-            LaserMotion.Aim aim = LaserMotion.at(laser, i, n, at - laser.atMs());
-            beam.aim(frame.worldYaw(aim.yaw()), aim.pitch(), laser.length(), laser.width(), 0);
-            if (wasOn) {
-                List<Packet<?>> changes = beam.changes();
-                forEachJavaViewer(player -> ClientEntities.send(player, changes));
-            } else {
-                List<Packet<?>> spawn = beam.spawn();
-                forEachJavaViewer(player -> ClientEntities.send(player, spawn));
+            removeAtMs = Long.MAX_VALUE;
+            if (beamShown) {
+                glideEndMs = at + GLIDE_MS;
+                nextKeyMs = at;
+                return;
             }
-            nextKeyMs = laser.motion() == Cue.Motion.SWEEP ? at + TICK_MS : Long.MAX_VALUE;
+            poseBeam(0.01, 0);
+            beam.color(shownColor);
+            sendToJava(beam.spawn());
+            beamShown = true;
+            glideEndMs = at + GROW_MS;
+            nextKeyMs = at + TICK_MS;
         }
 
-        void update(long at) {
+        void off(long at) {
             if (cue == null) {
                 return;
             }
-            if (at >= cue.endMs()) {
-                switchOff(this);
-                return;
-            }
-            if (at < nextKeyMs) {
-                return;
-            }
-            long elapsed = at - cue.atMs();
-            long turn = LaserMotion.nextTurn(cue, index, elapsed);
-            LaserMotion.Aim aim = LaserMotion.at(cue, index, count, turn);
-            int ticks = (int) Math.max(1, Math.round((turn - elapsed) / (double) TICK_MS));
-            beam.aim(frame.worldYaw(aim.yaw()), aim.pitch(), cue.length(), cue.width(), ticks);
-            List<Packet<?>> changes = beam.changes();
-            forEachJavaViewer(player -> ClientEntities.send(player, changes));
-            nextKeyMs = cue.atMs() + turn;
-        }
-
-        void clear() {
             cue = null;
             nextKeyMs = Long.MAX_VALUE;
+            colorFrom = shownColor;
+            colorTo = DARK;
+            colorStartMs = at;
+            poseBeam(0.01, ticks(FADE_MS));
+            removeAtMs = at + FADE_MS;
+        }
+
+        void update(long at) {
+            if (cue != null && at >= cue.endMs()) {
+                off(at);
+            }
+            if (at >= removeAtMs) {
+                sendToJava(List.of(beam.remove()));
+                beamShown = false;
+                removeAtMs = Long.MAX_VALUE;
+            }
+            setColor(Colors.lerp(colorFrom, colorTo, (double) (at - colorStartMs) / FADE_MS));
+            if (cue != null && at >= nextKeyMs) {
+                long elapsed = at - cue.atMs();
+                long target = glideEndMs > at ? glideEndMs - cue.atMs() : LaserMotion.nextTurn(cue, index, elapsed);
+                if (target == Long.MAX_VALUE) {
+                    nextKeyMs = Long.MAX_VALUE;
+                } else {
+                    int ticks = ticks(target - elapsed);
+                    aim = LaserMotion.at(cue, index, count, target);
+                    poseBeam(cue.length(), ticks);
+                    poseHousing(ticks);
+                    nextKeyMs = cue.atMs() + target;
+                }
+            }
+            List<Packet<?>> packets = new ArrayList<>();
+            housing().forEach(part -> packets.addAll(part.changes()));
+            if (beamShown) {
+                packets.addAll(beam.changes());
+            } else {
+                beam.changes();
+            }
+            sendToJava(packets);
+        }
+
+        private void setColor(int rgb) {
+            if (rgb == shownColor) {
+                return;
+            }
+            shownColor = rgb;
+            beam.color(rgb);
+            lenses.forEach(lens -> lens.color(rgb));
+        }
+
+        private void poseBeam(double length, int ticks) {
+            float width = (float) ((cue != null ? cue.width() : 0.15) * beamScale);
+            beam.pose(rotation(aim.pitch()), new Vector3f(width, width, (float) length), ticks);
+        }
+
+        private void poseHousing(int ticks) {
+            Quaternionf rotation = rotation(aim.pitch());
+            heads.forEach(part -> part.pose(rotation, new Vector3f(1), ticks));
+            lenses.forEach(part -> part.pose(rotation, new Vector3f(1), ticks));
+            if (yoke != null) {
+                yoke.pose(rotation(0), new Vector3f(1), ticks);
+            }
+        }
+
+        private Quaternionf rotation(double pitch) {
+            return ClientEntities.aim(frame.worldYaw(aim.yaw()), pitch);
+        }
+
+        private List<ClientEntities.Part> housing() {
+            List<ClientEntities.Part> parts = new ArrayList<>(heads);
+            parts.addAll(lenses);
+            if (yoke != null) {
+                parts.add(yoke);
+            }
+            return parts;
+        }
+
+        private static int ticks(long ms) {
+            return (int) Math.max(1, Math.round(ms / (double) TICK_MS));
         }
     }
 }

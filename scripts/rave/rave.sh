@@ -4,6 +4,8 @@
 # Usage: scripts/rave/rave.sh add <id> <file.mp3> [--title T] [--artist A]
 #        scripts/rave/rave.sh analyze <id>
 #        scripts/rave/rave.sh compose <id> [--force]
+#        scripts/rave/rave.sh assets
+#        scripts/rave/rave.sh stage
 #        scripts/rave/rave.sh sync
 #
 # After adding tracks: list them under `playlist` in
@@ -16,7 +18,7 @@ IMAGE="trapaholics-rave-tools:1"
 
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 command -v docker >/dev/null || die "docker is required"
-[[ $# -ge 1 ]] || die "usage: $0 add <id> <file> [--title T] [--artist A] | analyze <id> | compose <id> [--force] | sync"
+[[ $# -ge 1 ]] || die "usage: $0 add <id> <file> [--title T] [--artist A] | analyze <id> | compose <id> [--force] | assets | stage | sync"
 
 docker build -q -t "$IMAGE" "$ROOT/scripts/rave" >/dev/null
 

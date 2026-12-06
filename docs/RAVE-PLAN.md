@@ -145,11 +145,17 @@ All internals use is in one class, `ClientEntities`.
   data folder, not templated), in the survival overworld near spawn. The audio
   radius (64) comes from `tracks.yml`; listeners keep hearing until
   `exit-margin` (16) blocks past it. The stage faces the way the admin looked
-  when running `/rave setvenue`.
-- **Fixtures** (`fixtures.yml` in the data folder, seeded with a default
-  layout): named groups of positions relative to the venue (x right, y up, z
-  forward), and beacon groups of absolute beacon block positions, added with
-  `/rave beacon add <group>` while looking at a beacon.
+  when running `/rave place` or `/rave setvenue`, snapped to a quarter turn.
+- **Stage** (`scripts/rave/stage.py`): one layout generates both
+  `stage.schem` (blocks, stored facing south, pasted by `/rave place` through
+  FAWE and rotated to the venue's facing) and `fixtures.yml`: effect groups
+  (`laser` and `moving_head` groups get modelled rigs), the beacons built into
+  the stage, and the truss and speaker props. All positions are relative to the
+  venue (x right, y up, z forward).
+- **Models** (`scripts/rave/assets.py` into `resourcepack/assets/rave/`):
+  beacon-style beams (an opaque core inside a translucent glow, with a
+  scrolling texture), laser projectors, moving heads (yoke, head and lens),
+  speakers and truss. Tinted parts take their color from `custom_model_data`.
 - **Viewers and listeners** (Paper's chunk-send events, plus a check every 10
   ticks to catch anything missed):
   - *viewer*: the venue's anchor chunk has been sent to the player
@@ -173,11 +179,16 @@ All internals use is in one class, `ClientEntities`.
   that were missed are skipped.
 - **ShowDirector** and **ClientEntities**: every effect is packets per viewer;
   nothing is spawned or placed in the world.
-  - Lasers: one block display per fixture (colored concrete, full brightness,
-    view range 5, so about 320 blocks), stretched into a thin beam and rotated
-    by a quaternion. A sweep is a triangle wave, so the plugin sends only the
-    turning points and lets the client's transform interpolation move the beam
-    between them; `LaserMotion` computes the turning points.
+  - Rigs: item displays (view range 5, so about 320 blocks). A laser is a
+    projector, its aperture and a beam; a moving head is a yoke that turns with
+    the yaw, a head and lens that turn with yaw and pitch, and a wide beam.
+    A sweep is a triangle wave, so the plugin sends only the turning points and
+    lets the client's transform interpolation move everything between them;
+    `LaserMotion` computes the turning points.
+  - Transitions: a new cue glides from the current aim over 400 ms and
+    crossfades the color over 300 ms; beams grow out of the lens when they
+    switch on and shrink back in when they switch off.
+  - Props: static item displays sent to each Java viewer.
   - Fireworks: a rocket spawned at the burst point, exploded at once (entity
     event 17) and removed, so the burst lands exactly on the cue.
   - Beacons: client-side block changes above each beacon (stained glass, or
@@ -186,8 +197,7 @@ All internals use is in one class, `ClientEntities`.
   - Bedrock players (Floodgate) don't get the display-entity packets;
     fireworks, beacons and particles go to everyone.
 - **Commands** (`trapaholics.rave.admin`): `/rave status`, `skip`, `pause`,
-  `resume`, `goto <track> [seconds]`, `setvenue`, `beacon add|clear <group>`,
-  `reload`.
+  `resume`, `goto <track> [seconds]`, `place`, `setvenue`, `reload`.
 
 ### 4. Venue build and server config
 

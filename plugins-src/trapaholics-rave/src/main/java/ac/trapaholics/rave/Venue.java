@@ -26,9 +26,24 @@ record Venue(String world, double x, double y, double z, double yaw) {
                 yaml.getDouble("yaw")));
     }
 
+    // Snapped to the center of the block the player stands in and to the nearest quarter turn,
+    // so the stage schematic and the fixtures line up with the block grid.
     static Venue of(Location location) {
-        return new Venue(location.getWorld().getName(), location.getX(), location.getY(), location.getZ(),
-                location.getYaw());
+        double yaw = Math.floorMod(Math.round(location.getYaw() / 90.0), 4) * 90.0;
+        return new Venue(location.getWorld().getName(), location.getBlockX() + 0.5, location.getBlockY(),
+                location.getBlockZ() + 0.5, yaw);
+    }
+
+    int blockX() {
+        return (int) Math.floor(x);
+    }
+
+    int blockY() {
+        return (int) Math.floor(y);
+    }
+
+    int blockZ() {
+        return (int) Math.floor(z);
     }
 
     void save(File file) throws IOException {

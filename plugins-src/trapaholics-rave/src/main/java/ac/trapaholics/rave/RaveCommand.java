@@ -1,19 +1,21 @@
 package ac.trapaholics.rave;
 
+import com.sk89q.worldedit.WorldEditException;
+import java.io.File;
 import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.Material;
-import org.bukkit.block.Block;
+import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Player;
 
 final class RaveCommand implements TabExecutor {
-    private static final List<String> SUBCOMMANDS = List.of("status", "skip", "pause", "resume", "goto", "setvenue", "beacon", "reload");
+    private static final List<String> SUBCOMMANDS = List.of("status", "skip", "pause", "resume", "goto", "setvenue", "place", "reload");
 
     private final RavePlugin plugin;
 
@@ -33,13 +35,7 @@ final class RaveCommand implements TabExecutor {
                 status(sender);
             }
             case "setvenue" -> setVenue(sender);
-            case "beacon" -> {
-                if (args.length < 3 || !(args[1].equals("add") || args[1].equals("clear"))) {
-                    error(sender, "Usage: /rave beacon <add|clear> <group>");
-                    return true;
-                }
-                beacon(sender, args[1], args[2]);
-            }
+            case "place" -> place(sender, args);
             case "skip", "pause", "resume", "goto" -> {
                 Optional<Playlist> playlist = plugin.playlist();
                 if (playlist.isEmpty()) {
@@ -105,28 +101,49 @@ final class RaveCommand implements TabExecutor {
         status(sender);
     }
 
-    private void beacon(CommandSender sender, String action, String group) {
-        try {
-            if (action.equals("clear")) {
-                plugin.clearBeacons(group);
-                sender.sendMessage(Component.text("Cleared beacon group " + group, NamedTextColor.GRAY));
-                return;
-            }
-            if (!(sender instanceof Player player)) {
-                error(sender, "Run /rave beacon add in game, looking at a beacon.");
-                return;
-            }
-            Block target = player.getTargetBlockExact(20);
-            if (target == null || target.getType() != Material.BEACON) {
-                error(sender, "Look at a beacon (within 20 blocks).");
-                return;
-            }
-            plugin.addBeacon(group, target.getX(), target.getY(), target.getZ());
-            sender.sendMessage(Component.text("Added beacon at %d %d %d to group %s"
-                    .formatted(target.getX(), target.getY(), target.getZ(), group), NamedTextColor.GRAY));
-        } catch (IOException e) {
-            error(sender, "Could not save fixtures.yml: " + e.getMessage());
+    private void place(CommandSender sender, String[] args) {
+        if (plugin.getServer().getPluginManager().getPlugin("FastAsyncWorldEdit") == null) {
+            error(sender, "FastAsyncWorldEdit is needed to build the stage.");
+            return;
         }
+        File schematic = plugin.stageSchematic();
+        if (!schematic.isFile()) {
+            error(sender, "stage.schem is missing from the plugin folder.");
+            return;
+        }
+        Player player = sender instanceof Player p ? p : null;
+        Venue venue;
+        if (args.length == 6) {
+            World world = plugin.getServer().getWorld(args[1]);
+            if (world == null) {
+                error(sender, "Unknown world " + args[1]);
+                return;
+            }
+            try {
+                venue = Venue.of(new Location(world, Double.parseDouble(args[2]), Double.parseDouble(args[3]),
+                        Double.parseDouble(args[4]), Float.parseFloat(args[5]), 0));
+            } catch (NumberFormatException e) {
+                error(sender, "x, y, z and facing must be numbers.");
+                return;
+            }
+        } else if (args.length == 1 && player != null) {
+            venue = Venue.of(player.getLocation());
+        } else {
+            error(sender, "Usage: /rave place, standing at the front center of the stage facing the crowd, "
+                    + "or /rave place <world> <x> <y> <z> <facing yaw>");
+            return;
+        }
+        World world = venue.bukkitWorld().orElseThrow();
+        try {
+            int changed = StageBuilder.paste(schematic, world, venue, player);
+            plugin.setVenue(venue);
+            sender.sendMessage(Component.text("Built the stage (%d blocks changed).%s".formatted(changed,
+                    player == null ? "" : " //undo removes it."), NamedTextColor.GRAY));
+        } catch (IOException | WorldEditException e) {
+            error(sender, "Could not build the stage: " + e.getMessage());
+            return;
+        }
+        status(sender);
     }
 
     private void status(CommandSender sender) {
@@ -160,9 +177,6 @@ final class RaveCommand implements TabExecutor {
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 1) {
             return SUBCOMMANDS.stream().filter(s -> s.startsWith(args[0])).toList();
-        }
-        if (args.length == 2 && args[0].equals("beacon")) {
-            return List.of("add", "clear").stream().filter(s -> s.startsWith(args[1])).toList();
         }
         if (args.length == 2 && args[0].equals("goto")) {
             return plugin.playlist().map(p -> p.tracks().stream().map(Track::id).filter(id -> id.startsWith(args[1])).toList())

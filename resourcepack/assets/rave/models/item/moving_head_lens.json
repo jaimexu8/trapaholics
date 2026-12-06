@@ -1,0 +1,33 @@
+{
+ "textures": {
+  "lens": "rave:item/lens",
+  "particle": "rave:item/lens"
+ },
+ "elements": [
+  {
+   "from": [
+    4.5,
+    4.5,
+    13
+   ],
+   "to": [
+    11.5,
+    11.5,
+    13.3
+   ],
+   "shade": false,
+   "faces": {
+    "south": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#lens",
+     "tintindex": 0
+    }
+   }
+  }
+ ]
+}

@@ -45,9 +45,6 @@ public final class RavePlugin extends JavaPlugin implements Listener {
     @Override
     public void onEnable() {
         saveDefaultConfig();
-        if (!new File(getDataFolder(), "fixtures.yml").isFile()) {
-            saveResource("fixtures.yml", false);
-        }
         bedrock = BedrockCheck.detect();
         clock = loadClock();
         load();
@@ -292,14 +289,8 @@ public final class RavePlugin extends JavaPlugin implements Listener {
         load();
     }
 
-    void addBeacon(String group, int x, int y, int z) throws IOException {
-        Fixtures.addBeacon(new File(getDataFolder(), "fixtures.yml"), group, x, y, z);
-        load();
-    }
-
-    void clearBeacons(String group) throws IOException {
-        Fixtures.clearBeacons(new File(getDataFolder(), "fixtures.yml"), group);
-        load();
+    File stageSchematic() {
+        return new File(getDataFolder(), "stage.schem");
     }
 
     void saveClock() {

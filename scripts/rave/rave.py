@@ -9,6 +9,10 @@
   rave.py compose <id> [--force]
       Write a baseline rave/tracks/<id>/show.yml from the analysis, then sync.
       Refuses to overwrite an existing show unless --force.
+  rave.py assets
+      Write the stage's custom models and textures into the Java pack (assets/rave/).
+  rave.py stage
+      Write the stage schematic and fixtures.yml into the plugin's config.
   rave.py sync
       Regenerate the Java sounds.json, the Bedrock sound_definitions.json and
       the plugin's tracks.yml from every rave/tracks/*/track.json, and copy
@@ -236,6 +240,8 @@ def main() -> None:
     p_compose = sub.add_parser("compose")
     p_compose.add_argument("id")
     p_compose.add_argument("--force", action="store_true")
+    sub.add_parser("assets")
+    sub.add_parser("stage")
     sub.add_parser("sync")
     args = parser.parse_args()
     if args.command == "add":
@@ -244,6 +250,12 @@ def main() -> None:
         analyze_track(args.id)
     elif args.command == "compose":
         compose_track(args.id, args.force)
+    elif args.command == "assets":
+        import assets
+        assets.build()
+    elif args.command == "stage":
+        import stage
+        stage.build()
     else:
         sync()
 

@@ -2,28 +2,29 @@ package ac.trapaholics.rave;
 
 import ac.trapaholics.rave.show.Cue;
 import com.mojang.math.Transformation;
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.CustomModelData;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
+import net.kyori.adventure.key.Key;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundEntityEventPacket;
 import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Brightness;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.phys.Vec3;
 import org.bukkit.Color;
 import org.bukkit.FireworkEffect;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.craftbukkit.CraftWorld;
-import org.bukkit.craftbukkit.block.data.CraftBlockData;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
 import org.bukkit.entity.Player;
@@ -49,35 +50,33 @@ final class ClientEntities {
         packets.forEach(packet -> send(player, packet));
     }
 
-    static final class LaserBeam {
-        private final Display.BlockDisplay entity;
+    // An item display showing one of the resource pack's rave models. Models are built around
+    // the entity origin and face +z; tinted models take their color from custom_model_data.
+    static final class Part {
+        // The item display renderer turns models half a turn around y; this undoes it.
+        private static final Quaternionf UNFLIP = new Quaternionf().rotateY((float) Math.PI);
 
-        LaserBeam(World world, double x, double y, double z) {
-            ServerLevel level = ((CraftWorld) world).getHandle();
-            entity = new Display.BlockDisplay(EntityTypes.BLOCK_DISPLAY, level);
+        private final Display.ItemDisplay entity;
+        private final String model;
+
+        Part(World world, double x, double y, double z, String model, boolean fullBright) {
+            this.model = model;
+            entity = new Display.ItemDisplay(EntityTypes.ITEM_DISPLAY, ((CraftWorld) world).getHandle());
             entity.setPos(x, y, z);
-            entity.setBrightnessOverride(Brightness.FULL_BRIGHT);
+            entity.setItemTransform(ItemDisplayContext.NONE);
             entity.setViewRange(VIEW_RANGE);
+            if (fullBright) {
+                entity.setBrightnessOverride(Brightness.FULL_BRIGHT);
+            }
+            entity.setItemStack(item(null));
         }
 
-        void style(String dye, double length, boolean glow, int glowRgb) {
-            Material concrete = Material.valueOf(dye.toUpperCase(Locale.ROOT) + "_CONCRETE");
-            entity.setBlockState(((CraftBlockData) concrete.createBlockData()).getState());
-            entity.setGlowingTag(glow);
-            entity.setGlowColorOverride(glow ? glowRgb : -1);
-            entity.setWidth((float) length * 2);
-            entity.setHeight((float) length * 2);
+        void color(int rgb) {
+            entity.setItemStack(item(rgb));
         }
 
-        // yaw and pitch are Minecraft angles (yaw 0 = south, pitch -90 = straight up).
-        void aim(double yaw, double pitch, double length, double width, int interpolationTicks) {
-            Quaternionf rotation = new Quaternionf()
-                    .rotateY((float) Math.toRadians(-yaw))
-                    .rotateX((float) Math.toRadians(pitch));
-            float half = (float) width / 2;
-            Vector3f translation = rotation.transform(new Vector3f(-half, -half, 0));
-            Vector3f scale = new Vector3f((float) width, (float) width, (float) length);
-            entity.setTransformation(new Transformation(translation, rotation, scale, new Quaternionf()));
+        void pose(Quaternionf rotation, Vector3f scale, int interpolationTicks) {
+            entity.setTransformation(new Transformation(new Vector3f(), rotation, scale, UNFLIP));
             entity.setTransformationInterpolationDuration(interpolationTicks);
             entity.setTransformationInterpolationDelay(0);
         }
@@ -101,6 +100,21 @@ final class ClientEntities {
         Packet<?> remove() {
             return new ClientboundRemoveEntitiesPacket(entity.getId());
         }
+
+        private net.minecraft.world.item.ItemStack item(Integer rgb) {
+            ItemStack item = ItemStack.of(Material.PAPER);
+            item.setData(DataComponentTypes.ITEM_MODEL, Key.key("rave", model));
+            if (rgb != null) {
+                item.setData(DataComponentTypes.CUSTOM_MODEL_DATA,
+                        CustomModelData.customModelData().addColor(Color.fromRGB(rgb)).build());
+            }
+            return CraftItemStack.asNMSCopy(item);
+        }
+    }
+
+    // yaw and pitch are Minecraft angles (yaw 0 = south, pitch -90 = straight up).
+    static Quaternionf aim(double yaw, double pitch) {
+        return new Quaternionf().rotateY((float) Math.toRadians(-yaw)).rotateX((float) Math.toRadians(pitch));
     }
 
     // Spawns a rocket at the burst point, explodes it at once, and removes it.

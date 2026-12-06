@@ -46,6 +46,18 @@ public final class Colors {
         return rgb;
     }
 
+    // Blends channel by channel; t is clamped to [0, 1].
+    public static int lerp(int from, int to, double t) {
+        double u = Math.max(0, Math.min(1, t));
+        int rgb = 0;
+        for (int shift = 16; shift >= 0; shift -= 8) {
+            int a = from >> shift & 0xFF;
+            int b = to >> shift & 0xFF;
+            rgb |= (int) Math.round(a + (b - a) * u) << shift;
+        }
+        return rgb;
+    }
+
     // A dye name or #rrggbb.
     public static int parseRgb(String value) {
         if (value.startsWith("#") && value.length() == 7) {
