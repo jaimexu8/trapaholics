@@ -34,8 +34,10 @@ final class ShowDirector {
     private static final long FADE_MS = 300;
     private static final int DARK = 0x202020;
 
-    private static final float SPEAKER_BOUNCE = 0.14f;
-    private static final float SPEAKER_PULSE = 0.22f;
+    // Kick forward and tip; no Y-scale (that made stacked cabinets clip into each other).
+    private static final float SPEAKER_LIFT = 0.04f;
+    private static final float SPEAKER_KICK = 0.10f;
+    private static final float SPEAKER_TIP_DEG = 5f;
     private static final int SPEAKER_TICKS = 2;
 
     private final World world;
@@ -178,11 +180,13 @@ final class ShowDirector {
         if (speakers.isEmpty()) {
             return;
         }
-        Vector3f translation = new Vector3f(0, level * SPEAKER_BOUNCE, 0);
-        Vector3f scale = new Vector3f(1, 1 + level * SPEAKER_PULSE, 1);
+        Vector3f translation = new Vector3f(0, level * SPEAKER_LIFT, level * SPEAKER_KICK);
+        Vector3f scale = new Vector3f(1);
         List<Packet<?>> packets = new ArrayList<>();
         for (Speaker speaker : speakers) {
-            speaker.part().pose(translation, speaker.rotation(), scale, SPEAKER_TICKS);
+            Quaternionf rotation = new Quaternionf(speaker.rotation())
+                    .rotateX((float) Math.toRadians(-level * SPEAKER_TIP_DEG));
+            speaker.part().pose(translation, rotation, scale, SPEAKER_TICKS);
             packets.addAll(speaker.part().changes());
         }
         sendToJava(packets);
@@ -283,6 +287,7 @@ final class ShowDirector {
     private final class Rig {
         private final ClientEntities.Part beam;
         private final double beamScale;
+        private final boolean pitchHeads;
         private final List<ClientEntities.Part> heads = new ArrayList<>();
         private final List<ClientEntities.Part> lenses = new ArrayList<>();
         private final ClientEntities.Part yoke;
@@ -301,6 +306,9 @@ final class ShowDirector {
 
         Rig(String model, double[] at) {
             boolean head = "moving_head".equals(model);
+            // Moving-head cabinets pitch; laser bodies stay level on their posts so upward
+            // aim does not swing the housing into the mount (only aperture + beam pitch).
+            pitchHeads = head;
             beam = new ClientEntities.Part(world, at[0], at[1], at[2], head ? "spot_beam" : "laser_beam", true);
             beamScale = head ? 4 : 8;
             aim = new LaserMotion.Aim(0, head ? 45 : -30);
@@ -429,11 +437,12 @@ final class ShowDirector {
         }
 
         private void poseHousing(int ticks) {
-            Quaternionf rotation = rotation(aim.pitch());
-            heads.forEach(part -> part.pose(rotation, new Vector3f(1), ticks));
-            lenses.forEach(part -> part.pose(rotation, new Vector3f(1), ticks));
+            Quaternionf pitched = rotation(aim.pitch());
+            Quaternionf yawOnly = rotation(0);
+            heads.forEach(part -> part.pose(pitchHeads ? pitched : yawOnly, new Vector3f(1), ticks));
+            lenses.forEach(part -> part.pose(pitched, new Vector3f(1), ticks));
             if (yoke != null) {
-                yoke.pose(rotation(0), new Vector3f(1), ticks);
+                yoke.pose(yawOnly, new Vector3f(1), ticks);
             }
         }
 

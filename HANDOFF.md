@@ -91,9 +91,10 @@ Open feedback and next steps:
   (blocks: `//copy` then `//schem save`, diff against `stage.schem`; props are not blocks, so
   they describe changes and you regenerate). Keep all current stage elements; more detail can
   be added.
-- Done since the last handoff: `/rave unsetvenue`; stage floor (polished blackstone deck + front
-  step apron); laser mount reworked (vertical posts under lasers removed, rail behind them);
-  bass-reactive speaker bounce (`analyze` writes `bass`, `sync` copies `bass/<id>.yml`).
+- Done since the last handoff: `/rave unsetvenue`; raised stage deck at u=1 with plinth + front
+  stairs (re-`/rave place` required for blocks); laser posts restored from the deck (emitter body
+  stays level; only aperture/beam pitch); bass speakers kick forward/tip (no Y-scale). After any
+  stage.py change, regenerate and re-place.
 - Remaining plan phases: WorldGuard region for the venue, DJ NPC, level-of-detail tuning, spark
   profile with a full venue, merge to main. After a stage change on a live venue, re-run
   `/rave place` (or paste) so the new schem replaces the old blocks.

@@ -4,8 +4,8 @@ always line up.
 
 Coordinates are relative to the venue point (the block the admin stands on with /rave setvenue):
 r to the right, u up, f forward (towards the crowd). The stage sits behind the point (f <= 0)
-with a one-block apron of steps at f = 1. The schematic is stored facing south (forward = +z,
-right = -x); the plugin rotates it to the venue's facing.
+with a raised walkable deck at u = 1 and stairs at f = 1. The schematic is stored facing south
+(forward = +z, right = -x); the plugin rotates it to the venue's facing.
 """
 
 import gzip
@@ -21,12 +21,13 @@ R_MIN, R_MAX = -14, 14
 F_MIN, F_MAX = -11, 1
 U_MIN, U_MAX = -1, 12
 
+# Beacons sit in the raised deck.
 BEACONS = [(-12, -9), (12, -9), (-5, -10), (5, -10)]
 LASERS = [(-6, 3, 0), (-2, 3, 0), (2, 3, 0), (6, 3, 0)]
 # Moving heads hang under the front truss: its bottom chord is at 11.5 - 5/16 and the yoke
 # reaches 9/16 above the head's pivot.
 HEADS = [(r, 10.625, -1) for r in (-9, -3, 3, 9)]
-MORTARS = [(-10, 0, 0), (10, 0, 0)]
+MORTARS = [(-10, 1, 0), (10, 1, 0)]
 
 
 def block_at(r: int, u: int, f: int) -> str:
@@ -36,11 +37,17 @@ def block_at(r: int, u: int, f: int) -> str:
             return "minecraft:air"
         return "minecraft:iron_block" if near_beacon else "minecraft:polished_blackstone_bricks"
     if f == 1:
+        # Front steps from the crowd up onto the raised deck.
         if u == 0 and abs(r) < R_MAX:
             return ("minecraft:polished_blackstone_stairs[facing=south,half=bottom,shape=straight,"
                     "waterlogged=false]")
         return "minecraft:air"
     if u == 0:
+        # Plinth under the raised deck so the stage reads as a platform, not flush ground.
+        if abs(r) == R_MAX or f == F_MIN:
+            return "minecraft:gray_concrete"
+        return "minecraft:black_concrete"
+    if u == 1:
         if (r, f) in BEACONS:
             return "minecraft:beacon"
         if f == 0 and r % 4 == 0:
@@ -48,14 +55,14 @@ def block_at(r: int, u: int, f: int) -> str:
         if abs(r) == R_MAX or f in (F_MIN, 0):
             return "minecraft:gray_concrete"
         return "minecraft:polished_blackstone"
-    if f == F_MIN and 1 <= u <= 9:
-        if u == 9:
+    if f == F_MIN and 2 <= u <= 10:
+        if u == 10:
             return "minecraft:polished_blackstone_bricks"
         return "minecraft:black_concrete"
     if -3 <= r <= 3 and -6 <= f <= -5:
-        if u == 1:
-            return "minecraft:black_concrete"
         if u == 2:
+            return "minecraft:black_concrete"
+        if u == 3:
             return "minecraft:polished_blackstone_slab[type=bottom,waterlogged=false]"
     return "minecraft:air"
 
@@ -75,13 +82,13 @@ def props() -> list[dict]:
     for r in (-13, 13):
         for f in range(-9, -1):
             truss(r, 11.5, f, "z")
-    # Mounting rail behind the lasers (same height as the pivots). Vertical posts under the
-    # lasers were removed: upward pitch swung the emitter body into them.
-    for r in range(-6, 7):
-        truss(r, 3.0, -0.5, "x")
+    # Vertical posts from the raised deck up to each laser. The emitter body no longer pitches
+    # (only the aperture and beam do), so these no longer clip into the swing.
+    for r, _, f in LASERS:
+        truss(r, 2.5, f, "y")
     for side in (-1, 1):
         for r in (11 * side, 12 * side):
-            for u in range(1, 5):
+            for u in range(2, 6):
                 items.append({"model": "speaker", "at": [r, u + 0.5, -2], "yaw": 0})
     return items
 
@@ -100,10 +107,10 @@ def fixtures_yaml() -> str:
         f"  mortars: {{points: {points(MORTARS)}}}",
         f"  mortars_left: {{points: {points(MORTARS[:1])}}}",
         f"  mortars_right: {{points: {points(MORTARS[1:])}}}",
-        "  stage: {points: [[0, 2, 0]]}",
+        "  stage: {points: [[0, 3, 0]]}",
         "# Beacon blocks built into the stage; the show recolors their beams.",
         "beacons:",
-        f"  beacons: {points([(r, 0, f) for r, f in BEACONS])}",
+        f"  beacons: {points([(r, 1, f) for r, f in BEACONS])}",
         "# Decorations shown by the plugin (Java only).",
         "props:",
     ]

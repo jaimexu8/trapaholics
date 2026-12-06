@@ -4,13 +4,13 @@
 groups:
   lasers: {model: laser, points: [[-6, 3, 0], [-2, 3, 0], [2, 3, 0], [6, 3, 0]]}
   heads: {model: moving_head, points: [[-9, 10.625, -1], [-3, 10.625, -1], [3, 10.625, -1], [9, 10.625, -1]]}
-  mortars: {points: [[-10, 0, 0], [10, 0, 0]]}
-  mortars_left: {points: [[-10, 0, 0]]}
-  mortars_right: {points: [[10, 0, 0]]}
-  stage: {points: [[0, 2, 0]]}
+  mortars: {points: [[-10, 1, 0], [10, 1, 0]]}
+  mortars_left: {points: [[-10, 1, 0]]}
+  mortars_right: {points: [[10, 1, 0]]}
+  stage: {points: [[0, 3, 0]]}
 # Beacon blocks built into the stage; the show recolors their beams.
 beacons:
-  beacons: [[-12, 0, -9], [12, 0, -9], [-5, 0, -10], [5, 0, -10]]
+  beacons: [[-12, 1, -9], [12, 1, -9], [-5, 1, -10], [5, 1, -10]]
 # Decorations shown by the plugin (Java only).
 props:
   - {"model": "truss", "at": [-13, 1.5, -1], "axis": "y"}
@@ -123,32 +123,23 @@ props:
   - {"model": "truss", "at": [13, 11.5, -4], "axis": "z"}
   - {"model": "truss", "at": [13, 11.5, -3], "axis": "z"}
   - {"model": "truss", "at": [13, 11.5, -2], "axis": "z"}
-  - {"model": "truss", "at": [-6, 3.0, -0.5], "axis": "x"}
-  - {"model": "truss", "at": [-5, 3.0, -0.5], "axis": "x"}
-  - {"model": "truss", "at": [-4, 3.0, -0.5], "axis": "x"}
-  - {"model": "truss", "at": [-3, 3.0, -0.5], "axis": "x"}
-  - {"model": "truss", "at": [-2, 3.0, -0.5], "axis": "x"}
-  - {"model": "truss", "at": [-1, 3.0, -0.5], "axis": "x"}
-  - {"model": "truss", "at": [0, 3.0, -0.5], "axis": "x"}
-  - {"model": "truss", "at": [1, 3.0, -0.5], "axis": "x"}
-  - {"model": "truss", "at": [2, 3.0, -0.5], "axis": "x"}
-  - {"model": "truss", "at": [3, 3.0, -0.5], "axis": "x"}
-  - {"model": "truss", "at": [4, 3.0, -0.5], "axis": "x"}
-  - {"model": "truss", "at": [5, 3.0, -0.5], "axis": "x"}
-  - {"model": "truss", "at": [6, 3.0, -0.5], "axis": "x"}
-  - {"model": "speaker", "at": [-11, 1.5, -2], "yaw": 0}
+  - {"model": "truss", "at": [-6, 2.5, 0], "axis": "y"}
+  - {"model": "truss", "at": [-2, 2.5, 0], "axis": "y"}
+  - {"model": "truss", "at": [2, 2.5, 0], "axis": "y"}
+  - {"model": "truss", "at": [6, 2.5, 0], "axis": "y"}
   - {"model": "speaker", "at": [-11, 2.5, -2], "yaw": 0}
   - {"model": "speaker", "at": [-11, 3.5, -2], "yaw": 0}
   - {"model": "speaker", "at": [-11, 4.5, -2], "yaw": 0}
-  - {"model": "speaker", "at": [-12, 1.5, -2], "yaw": 0}
+  - {"model": "speaker", "at": [-11, 5.5, -2], "yaw": 0}
   - {"model": "speaker", "at": [-12, 2.5, -2], "yaw": 0}
   - {"model": "speaker", "at": [-12, 3.5, -2], "yaw": 0}
   - {"model": "speaker", "at": [-12, 4.5, -2], "yaw": 0}
-  - {"model": "speaker", "at": [11, 1.5, -2], "yaw": 0}
+  - {"model": "speaker", "at": [-12, 5.5, -2], "yaw": 0}
   - {"model": "speaker", "at": [11, 2.5, -2], "yaw": 0}
   - {"model": "speaker", "at": [11, 3.5, -2], "yaw": 0}
   - {"model": "speaker", "at": [11, 4.5, -2], "yaw": 0}
-  - {"model": "speaker", "at": [12, 1.5, -2], "yaw": 0}
+  - {"model": "speaker", "at": [11, 5.5, -2], "yaw": 0}
   - {"model": "speaker", "at": [12, 2.5, -2], "yaw": 0}
   - {"model": "speaker", "at": [12, 3.5, -2], "yaw": 0}
   - {"model": "speaker", "at": [12, 4.5, -2], "yaw": 0}
+  - {"model": "speaker", "at": [12, 5.5, -2], "yaw": 0}
