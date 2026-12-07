@@ -42,7 +42,8 @@ PLUGIN_BASS = PLUGIN_DIR / "bass"
 SAMPLE_RATE = 44100
 SEGMENT_MS = 8000
 SEGMENT_SAMPLES = SAMPLE_RATE * SEGMENT_MS // 1000
-AUDIO_RADIUS = 64
+AUDIO_RADIUS = 76
+ATTENUATION_DISTANCE = 104
 VORBIS_QUALITY = "5"
 LOUDNESS = {"I": -14.0, "TP": -1.5, "LRA": 11.0}
 TRACK_ID = re.compile(r"[a-z0-9_]+")
@@ -161,8 +162,8 @@ def sync() -> None:
     for track in tracks:
         for event, file in sound_names(track):
             java[event] = {"sounds": [{"name": f"trapaholics:{file}", "stream": True,
-                                       "attenuation_distance": AUDIO_RADIUS}]}
-            bedrock[event] = {"category": "record", "max_distance": float(AUDIO_RADIUS),
+                                       "attenuation_distance": ATTENUATION_DISTANCE}]}
+            bedrock[event] = {"category": "record", "max_distance": float(ATTENUATION_DISTANCE),
                               "sounds": [{"name": f"sounds/{file}", "stream": True}]}
     write_json(JAVA_SOUNDS_JSON, java)
     write_json(BEDROCK_SOUND_DEFINITIONS, {"format_version": "1.14.0", "sound_definitions": bedrock})

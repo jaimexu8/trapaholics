@@ -9,7 +9,7 @@ gap-seconds: 2
 
 # Players start hearing the music within audio-radius (tracks.yml) of the venue
 # and keep hearing it until they are this many blocks past it.
-exit-margin: 16
+exit-margin: 4
 
 # Packet-based DJ NPC placed on stage via FancyNpcs when a venue is set.
 dj:

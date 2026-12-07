@@ -44,7 +44,7 @@ setup of the host) and docs/RAVE-PLAN.md (the rave venue).
 
 ## Rave venue: where things stand
 
-Merged to `main` and deployed with `resourcepack-v6` (enforced). Design and show format:
+`diddy` is running `a52ee14` (`resourcepack-v6`, enforced). `main` also has undeployed rave audio changes (3-emitter directional audio from both speaker stacks and the DJ stand, `76` enter / `80` exit cutoff, `attenuation_distance: 104`, Bedrock manifest `1.1.1`) ready to ship with `resourcepack-v7` when deploying. Design and show format:
 docs/RAVE-PLAN.md; commands and track workflow: README "Rave Venue".
 
 What shipped:

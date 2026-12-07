@@ -22,7 +22,7 @@ record Catalog(long segmentMs, double audioRadius, Map<String, Track> tracks) {
                         section.getLong(id + ".duration-ms")));
             }
         }
-        return new Catalog(yaml.getLong("segment-ms", 8000), yaml.getDouble("audio-radius", 64), tracks);
+        return new Catalog(yaml.getLong("segment-ms", 8000), yaml.getDouble("audio-radius", 76), tracks);
     }
 
     List<Track> resolve(List<String> ids, List<String> missing) {

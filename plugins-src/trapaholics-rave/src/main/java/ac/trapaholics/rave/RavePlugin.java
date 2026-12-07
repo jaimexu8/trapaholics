@@ -1,6 +1,7 @@
 package ac.trapaholics.rave;
 
 import ac.trapaholics.rave.show.Cue;
+import ac.trapaholics.rave.show.Frame;
 import ac.trapaholics.rave.show.Show;
 import io.papermc.paper.event.packet.PlayerChunkLoadEvent;
 import io.papermc.paper.event.packet.PlayerChunkUnloadEvent;
@@ -140,7 +141,7 @@ public final class RavePlugin extends JavaPlugin implements Listener {
         stopDirectors();
         catalog = Catalog.load(new File(getDataFolder(), "tracks.yml"));
         venue = Venue.load(new File(getDataFolder(), "venue.yml")).orElse(null);
-        exitMargin = getConfig().getDouble("exit-margin", 16);
+        exitMargin = getConfig().getDouble("exit-margin", 4);
         long gapMs = Math.round(getConfig().getDouble("gap-seconds", 2) * 1000);
         VenueRegion.sync(venue, getLogger());
         DjNpc.sync(this, venue);
@@ -355,19 +356,37 @@ public final class RavePlugin extends JavaPlugin implements Listener {
                 yaml.getLong("anchor-ms", now()), yaml.getBoolean("paused"), yaml.getLong("paused-offset-ms")));
     }
 
+    private static final double[][] AUDIO_EMITTERS = {
+        {-11.5, 4.0, -2.0},
+        {11.5, 4.0, -2.0},
+        {0.0, 3.5, -5.5},
+    };
+    private static final float EMITTER_VOLUME = 0.55f;
+
+    static List<double[]> audioEmitters(Venue venue) {
+        Frame frame = venue.frame();
+        List<double[]> points = new ArrayList<>(AUDIO_EMITTERS.length);
+        for (double[] local : AUDIO_EMITTERS) {
+            points.add(frame.toWorld(local[0], local[1], local[2]));
+        }
+        return points;
+    }
+
     private final class VenueSink implements AudioDirector.Sink {
-        private final Venue venue;
+        private final List<double[]> emitters;
 
         VenueSink(Venue venue) {
-            this.venue = venue;
+            this.emitters = audioEmitters(venue);
         }
 
         @Override
         public void play(UUID id, String sound) {
             Player player = getServer().getPlayer(id);
             if (player != null) {
-                player.playSound(Sound.sound(Key.key(Key.MINECRAFT_NAMESPACE, sound), Sound.Source.RECORD, 1f, 1f),
-                        venue.x(), venue.y(), venue.z());
+                Sound s = Sound.sound(Key.key(Key.MINECRAFT_NAMESPACE, sound), Sound.Source.RECORD, EMITTER_VOLUME, 1f);
+                for (double[] pos : emitters) {
+                    player.playSound(s, pos[0], pos[1], pos[2]);
+                }
             }
         }
 

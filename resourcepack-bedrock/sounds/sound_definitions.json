@@ -3,7 +3,7 @@
   "sound_definitions": {
     "rave.clarity.full": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/clarity/full",
@@ -13,7 +13,7 @@
     },
     "rave.clarity.seg.000": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/clarity/seg-000",
@@ -23,7 +23,7 @@
     },
     "rave.clarity.seg.001": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/clarity/seg-001",
@@ -33,7 +33,7 @@
     },
     "rave.clarity.seg.002": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/clarity/seg-002",
@@ -43,7 +43,7 @@
     },
     "rave.clarity.seg.003": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/clarity/seg-003",
@@ -53,7 +53,7 @@
     },
     "rave.clarity.seg.004": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/clarity/seg-004",
@@ -63,7 +63,7 @@
     },
     "rave.clarity.seg.005": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/clarity/seg-005",
@@ -73,7 +73,7 @@
     },
     "rave.clarity.seg.006": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/clarity/seg-006",
@@ -83,7 +83,7 @@
     },
     "rave.clarity.seg.007": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/clarity/seg-007",
@@ -93,7 +93,7 @@
     },
     "rave.clarity.seg.008": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/clarity/seg-008",
@@ -103,7 +103,7 @@
     },
     "rave.clarity.seg.009": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/clarity/seg-009",
@@ -113,7 +113,7 @@
     },
     "rave.clarity.seg.010": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/clarity/seg-010",
@@ -123,7 +123,7 @@
     },
     "rave.clarity.seg.011": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/clarity/seg-011",
@@ -133,7 +133,7 @@
     },
     "rave.clarity.seg.012": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/clarity/seg-012",
@@ -143,7 +143,7 @@
     },
     "rave.clarity.seg.013": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/clarity/seg-013",
@@ -153,7 +153,7 @@
     },
     "rave.clarity.seg.014": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/clarity/seg-014",
@@ -163,7 +163,7 @@
     },
     "rave.clarity.seg.015": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/clarity/seg-015",
@@ -173,7 +173,7 @@
     },
     "rave.clarity.seg.016": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/clarity/seg-016",
@@ -183,7 +183,7 @@
     },
     "rave.clarity.seg.017": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/clarity/seg-017",
@@ -193,7 +193,7 @@
     },
     "rave.clarity.seg.018": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/clarity/seg-018",
@@ -203,7 +203,7 @@
     },
     "rave.clarity.seg.019": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/clarity/seg-019",
@@ -213,7 +213,7 @@
     },
     "rave.clarity.seg.020": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/clarity/seg-020",
@@ -223,7 +223,7 @@
     },
     "rave.clarity.seg.021": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/clarity/seg-021",
@@ -233,7 +233,7 @@
     },
     "rave.clarity.seg.022": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/clarity/seg-022",
@@ -243,7 +243,7 @@
     },
     "rave.clarity.seg.023": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/clarity/seg-023",
@@ -253,7 +253,7 @@
     },
     "rave.clarity.seg.024": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/clarity/seg-024",
@@ -263,7 +263,7 @@
     },
     "rave.clarity.seg.025": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/clarity/seg-025",
@@ -273,7 +273,7 @@
     },
     "rave.clarity.seg.026": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/clarity/seg-026",
@@ -283,7 +283,7 @@
     },
     "rave.clarity.seg.027": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/clarity/seg-027",
@@ -293,7 +293,7 @@
     },
     "rave.clarity.seg.028": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/clarity/seg-028",
@@ -303,7 +303,7 @@
     },
     "rave.clarity.seg.029": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/clarity/seg-029",
@@ -313,7 +313,7 @@
     },
     "rave.clarity.seg.030": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/clarity/seg-030",
@@ -323,7 +323,7 @@
     },
     "rave.clarity.seg.031": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/clarity/seg-031",
@@ -333,7 +333,7 @@
     },
     "rave.clarity.seg.032": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/clarity/seg-032",
@@ -343,7 +343,7 @@
     },
     "rave.clarity.seg.033": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/clarity/seg-033",
@@ -353,7 +353,7 @@
     },
     "rave.outside.full": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/outside/full",
@@ -363,7 +363,7 @@
     },
     "rave.outside.seg.000": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/outside/seg-000",
@@ -373,7 +373,7 @@
     },
     "rave.outside.seg.001": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/outside/seg-001",
@@ -383,7 +383,7 @@
     },
     "rave.outside.seg.002": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/outside/seg-002",
@@ -393,7 +393,7 @@
     },
     "rave.outside.seg.003": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/outside/seg-003",
@@ -403,7 +403,7 @@
     },
     "rave.outside.seg.004": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/outside/seg-004",
@@ -413,7 +413,7 @@
     },
     "rave.outside.seg.005": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/outside/seg-005",
@@ -423,7 +423,7 @@
     },
     "rave.outside.seg.006": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/outside/seg-006",
@@ -433,7 +433,7 @@
     },
     "rave.outside.seg.007": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/outside/seg-007",
@@ -443,7 +443,7 @@
     },
     "rave.outside.seg.008": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/outside/seg-008",
@@ -453,7 +453,7 @@
     },
     "rave.outside.seg.009": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/outside/seg-009",
@@ -463,7 +463,7 @@
     },
     "rave.outside.seg.010": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/outside/seg-010",
@@ -473,7 +473,7 @@
     },
     "rave.outside.seg.011": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/outside/seg-011",
@@ -483,7 +483,7 @@
     },
     "rave.outside.seg.012": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/outside/seg-012",
@@ -493,7 +493,7 @@
     },
     "rave.outside.seg.013": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/outside/seg-013",
@@ -503,7 +503,7 @@
     },
     "rave.outside.seg.014": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/outside/seg-014",
@@ -513,7 +513,7 @@
     },
     "rave.outside.seg.015": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/outside/seg-015",
@@ -523,7 +523,7 @@
     },
     "rave.outside.seg.016": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/outside/seg-016",
@@ -533,7 +533,7 @@
     },
     "rave.outside.seg.017": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/outside/seg-017",
@@ -543,7 +543,7 @@
     },
     "rave.outside.seg.018": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/outside/seg-018",
@@ -553,7 +553,7 @@
     },
     "rave.outside.seg.019": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/outside/seg-019",
@@ -563,7 +563,7 @@
     },
     "rave.outside.seg.020": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/outside/seg-020",
@@ -573,7 +573,7 @@
     },
     "rave.outside.seg.021": {
       "category": "record",
-      "max_distance": 64.0,
+      "max_distance": 104.0,
       "sounds": [
         {
           "name": "sounds/rave/outside/seg-021",

@@ -6,13 +6,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 class RangeTest {
-    private static final double RADIUS = 64;
-    private static final double MARGIN = 16;
+    private static final double RADIUS = 76;
+    private static final double MARGIN = 4;
 
     @Test
     void startsHearingInsideTheRadius() {
-        assertTrue(Range.hears(false, true, 64 * 64, RADIUS, MARGIN));
-        assertFalse(Range.hears(false, true, 65 * 65, RADIUS, MARGIN));
+        assertTrue(Range.hears(false, true, 76 * 76, RADIUS, MARGIN));
+        assertFalse(Range.hears(false, true, 77 * 77, RADIUS, MARGIN));
     }
 
     @Test

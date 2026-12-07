@@ -64,6 +64,18 @@ class VenueIntegrationTest {
         assertEquals(expected[2] - origin[2], kick.z, 1e-5, "dz at yaw " + yaw);
     }
 
+    @ParameterizedTest
+    @ValueSource(doubles = {0, 90, 180, 270})
+    void audioEmittersMatchSpeakerStacksAndDjStandOnEveryFacing(double yaw) {
+        Venue venue = new Venue("survival", 184.5, 62, 376.5, yaw);
+        Frame frame = venue.frame();
+        java.util.List<double[]> emitters = RavePlugin.audioEmitters(venue);
+        assertEquals(3, emitters.size());
+        org.junit.jupiter.api.Assertions.assertArrayEquals(frame.toWorld(-11.5, 4.0, -2.0), emitters.get(0), 1e-6);
+        org.junit.jupiter.api.Assertions.assertArrayEquals(frame.toWorld(11.5, 4.0, -2.0), emitters.get(1), 1e-6);
+        org.junit.jupiter.api.Assertions.assertArrayEquals(frame.toWorld(0.0, 3.5, -5.5), emitters.get(2), 1e-6);
+    }
+
     @Test
     void lodViewRangesMatchPartRole() {
         assertEquals(ClientEntities.BEAM_VIEW_RANGE, ClientEntities.viewRange("laser_beam"));

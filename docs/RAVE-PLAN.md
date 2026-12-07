@@ -67,8 +67,8 @@ redistribute the tracks).
     The `minecraft:` namespace is deliberate: Geyser forwards unmapped sound
     names to Bedrock with only that prefix stripped, so Bedrock sees the plain
     `rave.<id>.*` names defined in `sound_definitions.json`.
-  - Java entries are `"stream": true` with `attenuation_distance` 64; Bedrock
-    entries use category `record` and `max_distance` 64.
+  - Java entries are `"stream": true` with `attenuation_distance` 104; Bedrock
+    entries use category `record` and `max_distance` 104.
   - `tracks.yml` carries the segment length and audio radius, so the plugin
     and the packs can't disagree.
 
@@ -143,9 +143,10 @@ All internals use is in one class, `ClientEntities`.
   `state.yml` so a restart resumes the playlist. No per-tick work when idle.
 - **Venue**: set in game with `/rave setvenue` (saved to `venue.yml` in the
   data folder, not templated), in the survival overworld near spawn. The audio
-  radius (64) comes from `tracks.yml`; listeners keep hearing until
-  `exit-margin` (16) blocks past it. The stage faces the way the admin looked
-  when running `/rave place` or `/rave setvenue`, snapped to a quarter turn.
+  radius (76) comes from `tracks.yml`; listeners keep hearing until
+  `exit-margin` (4) blocks past it (80-block cutoff). The stage faces the way
+  the admin looked when running `/rave place` or `/rave setvenue`, snapped to a
+  quarter turn.
 - **Stage** (`scripts/rave/stage.py`): one layout generates both
   `stage.schem` (blocks, stored facing south, pasted by `/rave place` through
   FAWE and rotated to the venue's facing) and `fixtures.yml`: effect groups
@@ -165,8 +166,10 @@ All internals use is in one class, `ClientEntities`.
     margin, which prevents flicker at the edge). Gets audio.
   - No viewers: the show and audio subsystems are idle.
 - **AudioDirector**:
-  - At track start, every listener gets `rave.<id>.full` from the speaker, one
-    continuous sound (category RECORDS, volume = radius / 16).
+  - At track start, every listener gets `rave.<id>.full` played directionally
+    from the two speaker stacks (`[-11.5, 4, -2]` and `[11.5, 4, -2]`) and the DJ
+    stand (`[0, 3.5, -5.5]`, category RECORDS, volume 0.55 per emitter,
+    attenuation distance 104).
   - A player who becomes a listener mid-track gets segments from the next 8 s
     boundary until the track ends, then full tracks from the next track on.
     Segments are scheduled by counting server ticks (160 per segment) rather
