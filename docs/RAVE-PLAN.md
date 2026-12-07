@@ -201,7 +201,7 @@ All internals use is in one class, `ClientEntities`.
 
 ### 4. Venue build and server config
 
-- Build the venue with FAWE (`/rave place`), DJ NPC (`rave_dj` via FancyNpcs with `rave_dj.png` skin on the stage riser behind the `dj_deck` prop), decor models in the pack.
+- Build the venue with FAWE (`/rave place`, with `venue-backup.schem` restored by `/rave unsetvenue`), DJ NPC (`rave_dj` named `Miku` via FancyNpcs with `miku.png` skin on the stage riser behind the `dj_deck` prop), decor models in the pack.
 - WorldGuard cuboid region `rave` maintained automatically around the stage and dancefloor (`41x45`, full world height, priority 10): no PvP, no mob spawning, no explosions/fire spread, no building for non-staff (`spawn` region untouched).
 - `docker-compose.yml`: `RESOURCE_PACK_ENFORCE: "TRUE"` at deploy; the Bedrock
   pack is already forced (`force-resource-packs: true` in Geyser).

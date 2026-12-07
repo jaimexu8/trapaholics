@@ -35,7 +35,7 @@ def block_at(r: int, u: int, f: int) -> str:
     if u == -1:
         if f == 1 and abs(r) == R_MAX:
             return "minecraft:air"
-        return "minecraft:iron_block" if near_beacon else "minecraft:polished_blackstone_bricks"
+        return "minecraft:polished_blackstone_bricks"
     if f == 1:
         # Front steps from the crowd up onto the raised deck.
         if u == 0 and abs(r) < R_MAX:
@@ -43,7 +43,9 @@ def block_at(r: int, u: int, f: int) -> str:
                     "waterlogged=false]")
         return "minecraft:air"
     if u == 0:
-        # Plinth under the raised deck so the stage reads as a platform, not flush ground.
+        # Plinth under the raised deck, with 3x3 iron bases directly beneath the u=1 beacons.
+        if near_beacon:
+            return "minecraft:iron_block"
         if abs(r) == R_MAX or f == F_MIN:
             return "minecraft:gray_concrete"
         return "minecraft:black_concrete"

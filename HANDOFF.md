@@ -55,10 +55,13 @@ Earlier work (still the baseline on production unless noted):
 - Light show: lasers, moving heads, fireworks, beacons, particles (Java display entities).
 
 Since then on `feat/rave-venue`:
-- `/rave unsetvenue`: deletes `venue.yml`, stops audio, despawns client fixtures/props, and
-  removes the `rave_dj` FancyNpcs NPC and `rave` WorldGuard region.
-- Raised stage: plinth at `u=0`, walkable polished deck at `u=1`, front stairs at `f=1`, DJ riser
-  slab behind the booth (`u=2`), and custom `dj_deck` prop on top of the booth counter (`u=3.5`).
+- `/rave unsetvenue`: removes everything, restoring the pre-stage terrain from `venue-backup.schem`
+  (or clearing a legacy stage footprint), deleting `venue.yml` / `placed-venue.yml`, stopping audio,
+  despawning client fixtures/props, and removing the `Miku` FancyNpcs NPC and `rave` WorldGuard
+  region.
+- Raised stage: plinth at `u=0` (with `3x3` `iron_block` pyramids directly beneath all four `u=1`
+  beacons so they light), walkable polished deck at `u=1`, front stairs at `f=1`, DJ riser slab
+  behind the booth (`u=2`), and custom `dj_deck` prop on top of the booth counter (`u=3.5`).
 - Laser mounts: vertical posts from the deck up to each laser. Emitter body stays level (yaw
   only); aperture and beam pitch so the housing does not swing into the posts.
 - Bass-reactive speakers: `analyze` writes a `bass` envelope; `sync` copies
@@ -67,7 +70,7 @@ Since then on `feat/rave-venue`:
   viewers (within hearing range + exit margin; far viewers hold speakers at rest).
 - Automatic WorldGuard `rave` cuboid region (`41x45`, full world height, priority 10: no PvP, no
   mob spawning, no explosions/firework damage/fire spread, no non-staff building; `spawn`
-  untouched) and FancyNpcs `rave_dj` NPC (`config/minecraft/plugins/FancyNpcs/skins/rave_dj.png`).
+  untouched) and FancyNpcs `rave_dj` NPC named `Miku` (`config/minecraft/plugins/FancyNpcs/skins/miku.png`).
 - Tiered display `viewRange` LOD: `5.0` (~320 blocks) for beams, `2.5` (~160 blocks) for trusses
   and speakers, `1.5` (~96 blocks) for fixture housings and `dj_deck`.
 - `scripts/build-plugins.sh` uses `--entrypoint ""` so the Maven image works under `--user` on
@@ -76,18 +79,18 @@ Since then on `feat/rave-venue`:
 
 Deploy state:
 - Production (`diddy`) was restarted once on `3c6e952` (`resourcepack-v5`). It does **not** yet
-  have the raised deck/posts/world-space speaker kick, `dj_deck` Java pack model, `rave_dj` NPC,
+  have the raised deck/posts/world-space speaker kick, `dj_deck` Java pack model, `Miku` DJ NPC,
   or automatic WorldGuard `rave` region. When deploying to `diddy`, publish `resourcepack-v6`
   (Java pack changed for `dj_deck`; Bedrock `.mcpack` did not change) and re-run `/rave place`.
   Do not deploy to `diddy` until the user asks.
 - Local Mac stack (`scripts/dev/stack.sh`) is running with all 25 plugins enabled, updated
-  `stage.schem` / `fixtures.yml` / `rave_dj.png` / Java pack, and `scripts/luckperms/setup.sh`
+  `stage.schem` / `fixtures.yml` / `miku.png` DJ config / Java pack, and `scripts/luckperms/setup.sh`
   applied (`spawn` + `rave` WorldGuard regions active).
 
-Verified: 72 `trapaholics-rave` unit tests (including WorldGuard bounds, DJ pose, world-space
-speaker kick on all four facings, LOD ranges, bass sampling, venue clear round-trip, and stage
-alignment), `test-setup-wait.sh`, and live `setup.sh` + `/rave unsetvenue` / `/rave place`
-round-trip at 20.0 TPS.
+Verified: 77 `trapaholics-rave` unit tests (including `stage.schem` beacon `3x3` iron pyramid +
+sky-column check, WorldGuard bounds, DJ pose, world-space speaker kick on all four facings, LOD
+ranges, bass sampling, venue clear round-trip, and stage alignment), `test-setup-wait.sh`, and
+live `setup.sh` + `/rave place` / `/rave unsetvenue` full-stage removal and lit-beacon checks.
 
 Open items before merge to `main`:
 - User sign-off on visuals/stage in the Java client and any optional `show.yml` or block tweaks.

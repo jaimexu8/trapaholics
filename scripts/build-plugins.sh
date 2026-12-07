@@ -171,8 +171,11 @@ tp_jar="$(find "$WORK/src/trapaholics-predator/build/libs" -maxdepth 1 -name 'tr
 
 # --- trapaholics-rave --------------------------------------------------------
 log "Building trapaholics-rave (plugins-src/trapaholics-rave)"
-rm -rf "$WORK/src/trapaholics-rave"
-mkdir -p "$WORK/src/trapaholics-rave"
+rm -rf "$WORK/src/trapaholics-rave" "$WORK/config/minecraft/plugins/trapaholics-rave"
+mkdir -p "$WORK/src/trapaholics-rave" "$WORK/config/minecraft/plugins/trapaholics-rave"
+cp "$ROOT/config/minecraft/plugins/trapaholics-rave/stage.schem" \
+   "$ROOT/config/minecraft/plugins/trapaholics-rave/fixtures.yml" \
+   "$WORK/config/minecraft/plugins/trapaholics-rave/"
 tar -C "$ROOT/plugins-src/trapaholics-rave" --exclude=.gradle --exclude=.gradle-home --exclude=build -cf - . \
   | tar -C "$WORK/src/trapaholics-rave" -xf -
 in_builder bash -euo pipefail -c '

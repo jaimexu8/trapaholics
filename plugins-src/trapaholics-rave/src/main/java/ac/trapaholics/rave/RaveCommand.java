@@ -104,9 +104,27 @@ final class RaveCommand implements TabExecutor {
     }
 
     private void unsetVenue(CommandSender sender) {
-        if (plugin.venue().isEmpty()) {
+        Optional<Venue> placed = plugin.placedVenue();
+        Optional<Venue> current = plugin.venue();
+        if (current.isEmpty() && placed.isEmpty()) {
             error(sender, "No venue is set.");
             return;
+        }
+        Player player = sender instanceof Player p ? p : null;
+        int restored = 0;
+        Venue stageTarget = placed.orElseGet(current::get);
+        Optional<World> stageWorld = stageTarget.bukkitWorld();
+        File schematic = plugin.stageSchematic();
+        if (stageWorld.isPresent()
+                && schematic.isFile()
+                && plugin.getServer().getPluginManager().getPlugin("FastAsyncWorldEdit") != null) {
+            try {
+                restored = StageBuilder.remove(
+                        schematic, plugin.stageBackupSchematic(), stageWorld.get(), stageTarget, placed.isPresent(), player);
+            } catch (IOException | WorldEditException e) {
+                error(sender, "Could not remove venue blocks: " + e.getMessage());
+                return;
+            }
         }
         try {
             plugin.clearVenue();
@@ -114,8 +132,9 @@ final class RaveCommand implements TabExecutor {
             error(sender, "Could not clear venue.yml: " + e.getMessage());
             return;
         }
+        String blockNote = restored > 0 ? "Stage removed (%d blocks restored); ".formatted(restored) : "";
         sender.sendMessage(Component.text(
-                "Venue cleared. Audio stopped; fixtures, DJ NPC, and WorldGuard region removed.",
+                blockNote + "audio stopped and fixtures, Miku DJ NPC, and WorldGuard region removed.",
                 NamedTextColor.GRAY));
         status(sender);
     }
@@ -153,11 +172,20 @@ final class RaveCommand implements TabExecutor {
             return;
         }
         World world = venue.bukkitWorld().orElseThrow();
+        File backup = plugin.stageBackupSchematic();
         try {
-            int changed = StageBuilder.paste(schematic, world, venue, player);
-            plugin.setVenue(venue);
-            sender.sendMessage(Component.text("Built the stage (%d blocks changed).%s".formatted(changed,
-                    player == null ? "" : " //undo removes it."), NamedTextColor.GRAY));
+            Optional<Venue> previous = plugin.placedVenue().or(plugin::venue);
+            if (previous.isPresent() && previous.get().bukkitWorld().isPresent()) {
+                StageBuilder.remove(schematic, backup, previous.get().bukkitWorld().get(), previous.get(),
+                        plugin.placedVenue().isPresent(), null);
+                java.nio.file.Files.deleteIfExists(backup.toPath());
+                java.nio.file.Files.deleteIfExists(plugin.placedVenueFile().toPath());
+            }
+            int changed = StageBuilder.paste(schematic, backup, world, venue, player);
+            plugin.recordPlacedVenue(venue);
+            sender.sendMessage(Component.text(
+                    "Built the stage (%d blocks changed). /rave unsetvenue removes everything.".formatted(changed),
+                    NamedTextColor.GRAY));
         } catch (IOException | WorldEditException e) {
             error(sender, "Could not build the stage: " + e.getMessage());
             return;

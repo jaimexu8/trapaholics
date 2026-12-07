@@ -13,5 +13,5 @@ exit-margin: 16
 
 # Packet-based DJ NPC placed on stage via FancyNpcs when a venue is set.
 dj:
-  display-name: "<light_purple><bold>DJ</bold></light_purple>"
-  skin: rave_dj.png
+  display-name: "Miku"
+  skin: miku.png

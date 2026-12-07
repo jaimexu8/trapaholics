@@ -283,6 +283,10 @@ public final class RavePlugin extends JavaPlugin implements Listener {
         return Optional.ofNullable(venue);
     }
 
+    Optional<Venue> placedVenue() {
+        return Venue.load(placedVenueFile());
+    }
+
     PlaylistClock clock() {
         return clock;
     }
@@ -304,13 +308,28 @@ public final class RavePlugin extends JavaPlugin implements Listener {
         load();
     }
 
+    void recordPlacedVenue(Venue placed) throws IOException {
+        placed.save(placedVenueFile());
+        setVenue(placed);
+    }
+
     void clearVenue() throws IOException {
+        Files.deleteIfExists(stageBackupSchematic().toPath());
+        Files.deleteIfExists(placedVenueFile().toPath());
         Files.deleteIfExists(new File(getDataFolder(), "venue.yml").toPath());
         load();
     }
 
     File stageSchematic() {
         return new File(getDataFolder(), "stage.schem");
+    }
+
+    File stageBackupSchematic() {
+        return new File(getDataFolder(), "venue-backup.schem");
+    }
+
+    File placedVenueFile() {
+        return new File(getDataFolder(), "placed-venue.yml");
     }
 
     void saveClock() {

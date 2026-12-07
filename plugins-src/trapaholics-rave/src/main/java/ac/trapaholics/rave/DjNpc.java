@@ -89,8 +89,8 @@ final class DjNpc {
 
             Pose pose = pose(venue.frame());
             Location location = new Location(world, pose.x(), pose.y(), pose.z(), pose.yaw(), pose.pitch());
-            String displayName = plugin.getConfig().getString("dj.display-name", "<light_purple><bold>DJ</bold></light_purple>");
-            String skin = plugin.getConfig().getString("dj.skin", "rave_dj.png");
+            String displayName = plugin.getConfig().getString("dj.display-name", "Miku");
+            String skin = plugin.getConfig().getString("dj.skin", "miku.png");
 
             if (existing == null) {
                 NpcData data = new NpcData(NPC_NAME, CREATOR, location);

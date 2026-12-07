@@ -13,7 +13,6 @@ import zlib
 from pathlib import Path
 
 ASSETS = Path("/repo/resourcepack/assets/rave")
-SKINS = Path("/repo/config/minecraft/plugins/FancyNpcs/skins")
 FULL_UV = [0, 0, 16, 16]
 FACES = ("north", "south", "east", "west", "up", "down")
 
@@ -240,77 +239,8 @@ def models() -> None:
     ])
 
 
-def dj_skin() -> None:
-    pixels = [(0, 0, 0, 0)] * (64 * 64)
-
-    def fill(x0: int, y0: int, w: int, h: int, rgba: tuple[int, int, int, int]) -> None:
-        for yy in range(y0, y0 + h):
-            for xx in range(x0, x0 + w):
-                pixels[yy * 64 + xx] = rgba
-
-    def cuboid(u: int, v: int, w: int, h: int, d: int, color: tuple[int, int, int, int]) -> None:
-        fill(u + d, v, w, d, color)
-        fill(u + d + w, v, w, d, color)
-        fill(u, v + d, d, h, color)
-        fill(u + d, v + d, w, h, color)
-        fill(u + d + w, v + d, d, h, color)
-        fill(u + 2 * d + w, v + d, w, h, color)
-
-    skin_tone = (214, 166, 132, 255)
-    hair = (22, 20, 30, 255)
-    jacket = (24, 24, 34, 255)
-    jacket_hi = (38, 38, 54, 255)
-    pants = (20, 22, 30, 255)
-    cyan = (40, 225, 245, 255)
-    magenta = (232, 56, 205, 255)
-    sole = (235, 240, 248, 255)
-
-    # Opaque unused top-left pixels prevent MineSkin hash collisions with stale uploads.
-    pixels[0] = (19, 7, 42, 255)
-    pixels[1] = (42, 19, 77, 255)
-
-    # Head + face + visor + 3D headphones on hat layer.
-    cuboid(0, 0, 8, 8, 8, hair)
-    fill(8, 9, 8, 7, skin_tone)
-    fill(8, 10, 8, 2, (16, 16, 24, 255))
-    fill(9, 11, 3, 1, cyan)
-    fill(12, 11, 3, 1, magenta)
-    fill(10, 14, 4, 1, (176, 128, 102, 255))
-    fill(40, 2, 8, 3, jacket_hi)
-    fill(33, 10, 5, 5, jacket_hi)
-    fill(34, 11, 3, 3, magenta)
-    fill(50, 10, 5, 5, jacket_hi)
-    fill(51, 11, 3, 3, cyan)
-
-    # Torso + neon equalizer graphic + jacket trim overlay.
-    cuboid(16, 16, 8, 12, 4, jacket)
-    for idx, bar_h in enumerate((3, 6, 4, 5)):
-        col = cyan if idx % 2 == 0 else magenta
-        fill(20 + idx * 2, 28 - bar_h, 2, bar_h, col)
-    fill(20, 36, 2, 12, jacket_hi)
-    fill(26, 36, 2, 12, jacket_hi)
-
-    # Arms + neon cuffs + hands.
-    for u, v in ((40, 16), (32, 48)):
-        cuboid(u, v, 4, 12, 4, jacket)
-        fill(u, v + 12, 16, 1, cyan if u == 40 else magenta)
-        fill(u, v + 13, 16, 3, skin_tone)
-        fill(u + 8, v, 4, 4, skin_tone)
-
-    # Legs + sneakers.
-    for u, v in ((0, 16), (16, 48)):
-        cuboid(u, v, 4, 12, 4, pants)
-        fill(u, v + 14, 16, 1, magenta if u == 0 else cyan)
-        fill(u, v + 15, 16, 1, sole)
-        fill(u + 8, v, 4, 4, sole)
-
-    SKINS.mkdir(parents=True, exist_ok=True)
-    (SKINS / "rave_dj.png").write_bytes(png(64, 64, pixels))
-
-
 def build() -> None:
     textures()
     models()
-    dj_skin()
     names = sorted(p.stem for p in (ASSETS / "items").glob("*.json"))
-    print(f"wrote {len(names)} models ({', '.join(names)}) and rave_dj.png")
+    print(f"wrote {len(names)} models: {', '.join(names)}")
