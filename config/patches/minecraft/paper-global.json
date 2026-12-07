@@ -1,6 +1,8 @@
 {
   "file": "/data/config/paper-global.yml",
   "ops": [
-    { "$set": { "path": "$.proxies['proxy-protocol']", "value": true, "value-type": "bool" } }
+    { "$set": { "path": "$.proxies['proxy-protocol']", "value": true, "value-type": "bool" } },
+    { "$set": { "path": "$['chunk-loading-basic']['player-max-chunk-send-rate']", "value": 30.0, "value-type": "float" } },
+    { "$set": { "path": "$['chunk-loading-basic']['player-max-chunk-load-rate']", "value": 50.0, "value-type": "float" } }
   ]
 }

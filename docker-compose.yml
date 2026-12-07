@@ -71,7 +71,7 @@ services:
       TYPE: PAPER
       VERSION: "26.3"
       PAPER_BUILD: "258"
-      MEMORY: 10G
+      MEMORY: 8G
       TZ: Etc/UTC
       USE_AIKAR_FLAGS: "true"
       # LibreLogin Next authenticates instead: premium names still go through
@@ -107,6 +107,7 @@ services:
       SEED: "-310887133661375858"
       VIEW_DISTANCE: "10"
       SIMULATION_DISTANCE: "8"
+      SYNC_CHUNK_WRITES: "FALSE"
       SPAWN_PROTECTION: "0"             # spawn is protected with WorldGuard instead
       # Built by scripts/build-resourcepack.sh; SHA-1 must match the release asset.
       RESOURCE_PACK: https://github.com/jaimexu8/trapaholics/releases/download/resourcepack-v6/taco-bell.zip
@@ -201,7 +202,7 @@ services:
       COREPROTECT_DB_PASSWORD: ${COREPROTECT_DB_PASSWORD:?set in .env}
       LIBRELOGIN_DB_PASSWORD: ${LIBRELOGIN_DB_PASSWORD:?set in .env}
     command:
-      - --innodb-buffer-pool-size=192M
+      - --innodb-buffer-pool-size=1G
       - --max-connections=60
       - --performance-schema=OFF
     volumes:
