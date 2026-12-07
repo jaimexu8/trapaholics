@@ -6,6 +6,7 @@ auth.method = "token"
 auth.token = "{{ .Envs.FRP_AUTH_TOKEN }}"
 
 transport.tls.force = true
+transport.tcpMux = false
 
 # Java (tcp), Bedrock signaling (tcp) and Bedrock NetherNet media (udp).
 allowPorts = [

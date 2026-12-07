@@ -9,6 +9,8 @@ auth.method = "token"
 auth.token = "{{ .Envs.FRP_AUTH_TOKEN }}"
 
 transport.tls.enable = true
+transport.tcpMux = false
+transport.poolCount = 4
 
 log.to = "console"
 log.level = "info"
