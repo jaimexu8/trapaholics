@@ -177,6 +177,7 @@ mv_world_spawn() {
 }
 
 floor_int() { awk -v v="$1" 'BEGIN { f = int(v); if (f > v) f--; print f }'; }
+file_mtime() { stat -c %.9Y "$1" 2>/dev/null || stat -f %Fm "$1"; }
 
 # Every chunk this script force-loaded, as "<dim> <x> <z>" (block coordinates).
 # Released by chunk_release, and by the EXIT/INT/TERM trap if the script stops early.
@@ -723,16 +724,16 @@ if (( DO_WORLD )); then
   [[ -n "$gp_live_modes" ]] || die "no GriefPrevention.Claims.Mode block in $gp_live"
   mapfile -t gp_drift < <(gp_modes_drift "$gp_live_modes" "${gp_want[@]}")
   if (( ${#gp_drift[@]} )); then
-    echo "GriefPrevention Claims.Mode differs from the repo for: ${gp_drift[*]} (live: $(paste -sd, <<<"$gp_live_modes"))"
+    echo "GriefPrevention Claims.Mode differs from the repo for: ${gp_drift[*]} (live: $(paste -sd, - <<<"$gp_live_modes"))"
     gp_set_claims_modes "$gp_live" "${gp_want[@]}" >"$gp_live.new"
     [[ -s "$gp_live.new" ]] || die "rewriting $gp_live produced an empty file"
     mapfile -t gp_drift < <(gp_modes_drift "$(gp_claims_modes "$gp_live.new")" "${gp_want[@]}")
     (( ${#gp_drift[@]} == 0 )) || die "rewritten $gp_live.new still differs for: ${gp_drift[*]}"
     mv "$gp_live.new" "$gp_live"
-    gp_mtime="$(stat -c %.9Y "$gp_live")"
+    gp_mtime="$(file_mtime "$gp_live")"
     # gpreload answers only in the server log; it re-saves config.yml when it loads it.
     rcon_ok "$MC_CONTAINER" gpreload >/dev/null
-    [[ "$(stat -c %.9Y "$gp_live")" != "$gp_mtime" ]] \
+    [[ "$(file_mtime "$gp_live")" != "$gp_mtime" ]] \
       || die "gpreload did not reload GriefPrevention ($gp_live was not re-saved)"
     mapfile -t gp_drift < <(gp_modes_drift "$(gp_claims_modes "$gp_live")" "${gp_want[@]}")
     (( ${#gp_drift[@]} == 0 )) || die "GriefPrevention Claims.Mode still differs after gpreload for: ${gp_drift[*]}"
