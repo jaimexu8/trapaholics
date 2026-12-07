@@ -133,10 +133,13 @@ final class StageBuilder {
     private static boolean hasStageBlocks(World world, Frame frame) {
         int matches = 0;
         for (int[] b : BEACONS) {
-            double[] p = frame.toWorld(b[0], 1, b[1]);
-            Block block = world.getBlockAt((int) Math.floor(p[0]), (int) Math.floor(p[1]), (int) Math.floor(p[2]));
-            if (block.getType() == Material.BEACON) {
-                matches++;
+            for (int u : new int[] {1, 0}) {
+                double[] p = frame.toWorld(b[0], u, b[1]);
+                Block block = world.getBlockAt((int) Math.floor(p[0]), (int) Math.floor(p[1]), (int) Math.floor(p[2]));
+                if (block.getType() == Material.BEACON) {
+                    matches++;
+                    break;
+                }
             }
         }
         return matches >= 2;
