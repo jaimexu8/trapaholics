@@ -44,21 +44,16 @@ setup of the host) and docs/RAVE-PLAN.md (the rave venue).
 
 ## Rave venue: where things stand
 
-Branch `feat/rave-venue` (tracks `origin/feat/rave-venue`; not merged; no PR yet). Design and show
-format: docs/RAVE-PLAN.md; commands and track workflow: README "Rave Venue".
+Merged to `main` and deployed with `resourcepack-v6` (enforced). Design and show format:
+docs/RAVE-PLAN.md; commands and track workflow: README "Rave Venue".
 
-Earlier work (still the baseline on production unless noted):
+What shipped:
 - Track tooling and tracks `outside` / `clarity`; 24/7 playlist and jukebox-style audio.
-- Resource pack v5 (enforced): rave audio, stage models (trusses, lasers, moving heads, speakers),
-  translucent beams, smooth laser transitions.
-- Prebuilt stage via `/rave place` (FAWE) + `fixtures.yml` from `scripts/rave/stage.py`.
-- Light show: lasers, moving heads, fireworks, beacons, particles (Java display entities).
-
-Since then on `feat/rave-venue`:
-- `/rave unsetvenue`: removes everything, restoring the pre-stage terrain from `venue-backup.schem`
-  (or clearing a legacy stage footprint), deleting `venue.yml` / `placed-venue.yml`, stopping audio,
-  despawning client fixtures/props, and removing the `Miku` FancyNpcs NPC and `rave` WorldGuard
-  region.
+- Resource pack v6 (enforced): rave audio, stage models (trusses, lasers, moving heads, speakers,
+  `dj_deck`), translucent beams, smooth laser transitions.
+- `/rave place` (FAWE, snapshots pre-stage terrain into `venue-backup.schem` + `placed-venue.yml`)
+  and `/rave unsetvenue` (restores all stage blocks, deletes `venue.yml`, stops audio, despawns
+  client fixtures/props, and removes the `Miku` FancyNpcs NPC and `rave` WorldGuard region).
 - Raised stage: plinth at `u=0` (with `3x3` `iron_block` pyramids directly beneath all four `u=1`
   beacons so they light), walkable polished deck at `u=1`, front stairs at `f=1`, DJ riser slab
   behind the booth (`u=2`), and custom `dj_deck` prop on top of the booth counter (`u=3.5`).
@@ -77,24 +72,10 @@ Since then on `feat/rave-venue`:
   Mac, and `scripts/luckperms/setup.sh` falls back to BSD `stat -f %Fm` on macOS. Docker Desktop
   needs about 8 GB RAM for paperweight's first decompile (4 GB OOMs).
 
-Deploy state:
-- Production (`diddy`) was restarted once on `3c6e952` (`resourcepack-v5`). It does **not** yet
-  have the raised deck/posts/world-space speaker kick, `dj_deck` Java pack model, `Miku` DJ NPC,
-  or automatic WorldGuard `rave` region. When deploying to `diddy`, publish `resourcepack-v6`
-  (Java pack changed for `dj_deck`; Bedrock `.mcpack` did not change) and re-run `/rave place`.
-  Do not deploy to `diddy` until the user asks.
-- Local Mac stack (`scripts/dev/stack.sh`) is running with all 25 plugins enabled, updated
-  `stage.schem` / `fixtures.yml` / `miku.png` DJ config / Java pack, and `scripts/luckperms/setup.sh`
-  applied (`spawn` + `rave` WorldGuard regions active).
-
-Verified: 77 `trapaholics-rave` unit tests (including `stage.schem` beacon `3x3` iron pyramid +
-sky-column check, WorldGuard bounds, DJ pose, world-space speaker kick on all four facings, LOD
-ranges, bass sampling, venue clear round-trip, and stage alignment), `test-setup-wait.sh`, and
-live `setup.sh` + `/rave place` / `/rave unsetvenue` full-stage removal and lit-beacon checks.
-
-Open items before merge to `main`:
-- User sign-off on visuals/stage in the Java client and any optional `show.yml` or block tweaks.
-- Production deploy (`resourcepack-v6` + jar + re-`/rave place` on `diddy`) and merge to `main`.
+Live server details for the rave (`diddy`):
+- Venue is around survival `184.5 62.0 376.5 facing 90`; confirm with `/rave status` on `diddy`.
+  Re-run `/rave place` whenever `stage.schem` changes.
+- FastAsyncWorldEdit 2.16.3 is installed (needed by `/rave place` and `/rave unsetvenue`).
 
 ## Working on the Mac
 
@@ -102,7 +83,7 @@ One-time setup:
 1. Install Docker Desktop (give it at least 6 GB of memory), Homebrew, then
    `brew install bash gh git`. The repo scripts need bash 4+ (Homebrew puts `/opt/homebrew/bin`
    ahead of `/bin` via its standard `~/.zprofile` setup). `zip` and `shasum` ship with macOS.
-2. `gh auth login`, then `gh repo clone jaimexu8/trapaholics && cd trapaholics && git switch feat/rave-venue`.
+2. `gh auth login`, then `gh repo clone jaimexu8/trapaholics && cd trapaholics`.
 3. Create `.env` in the repo root with throwaway values only (never production secrets). The
    format is `.env.example`; `MANAGEMENT_SERVER_SECRET` must be exactly 40 letters/digits.
    Leave `HOST_UID` and `HOST_GID` unset (or `1000`) on macOS; Docker Desktop handles mount
