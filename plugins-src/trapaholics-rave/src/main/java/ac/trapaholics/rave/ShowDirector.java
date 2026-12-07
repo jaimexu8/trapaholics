@@ -8,10 +8,12 @@ import ac.trapaholics.rave.show.Show;
 import ac.trapaholics.rave.show.ShowRunner;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.network.protocol.Packet;
@@ -35,9 +37,10 @@ final class ShowDirector {
     private static final int DARK = 0x202020;
 
     // Kick forward and tip; no Y-scale (that made stacked cabinets clip into each other).
-    private static final float SPEAKER_LIFT = 0.04f;
-    private static final float SPEAKER_KICK = 0.10f;
+    static final float SPEAKER_LIFT = 0.04f;
+    static final float SPEAKER_KICK = 0.10f;
     private static final float SPEAKER_TIP_DEG = 5f;
+    private static final float SPEAKER_EPSILON = 0.005f;
     private static final int SPEAKER_TICKS = 2;
 
     private final World world;
@@ -48,13 +51,17 @@ final class ShowDirector {
     private final PlaylistClock clock;
     private final Playlist playlist;
     private final BedrockCheck bedrock;
-    private final double nearRadius;
+    private final double nearRadiusSq;
     private final ShowRunner runner = new ShowRunner();
     private final Map<UUID, Player> viewers = new LinkedHashMap<>();
+    private final Set<UUID> nearViewers = new HashSet<>();
     private final Map<String, List<Rig>> rigs = new HashMap<>();
     private final List<ClientEntities.Part> props = new ArrayList<>();
     private final List<Speaker> speakers = new ArrayList<>();
+    private final List<Packet<?>> speakerRestPackets = new ArrayList<>();
     private final Map<Long, BeaconState> beacons = new LinkedHashMap<>();
+    private int speakerTick;
+    private float shownSpeakerLevel;
 
     private record BeaconState(int x, int y, int z, BlockData glass) {
     }
@@ -72,7 +79,7 @@ final class ShowDirector {
         this.clock = clock;
         this.playlist = playlist;
         this.bedrock = bedrock;
-        this.nearRadius = nearRadius;
+        this.nearRadiusSq = nearRadius * nearRadius;
         fixtures.groups().forEach((name, group) -> {
             List<Rig> list = new ArrayList<>();
             for (double[] local : group.points()) {
@@ -82,18 +89,23 @@ final class ShowDirector {
         });
         for (Fixtures.Prop prop : fixtures.props()) {
             double[] at = frame.toWorld(prop.at()[0], prop.at()[1], prop.at()[2]);
-            ClientEntities.Part part = new ClientEntities.Part(world, at[0], at[1], at[2], prop.model(), false);
+            boolean fullBright = "dj_deck".equals(prop.model());
+            ClientEntities.Part part = new ClientEntities.Part(world, at[0], at[1], at[2], prop.model(), fullBright);
             Quaternionf rotation = new Quaternionf().rotateY((float) Math.toRadians(-frame.worldYaw(prop.yaw())));
             if ("x".equals(prop.axis())) {
                 rotation.rotateZ((float) (Math.PI / 2));
             } else if ("z".equals(prop.axis())) {
                 rotation.rotateX((float) (Math.PI / 2));
             }
-            part.pose(rotation, new Vector3f(1), 0);
-            props.add(part);
             if ("speaker".equals(prop.model())) {
+                part.pose(new Vector3f(0f, 1f, 0f), new Quaternionf(), new Vector3f(1), 0);
+                part.changes();
+                part.pose(new Vector3f(), new Quaternionf(rotation), new Vector3f(1), SPEAKER_TICKS);
+                speakerRestPackets.addAll(part.changes());
                 speakers.add(new Speaker(part, new Quaternionf(rotation)));
             }
+            part.pose(rotation, new Vector3f(1), 0);
+            props.add(part);
         }
     }
 
@@ -113,17 +125,42 @@ final class ShowDirector {
         if (viewers.isEmpty()) {
             runner.forget();
             forEachRig(Rig::forget);
+            resetSpeakersToRest();
         }
-        viewers.put(player.getUniqueId(), player);
+        UUID id = player.getUniqueId();
+        viewers.put(id, player);
+        boolean near = isWithinNearRadius(player);
+        if (near) {
+            nearViewers.add(id);
+        } else {
+            nearViewers.remove(id);
+        }
         if (!bedrock.isBedrock(player)) {
             props.forEach(part -> ClientEntities.send(player, part.spawn()));
+            if (!near && shownSpeakerLevel > 0f) {
+                ClientEntities.send(player, speakerRestPackets);
+            }
             forEachRig(rig -> ClientEntities.send(player, rig.spawn()));
         }
         beacons.values().forEach(state -> sendBlock(player, state.x, state.y + 1, state.z, state.glass));
     }
 
+    void updateNear(Player player, boolean near) {
+        UUID id = player.getUniqueId();
+        if (!viewers.containsKey(id)) {
+            return;
+        }
+        if (near) {
+            nearViewers.add(id);
+        } else if (nearViewers.remove(id) && !bedrock.isBedrock(player) && shownSpeakerLevel > 0f) {
+            ClientEntities.send(player, speakerRestPackets);
+        }
+    }
+
     void removeViewer(Player player, boolean clientStillHasVenue) {
-        if (viewers.remove(player.getUniqueId()) == null || !clientStillHasVenue) {
+        UUID id = player.getUniqueId();
+        nearViewers.remove(id);
+        if (viewers.remove(id) == null || !clientStillHasVenue) {
             return;
         }
         if (!bedrock.isBedrock(player)) {
@@ -168,7 +205,16 @@ final class ShowDirector {
             apply(cue, at);
         }
         forEachRig(rig -> rig.update(at));
-        updateSpeakers(position.inGap() ? 0f : bassLevel(position.track().id(), at));
+        speakerTick++;
+        if (speakerTick >= SPEAKER_TICKS) {
+            speakerTick = 0;
+            boolean animateSpeakers = !nearViewers.isEmpty() && !position.inGap() && !clock.paused();
+            updateSpeakers(animateSpeakers ? bassLevel(position.track().id(), at) : 0f);
+        }
+    }
+
+    static Vector3f speakerTranslation(Quaternionf baseRotation, float level) {
+        return baseRotation.transform(new Vector3f(0f, level * SPEAKER_LIFT, level * SPEAKER_KICK));
     }
 
     private float bassLevel(String trackId, long atMs) {
@@ -176,20 +222,38 @@ final class ShowDirector {
         return curve == null ? 0f : curve.at(atMs);
     }
 
-    private void updateSpeakers(float level) {
+    private void resetSpeakersToRest() {
+        if (shownSpeakerLevel == 0f) {
+            return;
+        }
+        shownSpeakerLevel = 0f;
+        Vector3f zero = new Vector3f();
+        Vector3f scale = new Vector3f(1);
+        for (Speaker speaker : speakers) {
+            speaker.part().pose(zero, new Quaternionf(speaker.rotation()), scale, 0);
+            speaker.part().changes();
+        }
+    }
+
+    private void updateSpeakers(float rawLevel) {
         if (speakers.isEmpty()) {
             return;
         }
-        Vector3f translation = new Vector3f(0, level * SPEAKER_LIFT, level * SPEAKER_KICK);
+        float level = rawLevel < SPEAKER_EPSILON ? 0f : rawLevel;
+        if (Math.abs(level - shownSpeakerLevel) < SPEAKER_EPSILON) {
+            return;
+        }
+        shownSpeakerLevel = level;
         Vector3f scale = new Vector3f(1);
         List<Packet<?>> packets = new ArrayList<>();
         for (Speaker speaker : speakers) {
+            Vector3f translation = speakerTranslation(speaker.rotation(), level);
             Quaternionf rotation = new Quaternionf(speaker.rotation())
                     .rotateX((float) Math.toRadians(-level * SPEAKER_TIP_DEG));
             speaker.part().pose(translation, rotation, scale, SPEAKER_TICKS);
             packets.addAll(speaker.part().changes());
         }
-        sendToJava(packets);
+        sendToNearJava(packets);
     }
 
     private void apply(Cue cue, long at) {
@@ -229,21 +293,34 @@ final class ShowDirector {
     }
 
     private void spawnParticles(Cue.Particles cue) {
+        if (nearViewers.isEmpty()) {
+            return;
+        }
         Particle particle = Particle.valueOf(cue.type().toUpperCase(Locale.ROOT));
         Object data = particle == Particle.DUST
                 ? new Particle.DustOptions(Color.fromRGB(cue.color() == null ? 0xFFFFFF : cue.color()), cue.size())
                 : null;
-        Location venue = new Location(world, frame.x(), frame.y(), frame.z());
-        double nearSq = nearRadius * nearRadius;
         for (double[] local : fixtures.points(cue.fixtures())) {
             double[] p = frame.toWorld(local[0], local[1], local[2]);
-            for (Player player : viewers.values()) {
-                if (player.getWorld().equals(world) && player.getLocation().distanceSquared(venue) <= nearSq) {
+            for (UUID id : nearViewers) {
+                Player player = viewers.get(id);
+                if (player != null && player.getWorld().equals(world)) {
                     player.spawnParticle(particle, p[0], p[1], p[2], cue.count(), cue.spread(), cue.spread(),
                             cue.spread(), cue.speed(), data, true);
                 }
             }
         }
+    }
+
+    private boolean isWithinNearRadius(Player player) {
+        if (!player.getWorld().equals(world)) {
+            return false;
+        }
+        Location loc = player.getLocation();
+        double dx = loc.getX() - frame.x();
+        double dy = loc.getY() - frame.y();
+        double dz = loc.getZ() - frame.z();
+        return dx * dx + dy * dy + dz * dz <= nearRadiusSq;
     }
 
     private void restoreAllBeacons() {
@@ -277,6 +354,18 @@ final class ShowDirector {
         }
         for (Player player : viewers.values()) {
             if (!bedrock.isBedrock(player)) {
+                ClientEntities.send(player, packets);
+            }
+        }
+    }
+
+    private void sendToNearJava(List<Packet<?>> packets) {
+        if (packets.isEmpty() || nearViewers.isEmpty()) {
+            return;
+        }
+        for (UUID id : nearViewers) {
+            Player player = viewers.get(id);
+            if (player != null && !bedrock.isBedrock(player)) {
                 ClientEntities.send(player, packets);
             }
         }

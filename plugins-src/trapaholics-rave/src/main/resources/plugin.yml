@@ -3,7 +3,7 @@ version: '${version}'
 main: ac.trapaholics.rave.RavePlugin
 api-version: '26.3'
 description: Rave venue that plays a playlist and light show 24/7 to players in range
-softdepend: [floodgate, FastAsyncWorldEdit]
+softdepend: [floodgate, FastAsyncWorldEdit, WorldGuard, FancyNpcs]
 
 commands:
   rave:

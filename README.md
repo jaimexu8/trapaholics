@@ -285,14 +285,15 @@ Our own Paper plugin (`plugins-src/trapaholics-rave/`) plays a playlist and a sy
 - **Always on:** the playlist position is worked out from the wall clock and saved in `minecraft/plugins/trapaholics-rave/state.yml`, so it keeps running with nobody nearby and resumes in place after a restart. Nothing is sent while nobody can see or hear the venue.
 - **Hearing it:** players within `audio-radius` (64 blocks, from `tracks.yml`) of the venue hear the music from the venue point, fading with distance like a jukebox. They keep hearing it until `exit-margin` (16) blocks past that.
 - **Walking up mid-song:** a sound can only start from its beginning, so a player who arrives mid-track hears the rest of it as 8-second segments from the next boundary (a few seconds of silence first), then every following track in one piece.
-- **Seeing it:** every player whose client has the venue's chunk (out to the view distance, 160 blocks) sees the show: the stage props, lasers and moving heads (item display entities with the pack's `rave:` models, Java only), firework bursts and beacon colors (Java and Bedrock), and particles (only within hearing range). Every effect is sent as packets to each viewer; nothing is spawned or placed in the world, so there is nothing to save, tick or clean up.
+- **Seeing it:** every player whose client has the venue's chunk (out to the view distance, 160 blocks) sees the show: the stage props, lasers and moving heads (item display entities with the pack's `rave:` models, Java only), firework bursts and beacon colors (Java and Bedrock), and particles plus bass-reactive speaker bounce (only within hearing range). Beams render out to ~320 blocks, trusses and speaker stacks out to ~160 blocks, and small fixture housings plus the `dj_deck` prop out to ~96 blocks. Every effect is sent as packets to each viewer; nothing is spawned or placed in the world, so there is nothing to save, tick or clean up.
+- **Protection and DJ:** setting or placing a venue automatically maintains a WorldGuard cuboid region named `rave` around the stage and dancefloor (no PvP, no mob spawning, no explosions or fire spread, and no non-staff building; `spawn` is untouched) and spawns/updates a packet-based FancyNpcs `rave_dj` NPC (`config/minecraft/plugins/FancyNpcs/skins/rave_dj.png`) on the riser behind the DJ booth.
 - **Admin** (op only):
   - `/rave place`: builds the stage with you standing at its front center, facing the crowd, and makes that the venue. Pasted through FastAsyncWorldEdit, so `//undo` removes it. From the console: `/rave place <world> <x> <y> <z> <facing yaw>`.
   - `/rave setvenue`: moves the venue to where you stand without building anything. Both snap to the block grid and the nearest quarter turn (saved to `venue.yml`).
-  - `/rave unsetvenue`: clears the venue (deletes `venue.yml`, stops audio, despawns client-side props and fixtures). Does not undo the pasted blocks; use `//undo` for that.
+  - `/rave unsetvenue`: clears the venue (deletes `venue.yml`, stops audio, despawns client-side props and fixtures, and removes the `rave_dj` NPC and `rave` WorldGuard region). Does not undo the pasted blocks; use `//undo` for that.
   - `/rave status`, `/rave skip`, `/rave pause`, `/rave resume`, `/rave goto <track> [seconds]`, `/rave reload`.
-- **Playlist order and gap:** `config/minecraft/plugins/trapaholics-rave/config.yml`.
-- **Stage:** `scripts/rave/rave.sh stage` generates `stage.schem` (the blocks) and `fixtures.yml` (effect positions, the beacons built into the stage, and the truss and speaker props) into `config/minecraft/plugins/trapaholics-rave/` from one layout in `scripts/rave/stage.py`, so they always line up. Positions are relative to the venue: x to the right, y up, z forward. The show recolors beacon beams by changing the block above each beacon for viewers only. Speaker props bounce on the track's bass envelope (`bass/<id>.yml`, synced from `analysis.json`). `scripts/rave/rave.sh assets` generates the stage's models and textures into `resourcepack/assets/rave/`.
+- **Playlist order, gap, and DJ config:** `config/minecraft/plugins/trapaholics-rave/config.yml`.
+- **Stage:** `scripts/rave/rave.sh stage` generates `stage.schem` (the blocks) and `fixtures.yml` (effect positions, the beacons built into the stage, and the truss, speaker, and `dj_deck` props) into `config/minecraft/plugins/trapaholics-rave/` from one layout in `scripts/rave/stage.py`, so they always line up. Positions are relative to the venue: x to the right, y up, z forward. The show recolors beacon beams by changing the block above each beacon for viewers only. Speaker props bounce on the track's bass envelope (`bass/<id>.yml`, synced from `analysis.json`) for near Java viewers. `scripts/rave/rave.sh assets` generates the stage's models and textures into `resourcepack/assets/rave/` and `rave_dj.png` into `config/minecraft/plugins/FancyNpcs/skins/`.
 - **Shows:** `rave/tracks/<id>/show.yml`, a list of timed cues (`laser`, `firework`, `beacon`, `particles`); the format is in docs/RAVE-PLAN.md. Problems are logged on start and on `/rave reload`, and bad cues are skipped.
 
 To add a track (any format ffmpeg reads):
@@ -343,7 +344,9 @@ The current release is `resourcepack-v5`. Use a new tag for every later change: 
 ├── plugins-src/
 │   ├── grim-escalation/     # Our GrimEscalation Paper plugin (Gradle, JUnit tests)
 │   ├── trapaholics-spawn/   # Our per-world-group spawn/home/respawn plugin (Gradle, JUnit tests)
-│   └── trapaholics-predator/ # The Predator stalker mob plugin, skin and model generator (Gradle, JUnit tests)
+│   ├── trapaholics-predator/ # The Predator stalker mob plugin, skin and model generator (Gradle, JUnit tests)
+│   └── trapaholics-rave/    # 24/7 rave venue playlist, light show, WorldGuard region, and DJ NPC (Gradle, JUnit tests)
+├── rave/                    # Rave source tracks, beat analyses, and composed show timelines
 ├── config/
 │   ├── geyser/              # Geyser Standalone config template (seeded once)
 │   ├── mariadb/init/        # Idempotent DB and user init script (luckperms, coreprotect, librelogin)
@@ -352,9 +355,11 @@ The current release is `resourcepack-v5`. Use a new tag for every later change: 
 │   ├── paper/               # Per-world Paper limits for creative
 │   └── worldguard/          # WorldGuard spawn region template
 ├── scripts/
-│   ├── build-plugins.sh     # Builds CoreProtect CE 25.0, GrimEscalation, trapaholics-spawn, trapaholics-predator, fetches verified jars
+│   ├── build-plugins.sh     # Builds CoreProtect, mcMMO, GrimEscalation, trapaholics-spawn, trapaholics-predator, trapaholics-rave; fetches verified jars
 │   ├── build-resourcepack.sh # Builds the Java zip and Bedrock .mcpack
+│   ├── dev/                 # Local development stack (stack.sh + compose override)
 │   ├── plugins/             # Builder Dockerfile and pinned versions/hashes (versions.env)
+│   ├── rave/                # Dockerized audio normalization, beat analysis, show composer, and stage/model generator
 │   ├── luckperms/           # Group definitions (groups.lp), setup.sh, and offline tests
 │   ├── backup/              # Backup, encrypted Google Drive offload, Drive prune, and test suite
 │   └── smoke/               # Isolated local smoke-test stack and runner

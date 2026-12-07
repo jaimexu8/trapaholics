@@ -37,9 +37,19 @@ import org.joml.Vector3f;
 // ticked or saved. This is the only class that uses Minecraft internals.
 final class ClientEntities {
     private static final byte FIREWORK_EXPLODE = 17;
-    private static final float VIEW_RANGE = 5f;
+    static final float BEAM_VIEW_RANGE = 5.0f;
+    static final float STRUCTURE_VIEW_RANGE = 2.5f;
+    static final float DETAIL_VIEW_RANGE = 1.5f;
 
     private ClientEntities() {
+    }
+
+    static float viewRange(String model) {
+        return switch (model) {
+            case "laser_beam", "spot_beam" -> BEAM_VIEW_RANGE;
+            case "truss", "speaker" -> STRUCTURE_VIEW_RANGE;
+            default -> DETAIL_VIEW_RANGE;
+        };
     }
 
     static void send(Player player, Packet<?> packet) {
@@ -64,7 +74,7 @@ final class ClientEntities {
             entity = new Display.ItemDisplay(EntityTypes.ITEM_DISPLAY, ((CraftWorld) world).getHandle());
             entity.setPos(x, y, z);
             entity.setItemTransform(ItemDisplayContext.NONE);
-            entity.setViewRange(VIEW_RANGE);
+            entity.setViewRange(viewRange(model));
             if (fullBright) {
                 entity.setBrightnessOverride(Brightness.FULL_BRIGHT);
             }

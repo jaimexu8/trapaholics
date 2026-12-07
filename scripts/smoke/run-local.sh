@@ -129,7 +129,7 @@ echo "$plugins"
 for p in CoreProtect Essentials EssentialsSpawn FastAsyncVoxelSniper FastAsyncWorldEdit \
          floodgate GriefPrevention GrimAC LuckPerms Multiverse-Core Multiverse-Inventories \
          Multiverse-NetherPortals WorldGuard Chunky frameify FancyNpcs GrimEscalation trapaholics-spawn \
-         packetevents LibreLogin SkinsRestorer; do
+         trapaholics-predator trapaholics-rave packetevents LibreLogin SkinsRestorer; do
   grep -qiE "(^|[ ,:])$p(,|$| )" <<<"$plugins" || die "plugin $p not enabled"
 done
 if docker logs "$MC" 2>&1 | grep -E 'Error occurred while enabling|Could not load|disabling plugin'; then

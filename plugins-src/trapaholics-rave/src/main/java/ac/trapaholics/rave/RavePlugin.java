@@ -59,6 +59,7 @@ public final class RavePlugin extends JavaPlugin implements Listener {
             command.setTabCompleter(executor);
         }
         getServer().getPluginManager().registerEvents(this, this);
+        DjNpc.registerListener(this);
         getServer().getScheduler().runTaskTimer(this, this::tick, 1L, 1L);
         getServer().getScheduler().runTaskTimer(this, this::scan, SCAN_INTERVAL_TICKS, SCAN_INTERVAL_TICKS);
     }
@@ -141,6 +142,8 @@ public final class RavePlugin extends JavaPlugin implements Listener {
         venue = Venue.load(new File(getDataFolder(), "venue.yml")).orElse(null);
         exitMargin = getConfig().getDouble("exit-margin", 16);
         long gapMs = Math.round(getConfig().getDouble("gap-seconds", 2) * 1000);
+        VenueRegion.sync(venue, getLogger());
+        DjNpc.sync(this, venue);
 
         List<String> missing = new ArrayList<>();
         List<Track> tracks = catalog.resolve(getConfig().getStringList("playlist"), missing);
@@ -261,6 +264,8 @@ public final class RavePlugin extends JavaPlugin implements Listener {
             }
             boolean listening = audio.isListening(id);
             double distanceSq = sent ? player.getLocation().distanceSquared(center.get()) : Double.MAX_VALUE;
+            double nearRadius = catalog.audioRadius() + exitMargin;
+            show.updateNear(player, sent && distanceSq <= nearRadius * nearRadius);
             boolean hears = Range.hears(listening, sent, distanceSq, catalog.audioRadius(), exitMargin);
             if (hears && !listening) {
                 audio.join(id, now(), ticks);

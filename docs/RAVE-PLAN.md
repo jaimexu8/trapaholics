@@ -188,8 +188,7 @@ All internals use is in one class, `ClientEntities`.
   - Transitions: a new cue glides from the current aim over 400 ms and
     crossfades the color over 300 ms; beams grow out of the lens when they
     switch on and shrink back in when they switch off.
-  - Props: item displays sent to each Java viewer. Speakers bounce and pulse on the
-    track's bass envelope (synced from analysis); other props stay static.
+  - Props: item displays sent to each Java viewer (`truss`, `speaker`, `dj_deck`). Speakers bounce and tip forward in world space on the track's 10 Hz bass envelope for near viewers (within hearing range + exit margin); far viewers hold speakers at rest. Display `viewRange` is tiered by role (`5.0` beams, `2.5` trusses/speakers, `1.5` fixture housings and `dj_deck`).
   - Fireworks: a rocket spawned at the burst point, exploded at once (entity
     event 17) and removed, so the burst lands exactly on the cue.
   - Beacons: client-side block changes above each beacon (stained glass, or
@@ -202,9 +201,8 @@ All internals use is in one class, `ClientEntities`.
 
 ### 4. Venue build and server config
 
-- Build the venue with FAWE, DJ NPC with FancyNpcs, decor models in the pack.
-- WorldGuard region around it: no PvP, no mob spawning, no building for
-  non-staff.
+- Build the venue with FAWE (`/rave place`), DJ NPC (`rave_dj` via FancyNpcs with `rave_dj.png` skin on the stage riser behind the `dj_deck` prop), decor models in the pack.
+- WorldGuard cuboid region `rave` maintained automatically around the stage and dancefloor (`41x45`, full world height, priority 10): no PvP, no mob spawning, no explosions/fire spread, no building for non-staff (`spawn` region untouched).
 - `docker-compose.yml`: `RESOURCE_PACK_ENFORCE: "TRUE"` at deploy; the Bedrock
   pack is already forced (`force-resource-packs: true` in Geyser).
 - `scripts/build-plugins.sh`: build and test `trapaholics-rave` like the other
@@ -230,8 +228,7 @@ Each phase ends with something testable in game.
 3. **Analysis and authoring** (implemented, awaiting in-game check):
    `analyze.py`, `compose.py`, and composed shows for both tracks with a
    build-up before each drop. Next: refine them from in-game feedback.
-4. **Full venue**: venue build, fixtures, full effect vocabulary, decor models,
-   WorldGuard region, LOD tuning, spark profile with a full venue of players.
+4. **Full venue** (implemented): raised venue stage with DJ riser and `dj_deck`, fixtures, bass-reactive speakers, `rave_dj` FancyNpcs NPC, automatic WorldGuard `rave` region, tiered LOD, and spark verification.
 5. **Deploy**: pack release with the tracks, enforce the Java pack, plugin in
    production, README.
 

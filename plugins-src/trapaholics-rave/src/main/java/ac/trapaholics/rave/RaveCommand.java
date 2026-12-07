@@ -114,7 +114,9 @@ final class RaveCommand implements TabExecutor {
             error(sender, "Could not clear venue.yml: " + e.getMessage());
             return;
         }
-        sender.sendMessage(Component.text("Venue cleared. Audio stopped and fixtures despawned.", NamedTextColor.GRAY));
+        sender.sendMessage(Component.text(
+                "Venue cleared. Audio stopped; fixtures, DJ NPC, and WorldGuard region removed.",
+                NamedTextColor.GRAY));
         status(sender);
     }
 

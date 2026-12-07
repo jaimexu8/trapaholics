@@ -15,6 +15,9 @@ java {
 repositories {
     maven("https://repo.papermc.io/repository/maven-public/")
     maven("https://repo.opencollab.dev/main/")
+    maven("https://api.modrinth.com/maven") {
+        content { includeGroup("maven.modrinth") }
+    }
     mavenCentral()
 }
 
@@ -23,6 +26,8 @@ dependencies {
     compileOnly("org.geysermc.floodgate:api:2.2.5-SNAPSHOT")
     compileOnly("com.fastasyncworldedit:FastAsyncWorldEdit-Core:2.16.3") { isTransitive = false }
     compileOnly("com.fastasyncworldedit:FastAsyncWorldEdit-Bukkit:2.16.3") { isTransitive = false }
+    compileOnly("maven.modrinth:worldguard:fiHLM6oY") { isTransitive = false }
+    compileOnly("maven.modrinth:fancynpcs:6MtRl94J") { isTransitive = false }
 
     testImplementation("com.fastasyncworldedit:FastAsyncWorldEdit-Core:2.16.3") { isTransitive = false }
     testImplementation(platform("org.junit:junit-bom:5.13.4"))

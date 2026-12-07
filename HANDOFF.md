@@ -44,8 +44,8 @@ setup of the host) and docs/RAVE-PLAN.md (the rave venue).
 
 ## Rave venue: where things stand
 
-Branch `rave-venue` (tracks `origin/rave-venue`; not merged; no PR yet). Design and show format:
-docs/RAVE-PLAN.md; commands and track workflow: README "Rave Venue".
+Branch `feat/rave-venue` (tracks `origin/feat/rave-venue`; not merged; no PR yet). Design and show
+format: docs/RAVE-PLAN.md; commands and track workflow: README "Rave Venue".
 
 Earlier work (still the baseline on production unless noted):
 - Track tooling and tracks `outside` / `clarity`; 24/7 playlist and jukebox-style audio.
@@ -54,47 +54,44 @@ Earlier work (still the baseline on production unless noted):
 - Prebuilt stage via `/rave place` (FAWE) + `fixtures.yml` from `scripts/rave/stage.py`.
 - Light show: lasers, moving heads, fireworks, beacons, particles (Java display entities).
 
-Since then on `rave-venue` (commits `3c6e952`, `1f36bed`):
-- `/rave unsetvenue`: deletes `venue.yml`, stops audio, despawns client fixtures/props.
-- Raised stage: plinth at `u=0`, walkable polished deck at `u=1`, front stairs at `f=1`. A flush
-  ground-level deck does not read as a stage; this one is raised on purpose.
+Since then on `feat/rave-venue`:
+- `/rave unsetvenue`: deletes `venue.yml`, stops audio, despawns client fixtures/props, and
+  removes the `rave_dj` FancyNpcs NPC and `rave` WorldGuard region.
+- Raised stage: plinth at `u=0`, walkable polished deck at `u=1`, front stairs at `f=1`, DJ riser
+  slab behind the booth (`u=2`), and custom `dj_deck` prop on top of the booth counter (`u=3.5`).
 - Laser mounts: vertical posts from the deck up to each laser. Emitter body stays level (yaw
-  only); aperture and beam pitch so the housing does not swing into the posts. Do not put a
-  floating rail at pivot height; that clipped the same way and looked unmounted.
+  only); aperture and beam pitch so the housing does not swing into the posts.
 - Bass-reactive speakers: `analyze` writes a `bass` envelope; `sync` copies
-  `config/.../bass/<id>.yml`. Speakers kick forward toward the crowd and tip slightly; do not
-  Y-scale (stacked cabinets clip into each other).
+  `config/.../bass/<id>.yml`. Speakers kick forward in world space across all four venue facings
+  and tip slightly (no Y-scale), throttled to 10 Hz with a deadband and sent only to near Java
+  viewers (within hearing range + exit margin; far viewers hold speakers at rest).
+- Automatic WorldGuard `rave` cuboid region (`41x45`, full world height, priority 10: no PvP, no
+  mob spawning, no explosions/firework damage/fire spread, no non-staff building; `spawn`
+  untouched) and FancyNpcs `rave_dj` NPC (`config/minecraft/plugins/FancyNpcs/skins/rave_dj.png`).
+- Tiered display `viewRange` LOD: `5.0` (~320 blocks) for beams, `2.5` (~160 blocks) for trusses
+  and speakers, `1.5` (~96 blocks) for fixture housings and `dj_deck`.
 - `scripts/build-plugins.sh` uses `--entrypoint ""` so the Maven image works under `--user` on
-  Mac. Docker Desktop needs about 8 GB RAM for paperweight's first decompile (4 GB OOMs).
+  Mac, and `scripts/luckperms/setup.sh` falls back to BSD `stat -f %Fm` on macOS. Docker Desktop
+  needs about 8 GB RAM for paperweight's first decompile (4 GB OOMs).
 
 Deploy state:
-- Production (`diddy`) was restarted once on `3c6e952` (unsetvenue + early floor/laser/speaker
-  attempt). It does **not** yet have `1f36bed` (raised deck, restored posts, non-scaling speaker
-  kick). Do not deploy to diddy until the user asks.
-- Local Mac stack (`scripts/dev/stack.sh`) is the place to test `1f36bed`: jar + regenerated
-  `stage.schem` / `fixtures.yml` / `bass/`. Venue is unset until `/rave place` or `/rave setvenue`.
-  Block changes only appear after `/rave place` (props/fixtures update with the jar + synced yml).
+- Production (`diddy`) was restarted once on `3c6e952` (`resourcepack-v5`). It does **not** yet
+  have the raised deck/posts/world-space speaker kick, `dj_deck` Java pack model, `rave_dj` NPC,
+  or automatic WorldGuard `rave` region. When deploying to `diddy`, publish `resourcepack-v6`
+  (Java pack changed for `dj_deck`; Bedrock `.mcpack` did not change) and re-run `/rave place`.
+  Do not deploy to `diddy` until the user asks.
+- Local Mac stack (`scripts/dev/stack.sh`) is running with all 25 plugins enabled, updated
+  `stage.schem` / `fixtures.yml` / `rave_dj.png` / Java pack, and `scripts/luckperms/setup.sh`
+  applied (`spawn` + `rave` WorldGuard regions active).
 
-Verified: 59 plugin tests (including bass sampling, venue clear round-trip, and stage alignment
-for paste vs frame on all four facings). Local stack comes up healthy; `/rave status` works.
+Verified: 72 `trapaholics-rave` unit tests (including WorldGuard bounds, DJ pose, world-space
+speaker kick on all four facings, LOD ranges, bass sampling, venue clear round-trip, and stage
+alignment), `test-setup-wait.sh`, and live `setup.sh` + `/rave unsetvenue` / `/rave place`
+round-trip at 20.0 TPS.
 
-Still for the user to check in the local Java client (then iterate):
-- Raised floor, laser posts, and speaker kick look right after `/rave place`.
-- Custom model facing (`UNFLIP` in `ClientEntities.Part` if beams/heads point backwards).
-- Beams, glow, transitions, tinting, performance.
-
-Live server details for the rave (production; may be stale vs local):
-- Venue was last around survival ~184.5 62 376.5 facing 90 after an earlier re-place; confirm
-  with `/rave status` on diddy. Re-`/rave place` whenever the schem changes.
-- FastAsyncWorldEdit 2.16.3 is installed (needed by `/rave place`).
-
-Open feedback and next steps:
-- User is reviewing the raised floor / laser posts / speaker kick on the local stack. Keep all
-  current stage elements; more detail can be added. In-game block edits: `//copy` then
-  `//schem save`, diff against `stage.schem`. Prop changes: describe them and regenerate from
-  `stage.py`.
-- Remaining plan phases: WorldGuard region, DJ NPC, LOD tuning, spark with a full venue, merge
-  to main.
+Open items before merge to `main`:
+- User sign-off on visuals/stage in the Java client and any optional `show.yml` or block tweaks.
+- Production deploy (`resourcepack-v6` + jar + re-`/rave place` on `diddy`) and merge to `main`.
 
 ## Working on the Mac
 
@@ -102,7 +99,7 @@ One-time setup:
 1. Install Docker Desktop (give it at least 6 GB of memory), Homebrew, then
    `brew install bash gh git`. The repo scripts need bash 4+ (Homebrew puts `/opt/homebrew/bin`
    ahead of `/bin` via its standard `~/.zprofile` setup). `zip` and `shasum` ship with macOS.
-2. `gh auth login`, then `gh repo clone jaimexu8/trapaholics && cd trapaholics && git switch rave-venue`.
+2. `gh auth login`, then `gh repo clone jaimexu8/trapaholics && cd trapaholics && git switch feat/rave-venue`.
 3. Create `.env` in the repo root with throwaway values only (never production secrets). The
    format is `.env.example`; `MANAGEMENT_SERVER_SECRET` must be exactly 40 letters/digits.
    Leave `HOST_UID` and `HOST_GID` unset (or `1000`) on macOS; Docker Desktop handles mount

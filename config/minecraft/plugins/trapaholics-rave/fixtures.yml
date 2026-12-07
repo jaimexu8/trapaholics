@@ -143,3 +143,4 @@ props:
   - {"model": "speaker", "at": [12, 3.5, -2], "yaw": 0}
   - {"model": "speaker", "at": [12, 4.5, -2], "yaw": 0}
   - {"model": "speaker", "at": [12, 5.5, -2], "yaw": 0}
+  - {"model": "dj_deck", "at": [0, 3.5, -5.5], "yaw": 0}

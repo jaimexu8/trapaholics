@@ -64,6 +64,8 @@ def block_at(r: int, u: int, f: int) -> str:
             return "minecraft:black_concrete"
         if u == 3:
             return "minecraft:polished_blackstone_slab[type=bottom,waterlogged=false]"
+    if -2 <= r <= 2 and -8 <= f <= -7 and u == 2:
+        return "minecraft:polished_blackstone_slab[type=bottom,waterlogged=false]"
     return "minecraft:air"
 
 
@@ -90,6 +92,7 @@ def props() -> list[dict]:
         for r in (11 * side, 12 * side):
             for u in range(2, 6):
                 items.append({"model": "speaker", "at": [r, u + 0.5, -2], "yaw": 0})
+    items.append({"model": "dj_deck", "at": [0, 3.5, -5.5], "yaw": 0})
     return items
 
 

@@ -16,7 +16,7 @@ class StageAlignmentTest {
     void pastedBlocksLandWhereTheFrameExpectsThem(double yaw) {
         Frame frame = new Frame(100.5, 64, -20.5, yaw);
         AffineTransform paste = new AffineTransform().rotateY(-yaw);
-        int[][] points = {{-12, 1, -9}, {12, 1, -9}, {-5, 1, -10}, {3, 7, 0}, {0, 1, 0}, {0, 0, 1}};
+        int[][] points = {{-12, 1, -9}, {12, 1, -9}, {-5, 1, -10}, {3, 7, 0}, {0, 2, -7}, {0, 1, 0}, {0, 0, 1}};
         for (int[] p : points) {
             Vector3 rotated = paste.apply(Vector3.at(-p[0], p[1], p[2]));
             double[] world = frame.toWorld(p[0], p[1], p[2]);
