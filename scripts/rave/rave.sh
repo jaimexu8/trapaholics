@@ -28,8 +28,12 @@ if [[ "$1" == "add" ]]; then
   [[ $# -ge 3 ]] || die "usage: $0 add <id> <file> [--title T] [--artist A]"
   src="$(realpath "$3")"
   [[ -f "$src" ]] || die "not a file: $3"
-  mounts+=(-v "$(dirname "$src"):/input:ro")
-  args[2]="/input/$(basename "$src")"
+  if [[ "$src" == "$ROOT/"* ]]; then
+    args[2]="/repo/${src#"$ROOT"/}"
+  else
+    mounts+=(-v "$(dirname "$src"):/input:ro")
+    args[2]="/input/$(basename "$src")"
+  fi
 fi
 
 docker run --rm --user "$(id -u):$(id -g)" "${mounts[@]}" \

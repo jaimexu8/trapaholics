@@ -103,9 +103,12 @@ def add(track_id: str, source: Path, title: str | None, artist: str | None) -> N
     track_dir.mkdir(parents=True, exist_ok=True)
     stored = track_dir / f"source{source.suffix.lower()}"
     if source.resolve() != stored.resolve():
+        with tempfile.NamedTemporaryFile(dir=track_dir, delete=False) as tmp_src:
+            tmp_path = Path(tmp_src.name)
+        shutil.copyfile(source, tmp_path)
         for old in track_dir.glob("source.*"):
             old.unlink()
-        shutil.copyfile(source, stored)
+        tmp_path.replace(stored)
 
     tags = probe_tags(stored)
     audio_dir = JAVA_AUDIO / track_id

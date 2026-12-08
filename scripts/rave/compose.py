@@ -29,22 +29,25 @@ def compose(analysis: dict) -> list[dict]:
     beats = analysis["beats"]
     cues = []
 
-    for i, section in enumerate(analysis["sections"]):
+    sections = analysis["sections"]
+    for i, section in enumerate(sections):
         start, end, level = section["start"], section["end"], section["level"]
         color = PALETTE[i % len(PALETTE)]
         accent = PALETTE[(i + 3) % len(PALETTE)]
         style = LASER[level]
+        full_build_up = i + 1 < len(sections) and sections[i + 1]["drop"] and start >= round(end - 16 * beat, 3)
 
         cues.append({"t": start, "effect": "beacon", "fixtures": "beacons", "color": color})
-        cues.append({"t": start, "effect": "laser", "fixtures": "lasers", "color": color, "motion": "sweep",
-                     "yaw": style["yaw"], "pitch": style["pitch"],
-                     "period": round(max(0.4, style["beats"] * beat), 3),
-                     "phase": style["phase"], "spread": style["spread"]})
-        heads = HEADS[level]
-        cues.append({"t": start, "effect": "laser", "fixtures": "heads", "color": accent, "motion": "sweep",
-                     "yaw": heads["yaw"], "pitch": heads["pitch"],
-                     "period": round(max(0.4, heads["beats"] * beat), 3),
-                     "phase": heads["phase"], "spread": heads["spread"], **HEAD_BEAM})
+        if not full_build_up:
+            cues.append({"t": start, "effect": "laser", "fixtures": "lasers", "color": color, "motion": "sweep",
+                         "yaw": style["yaw"], "pitch": style["pitch"],
+                         "period": round(max(0.4, style["beats"] * beat), 3),
+                         "phase": style["phase"], "spread": style["spread"]})
+            heads = HEADS[level]
+            cues.append({"t": start, "effect": "laser", "fixtures": "heads", "color": accent, "motion": "sweep",
+                         "yaw": heads["yaw"], "pitch": heads["pitch"],
+                         "period": round(max(0.4, heads["beats"] * beat), 3),
+                         "phase": heads["phase"], "spread": heads["spread"], **HEAD_BEAM})
 
         if section["drop"]:
             cues.append({"t": start, "effect": "firework", "fixtures": "mortars", "shape": "ball_large",
@@ -69,9 +72,10 @@ def compose(analysis: dict) -> list[dict]:
                 cues.append({"t": t, "effect": "particles", "fixtures": "stage", "type": "dust",
                              "color": color, "count": 20, "spread": 1.2, "size": 1.5})
 
-    for i, section in enumerate(analysis["sections"]):
+    for i, section in enumerate(sections):
         if section["drop"] and i > 0:
-            cues.extend(_build_up(analysis, section["start"], PALETTE[(i - 1) % len(PALETTE)], beat))
+            cues.extend(_build_up(analysis, sections[i - 1]["start"], section["start"],
+                                  PALETTE[(i - 1) % len(PALETTE)], beat))
 
     cues.append({"t": analysis["duration"], "effect": "laser", "fixtures": "lasers", "color": "off"})
     cues.append({"t": analysis["duration"], "effect": "laser", "fixtures": "heads", "color": "off"})
@@ -80,8 +84,8 @@ def compose(analysis: dict) -> list[dict]:
     return cues
 
 
-def _build_up(analysis: dict, drop: float, color: str, beat: float) -> list[dict]:
-    start = max(0.0, drop - 16 * beat)
+def _build_up(analysis: dict, min_start: float, drop: float, color: str, beat: float) -> list[dict]:
+    start = max(min_start, drop - 16 * beat)
     cues = [{"t": round(start, 3), "effect": "laser", "fixtures": "lasers", "color": color, "motion": "sweep",
              "yaw": [-20, 20], "pitch": -75, "period": round(max(0.4, 2 * beat), 3), "phase": 0.5,
              "spread": 10},
