@@ -2,11 +2,43 @@
 segment-ms: 8000
 audio-radius: 76
 tracks:
+  alone:
+    title: "Alone"
+    artist: "Marshmello"
+    duration-ms: 273920
+  caramelldansen:
+    title: "Caramelldansen"
+    artist: "Caramell"
+    duration-ms: 175206
   clarity:
     title: "Clarity (feat. Foxes)"
     artist: "Zedd"
     duration-ms: 271696
+  fallen_kingdom:
+    title: "Fallen Kingdom"
+    artist: "CaptainSparklez"
+    duration-ms: 287625
+  low:
+    title: "Low (feat. T-Pain)"
+    artist: "Flo Rida"
+    duration-ms: 231523
   outside:
     title: "Outside"
     artist: "Mike Demero"
     duration-ms: 172591
+  revenge:
+    title: "Revenge"
+    artist: "CaptainSparklez"
+    duration-ms: 264533
+  the_one_that_got_away:
+    title: "The One That Got Away"
+    artist: "Katy Perry"
+    duration-ms: 227422
+  tiktok:
+    title: "TiK ToK"
+    artist: "Kesha"
+    duration-ms: 199784
+  we_found_love:
+    title: "We Found Love (feat. Calvin Harris)"
+    artist: "Rihanna"
+    duration-ms: 215327
