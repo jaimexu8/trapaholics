@@ -4,14 +4,14 @@
     "name": "Taco Bell",
     "description": "Taco Bell",
     "uuid": "6f57102e-1d84-4686-8a97-ce5aff438aa0",
-    "version": [1, 1, 1],
+    "version": [1, 2, 0],
     "min_engine_version": [1, 21, 0]
   },
   "modules": [
     {
       "type": "resources",
       "uuid": "d7d42805-e00a-4b40-9dc9-b9c02e5d507d",
-      "version": [1, 1, 0]
+      "version": [1, 2, 0]
     }
   ]
 }

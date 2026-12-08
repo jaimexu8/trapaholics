@@ -1,4 +1,535 @@
 {
+  "rave.alone.full": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/alone/full",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.alone.seg.000": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/alone/seg-000",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.alone.seg.001": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/alone/seg-001",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.alone.seg.002": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/alone/seg-002",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.alone.seg.003": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/alone/seg-003",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.alone.seg.004": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/alone/seg-004",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.alone.seg.005": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/alone/seg-005",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.alone.seg.006": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/alone/seg-006",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.alone.seg.007": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/alone/seg-007",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.alone.seg.008": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/alone/seg-008",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.alone.seg.009": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/alone/seg-009",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.alone.seg.010": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/alone/seg-010",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.alone.seg.011": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/alone/seg-011",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.alone.seg.012": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/alone/seg-012",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.alone.seg.013": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/alone/seg-013",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.alone.seg.014": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/alone/seg-014",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.alone.seg.015": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/alone/seg-015",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.alone.seg.016": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/alone/seg-016",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.alone.seg.017": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/alone/seg-017",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.alone.seg.018": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/alone/seg-018",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.alone.seg.019": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/alone/seg-019",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.alone.seg.020": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/alone/seg-020",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.alone.seg.021": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/alone/seg-021",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.alone.seg.022": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/alone/seg-022",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.alone.seg.023": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/alone/seg-023",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.alone.seg.024": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/alone/seg-024",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.alone.seg.025": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/alone/seg-025",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.alone.seg.026": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/alone/seg-026",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.alone.seg.027": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/alone/seg-027",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.alone.seg.028": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/alone/seg-028",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.alone.seg.029": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/alone/seg-029",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.alone.seg.030": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/alone/seg-030",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.alone.seg.031": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/alone/seg-031",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.alone.seg.032": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/alone/seg-032",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.alone.seg.033": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/alone/seg-033",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.alone.seg.034": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/alone/seg-034",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.caramelldansen.full": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/caramelldansen/full",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.caramelldansen.seg.000": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/caramelldansen/seg-000",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.caramelldansen.seg.001": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/caramelldansen/seg-001",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.caramelldansen.seg.002": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/caramelldansen/seg-002",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.caramelldansen.seg.003": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/caramelldansen/seg-003",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.caramelldansen.seg.004": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/caramelldansen/seg-004",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.caramelldansen.seg.005": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/caramelldansen/seg-005",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.caramelldansen.seg.006": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/caramelldansen/seg-006",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.caramelldansen.seg.007": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/caramelldansen/seg-007",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.caramelldansen.seg.008": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/caramelldansen/seg-008",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.caramelldansen.seg.009": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/caramelldansen/seg-009",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.caramelldansen.seg.010": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/caramelldansen/seg-010",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.caramelldansen.seg.011": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/caramelldansen/seg-011",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.caramelldansen.seg.012": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/caramelldansen/seg-012",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.caramelldansen.seg.013": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/caramelldansen/seg-013",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.caramelldansen.seg.014": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/caramelldansen/seg-014",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.caramelldansen.seg.015": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/caramelldansen/seg-015",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.caramelldansen.seg.016": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/caramelldansen/seg-016",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.caramelldansen.seg.017": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/caramelldansen/seg-017",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.caramelldansen.seg.018": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/caramelldansen/seg-018",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.caramelldansen.seg.019": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/caramelldansen/seg-019",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.caramelldansen.seg.020": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/caramelldansen/seg-020",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.caramelldansen.seg.021": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/caramelldansen/seg-021",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
   "rave.clarity.full": {
     "sounds": [
       {
@@ -314,6 +845,609 @@
       }
     ]
   },
+  "rave.fallen_kingdom.full": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/fallen_kingdom/full",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.fallen_kingdom.seg.000": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/fallen_kingdom/seg-000",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.fallen_kingdom.seg.001": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/fallen_kingdom/seg-001",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.fallen_kingdom.seg.002": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/fallen_kingdom/seg-002",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.fallen_kingdom.seg.003": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/fallen_kingdom/seg-003",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.fallen_kingdom.seg.004": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/fallen_kingdom/seg-004",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.fallen_kingdom.seg.005": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/fallen_kingdom/seg-005",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.fallen_kingdom.seg.006": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/fallen_kingdom/seg-006",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.fallen_kingdom.seg.007": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/fallen_kingdom/seg-007",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.fallen_kingdom.seg.008": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/fallen_kingdom/seg-008",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.fallen_kingdom.seg.009": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/fallen_kingdom/seg-009",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.fallen_kingdom.seg.010": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/fallen_kingdom/seg-010",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.fallen_kingdom.seg.011": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/fallen_kingdom/seg-011",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.fallen_kingdom.seg.012": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/fallen_kingdom/seg-012",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.fallen_kingdom.seg.013": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/fallen_kingdom/seg-013",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.fallen_kingdom.seg.014": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/fallen_kingdom/seg-014",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.fallen_kingdom.seg.015": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/fallen_kingdom/seg-015",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.fallen_kingdom.seg.016": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/fallen_kingdom/seg-016",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.fallen_kingdom.seg.017": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/fallen_kingdom/seg-017",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.fallen_kingdom.seg.018": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/fallen_kingdom/seg-018",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.fallen_kingdom.seg.019": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/fallen_kingdom/seg-019",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.fallen_kingdom.seg.020": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/fallen_kingdom/seg-020",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.fallen_kingdom.seg.021": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/fallen_kingdom/seg-021",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.fallen_kingdom.seg.022": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/fallen_kingdom/seg-022",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.fallen_kingdom.seg.023": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/fallen_kingdom/seg-023",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.fallen_kingdom.seg.024": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/fallen_kingdom/seg-024",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.fallen_kingdom.seg.025": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/fallen_kingdom/seg-025",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.fallen_kingdom.seg.026": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/fallen_kingdom/seg-026",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.fallen_kingdom.seg.027": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/fallen_kingdom/seg-027",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.fallen_kingdom.seg.028": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/fallen_kingdom/seg-028",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.fallen_kingdom.seg.029": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/fallen_kingdom/seg-029",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.fallen_kingdom.seg.030": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/fallen_kingdom/seg-030",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.fallen_kingdom.seg.031": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/fallen_kingdom/seg-031",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.fallen_kingdom.seg.032": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/fallen_kingdom/seg-032",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.fallen_kingdom.seg.033": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/fallen_kingdom/seg-033",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.fallen_kingdom.seg.034": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/fallen_kingdom/seg-034",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.fallen_kingdom.seg.035": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/fallen_kingdom/seg-035",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.low.full": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/low/full",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.low.seg.000": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/low/seg-000",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.low.seg.001": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/low/seg-001",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.low.seg.002": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/low/seg-002",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.low.seg.003": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/low/seg-003",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.low.seg.004": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/low/seg-004",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.low.seg.005": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/low/seg-005",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.low.seg.006": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/low/seg-006",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.low.seg.007": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/low/seg-007",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.low.seg.008": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/low/seg-008",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.low.seg.009": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/low/seg-009",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.low.seg.010": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/low/seg-010",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.low.seg.011": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/low/seg-011",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.low.seg.012": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/low/seg-012",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.low.seg.013": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/low/seg-013",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.low.seg.014": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/low/seg-014",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.low.seg.015": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/low/seg-015",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.low.seg.016": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/low/seg-016",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.low.seg.017": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/low/seg-017",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.low.seg.018": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/low/seg-018",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.low.seg.019": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/low/seg-019",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.low.seg.020": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/low/seg-020",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.low.seg.021": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/low/seg-021",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.low.seg.022": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/low/seg-022",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.low.seg.023": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/low/seg-023",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.low.seg.024": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/low/seg-024",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.low.seg.025": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/low/seg-025",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.low.seg.026": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/low/seg-026",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.low.seg.027": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/low/seg-027",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.low.seg.028": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/low/seg-028",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
   "rave.outside.full": {
     "sounds": [
       {
@@ -516,6 +1650,1077 @@
     "sounds": [
       {
         "name": "trapaholics:rave/outside/seg-021",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.revenge.full": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/revenge/full",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.revenge.seg.000": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/revenge/seg-000",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.revenge.seg.001": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/revenge/seg-001",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.revenge.seg.002": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/revenge/seg-002",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.revenge.seg.003": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/revenge/seg-003",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.revenge.seg.004": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/revenge/seg-004",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.revenge.seg.005": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/revenge/seg-005",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.revenge.seg.006": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/revenge/seg-006",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.revenge.seg.007": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/revenge/seg-007",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.revenge.seg.008": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/revenge/seg-008",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.revenge.seg.009": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/revenge/seg-009",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.revenge.seg.010": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/revenge/seg-010",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.revenge.seg.011": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/revenge/seg-011",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.revenge.seg.012": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/revenge/seg-012",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.revenge.seg.013": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/revenge/seg-013",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.revenge.seg.014": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/revenge/seg-014",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.revenge.seg.015": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/revenge/seg-015",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.revenge.seg.016": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/revenge/seg-016",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.revenge.seg.017": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/revenge/seg-017",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.revenge.seg.018": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/revenge/seg-018",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.revenge.seg.019": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/revenge/seg-019",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.revenge.seg.020": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/revenge/seg-020",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.revenge.seg.021": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/revenge/seg-021",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.revenge.seg.022": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/revenge/seg-022",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.revenge.seg.023": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/revenge/seg-023",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.revenge.seg.024": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/revenge/seg-024",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.revenge.seg.025": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/revenge/seg-025",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.revenge.seg.026": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/revenge/seg-026",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.revenge.seg.027": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/revenge/seg-027",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.revenge.seg.028": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/revenge/seg-028",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.revenge.seg.029": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/revenge/seg-029",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.revenge.seg.030": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/revenge/seg-030",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.revenge.seg.031": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/revenge/seg-031",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.revenge.seg.032": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/revenge/seg-032",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.revenge.seg.033": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/revenge/seg-033",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.the_one_that_got_away.full": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/the_one_that_got_away/full",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.the_one_that_got_away.seg.000": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/the_one_that_got_away/seg-000",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.the_one_that_got_away.seg.001": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/the_one_that_got_away/seg-001",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.the_one_that_got_away.seg.002": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/the_one_that_got_away/seg-002",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.the_one_that_got_away.seg.003": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/the_one_that_got_away/seg-003",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.the_one_that_got_away.seg.004": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/the_one_that_got_away/seg-004",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.the_one_that_got_away.seg.005": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/the_one_that_got_away/seg-005",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.the_one_that_got_away.seg.006": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/the_one_that_got_away/seg-006",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.the_one_that_got_away.seg.007": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/the_one_that_got_away/seg-007",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.the_one_that_got_away.seg.008": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/the_one_that_got_away/seg-008",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.the_one_that_got_away.seg.009": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/the_one_that_got_away/seg-009",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.the_one_that_got_away.seg.010": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/the_one_that_got_away/seg-010",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.the_one_that_got_away.seg.011": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/the_one_that_got_away/seg-011",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.the_one_that_got_away.seg.012": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/the_one_that_got_away/seg-012",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.the_one_that_got_away.seg.013": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/the_one_that_got_away/seg-013",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.the_one_that_got_away.seg.014": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/the_one_that_got_away/seg-014",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.the_one_that_got_away.seg.015": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/the_one_that_got_away/seg-015",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.the_one_that_got_away.seg.016": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/the_one_that_got_away/seg-016",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.the_one_that_got_away.seg.017": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/the_one_that_got_away/seg-017",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.the_one_that_got_away.seg.018": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/the_one_that_got_away/seg-018",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.the_one_that_got_away.seg.019": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/the_one_that_got_away/seg-019",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.the_one_that_got_away.seg.020": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/the_one_that_got_away/seg-020",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.the_one_that_got_away.seg.021": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/the_one_that_got_away/seg-021",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.the_one_that_got_away.seg.022": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/the_one_that_got_away/seg-022",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.the_one_that_got_away.seg.023": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/the_one_that_got_away/seg-023",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.the_one_that_got_away.seg.024": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/the_one_that_got_away/seg-024",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.the_one_that_got_away.seg.025": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/the_one_that_got_away/seg-025",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.the_one_that_got_away.seg.026": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/the_one_that_got_away/seg-026",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.the_one_that_got_away.seg.027": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/the_one_that_got_away/seg-027",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.the_one_that_got_away.seg.028": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/the_one_that_got_away/seg-028",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.tiktok.full": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/tiktok/full",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.tiktok.seg.000": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/tiktok/seg-000",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.tiktok.seg.001": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/tiktok/seg-001",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.tiktok.seg.002": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/tiktok/seg-002",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.tiktok.seg.003": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/tiktok/seg-003",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.tiktok.seg.004": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/tiktok/seg-004",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.tiktok.seg.005": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/tiktok/seg-005",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.tiktok.seg.006": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/tiktok/seg-006",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.tiktok.seg.007": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/tiktok/seg-007",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.tiktok.seg.008": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/tiktok/seg-008",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.tiktok.seg.009": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/tiktok/seg-009",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.tiktok.seg.010": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/tiktok/seg-010",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.tiktok.seg.011": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/tiktok/seg-011",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.tiktok.seg.012": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/tiktok/seg-012",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.tiktok.seg.013": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/tiktok/seg-013",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.tiktok.seg.014": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/tiktok/seg-014",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.tiktok.seg.015": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/tiktok/seg-015",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.tiktok.seg.016": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/tiktok/seg-016",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.tiktok.seg.017": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/tiktok/seg-017",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.tiktok.seg.018": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/tiktok/seg-018",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.tiktok.seg.019": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/tiktok/seg-019",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.tiktok.seg.020": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/tiktok/seg-020",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.tiktok.seg.021": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/tiktok/seg-021",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.tiktok.seg.022": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/tiktok/seg-022",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.tiktok.seg.023": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/tiktok/seg-023",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.tiktok.seg.024": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/tiktok/seg-024",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.we_found_love.full": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/we_found_love/full",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.we_found_love.seg.000": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/we_found_love/seg-000",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.we_found_love.seg.001": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/we_found_love/seg-001",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.we_found_love.seg.002": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/we_found_love/seg-002",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.we_found_love.seg.003": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/we_found_love/seg-003",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.we_found_love.seg.004": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/we_found_love/seg-004",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.we_found_love.seg.005": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/we_found_love/seg-005",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.we_found_love.seg.006": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/we_found_love/seg-006",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.we_found_love.seg.007": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/we_found_love/seg-007",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.we_found_love.seg.008": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/we_found_love/seg-008",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.we_found_love.seg.009": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/we_found_love/seg-009",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.we_found_love.seg.010": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/we_found_love/seg-010",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.we_found_love.seg.011": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/we_found_love/seg-011",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.we_found_love.seg.012": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/we_found_love/seg-012",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.we_found_love.seg.013": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/we_found_love/seg-013",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.we_found_love.seg.014": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/we_found_love/seg-014",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.we_found_love.seg.015": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/we_found_love/seg-015",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.we_found_love.seg.016": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/we_found_love/seg-016",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.we_found_love.seg.017": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/we_found_love/seg-017",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.we_found_love.seg.018": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/we_found_love/seg-018",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.we_found_love.seg.019": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/we_found_love/seg-019",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.we_found_love.seg.020": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/we_found_love/seg-020",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.we_found_love.seg.021": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/we_found_love/seg-021",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.we_found_love.seg.022": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/we_found_love/seg-022",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.we_found_love.seg.023": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/we_found_love/seg-023",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.we_found_love.seg.024": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/we_found_love/seg-024",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.we_found_love.seg.025": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/we_found_love/seg-025",
+        "stream": true,
+        "attenuation_distance": 104
+      }
+    ]
+  },
+  "rave.we_found_love.seg.026": {
+    "sounds": [
+      {
+        "name": "trapaholics:rave/we_found_love/seg-026",
         "stream": true,
         "attenuation_distance": 104
       }

@@ -66,15 +66,19 @@ def analyze(path: Path) -> dict:
 def _fit_grid(onset_env: np.ndarray, sr: int, guess: float) -> tuple[float, float]:
     times = librosa.frames_to_time(np.arange(len(onset_env)), sr=sr, hop_length=HOP)
     duration = times[-1]
+    candidates = [guess]
+    if 1.5 * guess <= 190.0:
+        candidates.append(1.5 * guess)
     best = (-1.0, guess, 0.0)
-    for bpm in np.arange(guess - 2.0, guess + 2.0, 0.01):
-        period = 60.0 / bpm
-        phases = np.linspace(0, period, 64, endpoint=False)
-        grid = phases[:, None] + np.arange(int(duration / period))[None, :] * period
-        score = np.interp(grid, times, onset_env).mean(axis=1)
-        i = int(np.argmax(score))
-        if score[i] > best[0]:
-            best = (float(score[i]), float(bpm), float(phases[i]))
+    for center in candidates:
+        for bpm in np.arange(center - 2.0, center + 2.0, 0.01):
+            period = 60.0 / bpm
+            phases = np.linspace(0, period, 64, endpoint=False)
+            grid = phases[:, None] + np.arange(int(duration / period))[None, :] * period
+            score = np.interp(grid, times, onset_env).mean(axis=1)
+            i = int(np.argmax(score))
+            if score[i] > best[0]:
+                best = (float(score[i]), float(bpm), float(phases[i]))
     return best[1], best[2]
 
 

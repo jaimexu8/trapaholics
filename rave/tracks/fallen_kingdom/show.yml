@@ -1,0 +1,652 @@
+# Show for fallen_kingdom. Baseline from scripts/rave/rave.sh compose; edit freely.
+# Tempo 137.99 BPM. Times are seconds from the start of the track.
+cues:
+  - {"t": 0.0, "effect": "beacon", "fixtures": "beacons", "color": "magenta"}
+  - {"t": 0.0, "effect": "laser", "fixtures": "lasers", "color": "magenta", "motion": "sweep", "yaw": [-45, 45], "pitch": -40, "period": 1.739, "phase": 0.125, "spread": 30}
+  - {"t": 0.0, "effect": "laser", "fixtures": "heads", "color": "lime", "motion": "sweep", "yaw": [-30, 30], "pitch": 32, "period": 3.479, "phase": 0.25, "spread": 60, "length": 28, "width": 1.2}
+  - {"t": 0.435, "effect": "firework", "fixtures": "mortars_left", "shape": "ball", "colors": ["magenta"], "height": 18}
+  - {"t": 0.435, "effect": "particles", "fixtures": "stage", "type": "dust", "color": "magenta", "count": 20, "spread": 1.2, "size": 1.5}
+  - {"t": 2.174, "effect": "particles", "fixtures": "stage", "type": "dust", "color": "magenta", "count": 20, "spread": 1.2, "size": 1.5}
+  - {"t": 3.913, "effect": "firework", "fixtures": "mortars_right", "shape": "ball", "colors": ["magenta"], "height": 18}
+  - {"t": 3.913, "effect": "particles", "fixtures": "stage", "type": "dust", "color": "magenta", "count": 20, "spread": 1.2, "size": 1.5}
+  - {"t": 5.653, "effect": "particles", "fixtures": "stage", "type": "dust", "color": "magenta", "count": 20, "spread": 1.2, "size": 1.5}
+  - {"t": 7.392, "effect": "firework", "fixtures": "mortars_left", "shape": "ball", "colors": ["magenta"], "height": 18}
+  - {"t": 7.392, "effect": "particles", "fixtures": "stage", "type": "dust", "color": "magenta", "count": 20, "spread": 1.2, "size": 1.5}
+  - {"t": 9.131, "effect": "particles", "fixtures": "stage", "type": "dust", "color": "magenta", "count": 20, "spread": 1.2, "size": 1.5}
+  - {"t": 10.87, "effect": "firework", "fixtures": "mortars_right", "shape": "ball", "colors": ["magenta"], "height": 18}
+  - {"t": 10.87, "effect": "particles", "fixtures": "stage", "type": "dust", "color": "magenta", "count": 20, "spread": 1.2, "size": 1.5}
+  - {"t": 12.61, "effect": "particles", "fixtures": "stage", "type": "dust", "color": "magenta", "count": 20, "spread": 1.2, "size": 1.5}
+  - {"t": 14.349, "effect": "firework", "fixtures": "mortars_left", "shape": "ball", "colors": ["magenta"], "height": 18}
+  - {"t": 14.349, "effect": "particles", "fixtures": "stage", "type": "dust", "color": "magenta", "count": 20, "spread": 1.2, "size": 1.5}
+  - {"t": 14.349, "effect": "laser", "fixtures": "lasers", "color": "magenta", "motion": "sweep", "yaw": [-20, 20], "pitch": -75, "period": 0.87, "phase": 0.5, "spread": 10}
+  - {"t": 14.349, "effect": "laser", "fixtures": "heads", "color": "white", "motion": "sweep", "yaw": [-10, 10], "pitch": -60, "period": 1.739, "phase": 0.5, "spread": 30, "length": 28, "width": 1.2}
+  - {"t": 14.349, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
+  - {"t": 14.784, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
+  - {"t": 15.219, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
+  - {"t": 15.653, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
+  - {"t": 16.088, "effect": "particles", "fixtures": "stage", "type": "dust", "color": "magenta", "count": 20, "spread": 1.2, "size": 1.5}
+  - {"t": 16.088, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
+  - {"t": 16.523, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
+  - {"t": 16.958, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
+  - {"t": 17.393, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
+  - {"t": 17.827, "effect": "firework", "fixtures": "mortars_right", "shape": "ball", "colors": ["magenta"], "height": 18}
+  - {"t": 17.827, "effect": "particles", "fixtures": "stage", "type": "dust", "color": "magenta", "count": 20, "spread": 1.2, "size": 1.5}
+  - {"t": 17.827, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
+  - {"t": 18.262, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
+  - {"t": 18.697, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
+  - {"t": 19.132, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
+  - {"t": 19.567, "effect": "particles", "fixtures": "stage", "type": "dust", "color": "magenta", "count": 20, "spread": 1.2, "size": 1.5}
+  - {"t": 19.567, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
+  - {"t": 20.002, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
+  - {"t": 20.436, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
+  - {"t": 20.871, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
+  - {"t": 21.306, "effect": "beacon", "fixtures": "beacons", "color": "cyan"}
+  - {"t": 21.306, "effect": "laser", "fixtures": "lasers", "color": "cyan", "motion": "sweep", "yaw": [-60, 60], "pitch": -30, "period": 0.87, "phase": 0.25, "spread": 40}
+  - {"t": 21.306, "effect": "laser", "fixtures": "heads", "color": "pink", "motion": "sweep", "yaw": [-45, 45], "pitch": 25, "period": 1.739, "phase": 0.5, "spread": 70, "length": 28, "width": 1.2}
+  - {"t": 21.306, "effect": "firework", "fixtures": "mortars", "shape": "ball_large", "colors": ["cyan", "white"], "fade": ["pink"], "height": 26, "trail": true, "flicker": true}
+  - {"t": 21.306, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 21.741, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 22.176, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 22.61, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 23.045, "effect": "firework", "fixtures": "mortars_left", "shape": "burst", "colors": ["cyan"], "height": 20}
+  - {"t": 23.045, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 23.48, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 23.915, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 24.35, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 24.785, "effect": "firework", "fixtures": "mortars_right", "shape": "star", "colors": ["pink"], "height": 23}
+  - {"t": 24.785, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 25.219, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 25.654, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 26.089, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 26.524, "effect": "firework", "fixtures": "mortars_left", "shape": "ball_large", "colors": ["cyan"], "height": 26}
+  - {"t": 26.524, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 26.959, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 27.393, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 27.828, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 28.263, "effect": "firework", "fixtures": "mortars_right", "shape": "ball", "colors": ["pink"], "height": 20}
+  - {"t": 28.263, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 28.698, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 29.133, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 29.568, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 30.002, "effect": "firework", "fixtures": "mortars_left", "shape": "burst", "colors": ["cyan"], "height": 23}
+  - {"t": 30.002, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 30.437, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 30.872, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 31.307, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 31.742, "effect": "firework", "fixtures": "mortars_right", "shape": "star", "colors": ["pink"], "height": 26}
+  - {"t": 31.742, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 32.176, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 32.611, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 33.046, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 33.481, "effect": "firework", "fixtures": "mortars_left", "shape": "ball_large", "colors": ["cyan"], "height": 20}
+  - {"t": 33.481, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 33.916, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 34.351, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 34.785, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 35.22, "effect": "firework", "fixtures": "mortars_right", "shape": "ball", "colors": ["pink"], "height": 23}
+  - {"t": 35.22, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 35.655, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 36.09, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 36.525, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 36.959, "effect": "firework", "fixtures": "mortars_left", "shape": "burst", "colors": ["cyan"], "height": 26}
+  - {"t": 36.959, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 37.394, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 37.829, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 38.264, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 38.699, "effect": "firework", "fixtures": "mortars_right", "shape": "star", "colors": ["pink"], "height": 20}
+  - {"t": 38.699, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 39.134, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 39.568, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 40.003, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 40.438, "effect": "firework", "fixtures": "mortars_left", "shape": "ball_large", "colors": ["cyan"], "height": 23}
+  - {"t": 40.438, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 40.873, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 41.308, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 41.742, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 42.177, "effect": "firework", "fixtures": "mortars_right", "shape": "ball", "colors": ["pink"], "height": 26}
+  - {"t": 42.177, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 42.612, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 43.047, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 43.482, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 43.916, "effect": "firework", "fixtures": "mortars_left", "shape": "burst", "colors": ["cyan"], "height": 20}
+  - {"t": 43.916, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 44.351, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 44.786, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 45.221, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 45.656, "effect": "firework", "fixtures": "mortars_right", "shape": "star", "colors": ["pink"], "height": 23}
+  - {"t": 45.656, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 46.091, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 46.525, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 46.96, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 47.395, "effect": "beacon", "fixtures": "beacons", "color": "purple"}
+  - {"t": 47.395, "effect": "laser", "fixtures": "lasers", "color": "purple", "motion": "sweep", "yaw": [-60, 60], "pitch": -30, "period": 0.87, "phase": 0.25, "spread": 40}
+  - {"t": 47.395, "effect": "laser", "fixtures": "heads", "color": "light_blue", "motion": "sweep", "yaw": [-45, 45], "pitch": 25, "period": 1.739, "phase": 0.5, "spread": 70, "length": 28, "width": 1.2}
+  - {"t": 47.395, "effect": "firework", "fixtures": "mortars_left", "shape": "burst", "colors": ["purple"], "height": 20}
+  - {"t": 47.395, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 47.83, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 48.265, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 48.699, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 49.134, "effect": "firework", "fixtures": "mortars_right", "shape": "star", "colors": ["light_blue"], "height": 23}
+  - {"t": 49.134, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 49.569, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 50.004, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 50.439, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 50.874, "effect": "firework", "fixtures": "mortars_left", "shape": "ball_large", "colors": ["purple"], "height": 26}
+  - {"t": 50.874, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 51.308, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 51.743, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 52.178, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 52.613, "effect": "firework", "fixtures": "mortars_right", "shape": "ball", "colors": ["light_blue"], "height": 20}
+  - {"t": 52.613, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 53.048, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 53.482, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 53.917, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 54.352, "effect": "firework", "fixtures": "mortars_left", "shape": "burst", "colors": ["purple"], "height": 23}
+  - {"t": 54.352, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 54.787, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 55.222, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 55.657, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 56.091, "effect": "firework", "fixtures": "mortars_right", "shape": "star", "colors": ["light_blue"], "height": 26}
+  - {"t": 56.091, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 56.526, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 56.961, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 57.396, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 57.831, "effect": "firework", "fixtures": "mortars_left", "shape": "ball_large", "colors": ["purple"], "height": 20}
+  - {"t": 57.831, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 58.265, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 58.7, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 59.135, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 59.57, "effect": "firework", "fixtures": "mortars_right", "shape": "ball", "colors": ["light_blue"], "height": 23}
+  - {"t": 59.57, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 60.005, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 60.44, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 60.874, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 61.309, "effect": "firework", "fixtures": "mortars_left", "shape": "burst", "colors": ["purple"], "height": 26}
+  - {"t": 61.309, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 61.744, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 62.179, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 62.614, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 63.048, "effect": "firework", "fixtures": "mortars_right", "shape": "star", "colors": ["light_blue"], "height": 20}
+  - {"t": 63.048, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 63.483, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 63.918, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 64.353, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 64.788, "effect": "firework", "fixtures": "mortars_left", "shape": "ball_large", "colors": ["purple"], "height": 23}
+  - {"t": 64.788, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 65.223, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 65.657, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 66.092, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 66.527, "effect": "firework", "fixtures": "mortars_right", "shape": "ball", "colors": ["light_blue"], "height": 26}
+  - {"t": 66.527, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 66.962, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 67.397, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 67.831, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 68.266, "effect": "firework", "fixtures": "mortars_left", "shape": "burst", "colors": ["purple"], "height": 20}
+  - {"t": 68.266, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 68.701, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 69.136, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 69.571, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 70.005, "effect": "firework", "fixtures": "mortars_right", "shape": "star", "colors": ["light_blue"], "height": 23}
+  - {"t": 70.005, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 70.44, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 70.875, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 71.31, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 71.745, "effect": "firework", "fixtures": "mortars_left", "shape": "ball_large", "colors": ["purple"], "height": 26}
+  - {"t": 71.745, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 72.18, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 72.614, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 73.049, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 73.484, "effect": "firework", "fixtures": "mortars_right", "shape": "ball", "colors": ["light_blue"], "height": 20}
+  - {"t": 73.484, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 73.919, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 74.354, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 74.788, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 75.223, "effect": "firework", "fixtures": "mortars_left", "shape": "burst", "colors": ["purple"], "height": 23}
+  - {"t": 75.223, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 75.658, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 76.093, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 76.528, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 76.963, "effect": "firework", "fixtures": "mortars_right", "shape": "star", "colors": ["light_blue"], "height": 26}
+  - {"t": 76.963, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 77.397, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 77.832, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 78.267, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 78.702, "effect": "firework", "fixtures": "mortars_left", "shape": "ball_large", "colors": ["purple"], "height": 20}
+  - {"t": 78.702, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 79.137, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 79.571, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 80.006, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 80.441, "effect": "firework", "fixtures": "mortars_right", "shape": "ball", "colors": ["light_blue"], "height": 23}
+  - {"t": 80.441, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 80.876, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 81.311, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 81.746, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 82.18, "effect": "firework", "fixtures": "mortars_left", "shape": "burst", "colors": ["purple"], "height": 26}
+  - {"t": 82.18, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 82.615, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 83.05, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 83.485, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 83.92, "effect": "firework", "fixtures": "mortars_right", "shape": "star", "colors": ["light_blue"], "height": 20}
+  - {"t": 83.92, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 84.354, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 84.789, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 85.224, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 85.659, "effect": "firework", "fixtures": "mortars_left", "shape": "ball_large", "colors": ["purple"], "height": 23}
+  - {"t": 85.659, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 86.094, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 86.529, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 86.963, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 87.398, "effect": "firework", "fixtures": "mortars_right", "shape": "ball", "colors": ["light_blue"], "height": 26}
+  - {"t": 87.398, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 87.833, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 88.268, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 88.703, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 89.137, "effect": "firework", "fixtures": "mortars_left", "shape": "burst", "colors": ["purple"], "height": 20}
+  - {"t": 89.137, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 89.572, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 90.007, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 90.442, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 90.877, "effect": "firework", "fixtures": "mortars_right", "shape": "star", "colors": ["light_blue"], "height": 23}
+  - {"t": 90.877, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 91.312, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 91.746, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 92.181, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 92.616, "effect": "firework", "fixtures": "mortars_left", "shape": "ball_large", "colors": ["purple"], "height": 26}
+  - {"t": 92.616, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 93.051, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 93.486, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 93.92, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 94.355, "effect": "firework", "fixtures": "mortars_right", "shape": "ball", "colors": ["light_blue"], "height": 20}
+  - {"t": 94.355, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 94.79, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 95.225, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 95.66, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 96.094, "effect": "firework", "fixtures": "mortars_left", "shape": "burst", "colors": ["purple"], "height": 23}
+  - {"t": 96.094, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 96.529, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 96.964, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 97.399, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 97.834, "effect": "firework", "fixtures": "mortars_right", "shape": "star", "colors": ["light_blue"], "height": 26}
+  - {"t": 97.834, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 98.269, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 98.703, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 99.138, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 99.573, "effect": "firework", "fixtures": "mortars_left", "shape": "ball_large", "colors": ["purple"], "height": 20}
+  - {"t": 99.573, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 100.008, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 100.443, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 100.877, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 101.312, "effect": "firework", "fixtures": "mortars_right", "shape": "ball", "colors": ["light_blue"], "height": 23}
+  - {"t": 101.312, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 101.747, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 102.182, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 102.617, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 103.052, "effect": "firework", "fixtures": "mortars_left", "shape": "burst", "colors": ["purple"], "height": 26}
+  - {"t": 103.052, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 103.486, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 103.921, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 104.356, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 104.791, "effect": "beacon", "fixtures": "beacons", "color": "lime"}
+  - {"t": 104.791, "effect": "laser", "fixtures": "lasers", "color": "lime", "motion": "sweep", "yaw": [-60, 60], "pitch": -30, "period": 0.87, "phase": 0.25, "spread": 40}
+  - {"t": 104.791, "effect": "laser", "fixtures": "heads", "color": "orange", "motion": "sweep", "yaw": [-45, 45], "pitch": 25, "period": 1.739, "phase": 0.5, "spread": 70, "length": 28, "width": 1.2}
+  - {"t": 104.791, "effect": "firework", "fixtures": "mortars_left", "shape": "burst", "colors": ["lime"], "height": 20}
+  - {"t": 104.791, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 105.226, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 105.66, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 106.095, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 106.53, "effect": "firework", "fixtures": "mortars_right", "shape": "star", "colors": ["orange"], "height": 23}
+  - {"t": 106.53, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 106.965, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 107.4, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 107.835, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 108.269, "effect": "firework", "fixtures": "mortars_left", "shape": "ball_large", "colors": ["lime"], "height": 26}
+  - {"t": 108.269, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 108.704, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 109.139, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 109.574, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 110.009, "effect": "firework", "fixtures": "mortars_right", "shape": "ball", "colors": ["orange"], "height": 20}
+  - {"t": 110.009, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 110.443, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 110.878, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 111.313, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 111.748, "effect": "firework", "fixtures": "mortars_left", "shape": "burst", "colors": ["lime"], "height": 23}
+  - {"t": 111.748, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 112.183, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 112.618, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 113.052, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 113.487, "effect": "firework", "fixtures": "mortars_right", "shape": "star", "colors": ["orange"], "height": 26}
+  - {"t": 113.487, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 113.922, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 114.357, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 114.792, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 115.226, "effect": "beacon", "fixtures": "beacons", "color": "pink"}
+  - {"t": 115.226, "effect": "laser", "fixtures": "lasers", "color": "pink", "motion": "sweep", "yaw": [-60, 60], "pitch": -30, "period": 0.87, "phase": 0.25, "spread": 40}
+  - {"t": 115.226, "effect": "laser", "fixtures": "heads", "color": "blue", "motion": "sweep", "yaw": [-45, 45], "pitch": 25, "period": 1.739, "phase": 0.5, "spread": 70, "length": 28, "width": 1.2}
+  - {"t": 115.226, "effect": "firework", "fixtures": "mortars_left", "shape": "burst", "colors": ["pink"], "height": 20}
+  - {"t": 115.226, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 115.661, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 116.096, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 116.531, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 116.966, "effect": "firework", "fixtures": "mortars_right", "shape": "star", "colors": ["blue"], "height": 23}
+  - {"t": 116.966, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 117.401, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 117.835, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 118.27, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 118.705, "effect": "firework", "fixtures": "mortars_left", "shape": "ball_large", "colors": ["pink"], "height": 26}
+  - {"t": 118.705, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 119.14, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 119.575, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 120.009, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 120.444, "effect": "firework", "fixtures": "mortars_right", "shape": "ball", "colors": ["blue"], "height": 20}
+  - {"t": 120.444, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 120.879, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 121.314, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 121.749, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 122.183, "effect": "firework", "fixtures": "mortars_left", "shape": "burst", "colors": ["pink"], "height": 23}
+  - {"t": 122.183, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 122.618, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 123.053, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 123.488, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 123.923, "effect": "firework", "fixtures": "mortars_right", "shape": "star", "colors": ["blue"], "height": 26}
+  - {"t": 123.923, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 124.358, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 124.792, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 125.227, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 125.662, "effect": "firework", "fixtures": "mortars_left", "shape": "ball_large", "colors": ["pink"], "height": 20}
+  - {"t": 125.662, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 126.097, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 126.532, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 126.966, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 127.401, "effect": "firework", "fixtures": "mortars_right", "shape": "ball", "colors": ["blue"], "height": 23}
+  - {"t": 127.401, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 127.836, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 128.271, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 128.706, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 129.141, "effect": "firework", "fixtures": "mortars_left", "shape": "burst", "colors": ["pink"], "height": 26}
+  - {"t": 129.141, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 129.575, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 130.01, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 130.445, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 130.88, "effect": "firework", "fixtures": "mortars_right", "shape": "star", "colors": ["blue"], "height": 20}
+  - {"t": 130.88, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 131.315, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 131.749, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 132.184, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 132.619, "effect": "firework", "fixtures": "mortars_left", "shape": "ball_large", "colors": ["pink"], "height": 23}
+  - {"t": 132.619, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 133.054, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 133.489, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 133.924, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 134.358, "effect": "firework", "fixtures": "mortars_right", "shape": "ball", "colors": ["blue"], "height": 26}
+  - {"t": 134.358, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 134.793, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 135.228, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 135.663, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 136.098, "effect": "firework", "fixtures": "mortars_left", "shape": "burst", "colors": ["pink"], "height": 20}
+  - {"t": 136.098, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 136.532, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 136.967, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 137.402, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 137.837, "effect": "firework", "fixtures": "mortars_right", "shape": "star", "colors": ["blue"], "height": 23}
+  - {"t": 137.837, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 138.272, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 138.707, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 139.141, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 139.576, "effect": "firework", "fixtures": "mortars_left", "shape": "ball_large", "colors": ["pink"], "height": 26}
+  - {"t": 139.576, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 140.011, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 140.446, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 140.881, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 141.315, "effect": "firework", "fixtures": "mortars_right", "shape": "ball", "colors": ["blue"], "height": 20}
+  - {"t": 141.315, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 141.75, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 142.185, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 142.62, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 143.055, "effect": "firework", "fixtures": "mortars_left", "shape": "burst", "colors": ["pink"], "height": 23}
+  - {"t": 143.055, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 143.49, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 143.924, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 144.359, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 144.794, "effect": "firework", "fixtures": "mortars_right", "shape": "star", "colors": ["blue"], "height": 26}
+  - {"t": 144.794, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 145.229, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 145.664, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 146.098, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 146.533, "effect": "firework", "fixtures": "mortars_left", "shape": "ball_large", "colors": ["pink"], "height": 20}
+  - {"t": 146.533, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 146.968, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 147.403, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 147.838, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 148.272, "effect": "beacon", "fixtures": "beacons", "color": "light_blue"}
+  - {"t": 148.272, "effect": "laser", "fixtures": "lasers", "color": "light_blue", "motion": "sweep", "yaw": [-60, 60], "pitch": -30, "period": 0.87, "phase": 0.25, "spread": 40}
+  - {"t": 148.272, "effect": "laser", "fixtures": "heads", "color": "magenta", "motion": "sweep", "yaw": [-45, 45], "pitch": 25, "period": 1.739, "phase": 0.5, "spread": 70, "length": 28, "width": 1.2}
+  - {"t": 148.272, "effect": "firework", "fixtures": "mortars_left", "shape": "burst", "colors": ["light_blue"], "height": 20}
+  - {"t": 148.272, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 148.707, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 149.142, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 149.577, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 150.012, "effect": "firework", "fixtures": "mortars_right", "shape": "star", "colors": ["magenta"], "height": 23}
+  - {"t": 150.012, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 150.447, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 150.881, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 151.316, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 151.751, "effect": "firework", "fixtures": "mortars_left", "shape": "ball_large", "colors": ["light_blue"], "height": 26}
+  - {"t": 151.751, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 152.186, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 152.621, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 153.055, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 153.49, "effect": "firework", "fixtures": "mortars_right", "shape": "ball", "colors": ["magenta"], "height": 20}
+  - {"t": 153.49, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 153.925, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 154.36, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 154.795, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 155.23, "effect": "firework", "fixtures": "mortars_left", "shape": "burst", "colors": ["light_blue"], "height": 23}
+  - {"t": 155.23, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 155.664, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 156.099, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 156.534, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 156.969, "effect": "firework", "fixtures": "mortars_right", "shape": "star", "colors": ["magenta"], "height": 26}
+  - {"t": 156.969, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 157.404, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 157.838, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 158.273, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 158.708, "effect": "firework", "fixtures": "mortars_left", "shape": "ball_large", "colors": ["light_blue"], "height": 20}
+  - {"t": 158.708, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 159.143, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 159.578, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 160.013, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 160.447, "effect": "firework", "fixtures": "mortars_right", "shape": "ball", "colors": ["magenta"], "height": 23}
+  - {"t": 160.447, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 160.882, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 161.317, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 161.752, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 162.187, "effect": "firework", "fixtures": "mortars_left", "shape": "burst", "colors": ["light_blue"], "height": 26}
+  - {"t": 162.187, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 162.621, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 163.056, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 163.491, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 163.926, "effect": "firework", "fixtures": "mortars_right", "shape": "star", "colors": ["magenta"], "height": 20}
+  - {"t": 163.926, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 164.361, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 164.796, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 165.23, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 165.665, "effect": "firework", "fixtures": "mortars_left", "shape": "ball_large", "colors": ["light_blue"], "height": 23}
+  - {"t": 165.665, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 166.1, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 166.535, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 166.97, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 167.404, "effect": "firework", "fixtures": "mortars_right", "shape": "ball", "colors": ["magenta"], "height": 26}
+  - {"t": 167.404, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 167.839, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 168.274, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 168.709, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 169.144, "effect": "firework", "fixtures": "mortars_left", "shape": "burst", "colors": ["light_blue"], "height": 20}
+  - {"t": 169.144, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 169.579, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 170.013, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 170.448, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 170.883, "effect": "firework", "fixtures": "mortars_right", "shape": "star", "colors": ["magenta"], "height": 23}
+  - {"t": 170.883, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 171.318, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 171.753, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 172.187, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 172.622, "effect": "firework", "fixtures": "mortars_left", "shape": "ball_large", "colors": ["light_blue"], "height": 26}
+  - {"t": 172.622, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 173.057, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 173.492, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 173.927, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 174.362, "effect": "beacon", "fixtures": "beacons", "color": "orange"}
+  - {"t": 174.362, "effect": "laser", "fixtures": "lasers", "color": "orange", "motion": "sweep", "yaw": [-30, 30], "pitch": -60, "period": 3.479, "phase": 0.0, "spread": 20}
+  - {"t": 174.362, "effect": "laser", "fixtures": "heads", "color": "cyan", "motion": "sweep", "yaw": [-15, 15], "pitch": 40, "period": 6.957, "phase": 0.0, "spread": 50, "length": 28, "width": 1.2}
+  - {"t": 177.84, "effect": "laser", "fixtures": "lasers", "color": "orange", "motion": "sweep", "yaw": [-20, 20], "pitch": -75, "period": 0.87, "phase": 0.5, "spread": 10}
+  - {"t": 177.84, "effect": "laser", "fixtures": "heads", "color": "white", "motion": "sweep", "yaw": [-10, 10], "pitch": -60, "period": 1.739, "phase": 0.5, "spread": 30, "length": 28, "width": 1.2}
+  - {"t": 177.84, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
+  - {"t": 178.275, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
+  - {"t": 178.71, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
+  - {"t": 179.144, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
+  - {"t": 179.579, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
+  - {"t": 180.014, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
+  - {"t": 180.449, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
+  - {"t": 180.884, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
+  - {"t": 181.319, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
+  - {"t": 181.753, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
+  - {"t": 182.188, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
+  - {"t": 182.623, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
+  - {"t": 183.058, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
+  - {"t": 183.493, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
+  - {"t": 183.927, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
+  - {"t": 184.362, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
+  - {"t": 184.797, "effect": "beacon", "fixtures": "beacons", "color": "blue"}
+  - {"t": 184.797, "effect": "laser", "fixtures": "lasers", "color": "blue", "motion": "sweep", "yaw": [-60, 60], "pitch": -30, "period": 0.87, "phase": 0.25, "spread": 40}
+  - {"t": 184.797, "effect": "laser", "fixtures": "heads", "color": "purple", "motion": "sweep", "yaw": [-45, 45], "pitch": 25, "period": 1.739, "phase": 0.5, "spread": 70, "length": 28, "width": 1.2}
+  - {"t": 184.797, "effect": "firework", "fixtures": "mortars", "shape": "ball_large", "colors": ["blue", "white"], "fade": ["purple"], "height": 26, "trail": true, "flicker": true}
+  - {"t": 184.797, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 185.232, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 185.667, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 186.102, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 186.536, "effect": "firework", "fixtures": "mortars_left", "shape": "burst", "colors": ["blue"], "height": 20}
+  - {"t": 186.536, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 186.971, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 187.406, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 187.841, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 188.276, "effect": "firework", "fixtures": "mortars_right", "shape": "star", "colors": ["purple"], "height": 23}
+  - {"t": 188.276, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 188.71, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 189.145, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 189.58, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 190.015, "effect": "firework", "fixtures": "mortars_left", "shape": "ball_large", "colors": ["blue"], "height": 26}
+  - {"t": 190.015, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 190.45, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 190.885, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 191.319, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 191.754, "effect": "firework", "fixtures": "mortars_right", "shape": "ball", "colors": ["purple"], "height": 20}
+  - {"t": 191.754, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 192.189, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 192.624, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 193.059, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 193.493, "effect": "firework", "fixtures": "mortars_left", "shape": "burst", "colors": ["blue"], "height": 23}
+  - {"t": 193.493, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 193.928, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 194.363, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 194.798, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 195.233, "effect": "firework", "fixtures": "mortars_right", "shape": "star", "colors": ["purple"], "height": 26}
+  - {"t": 195.233, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 195.668, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 196.102, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 196.537, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 196.972, "effect": "firework", "fixtures": "mortars_left", "shape": "ball_large", "colors": ["blue"], "height": 20}
+  - {"t": 196.972, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 197.407, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 197.842, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 198.276, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 198.711, "effect": "firework", "fixtures": "mortars_right", "shape": "ball", "colors": ["purple"], "height": 23}
+  - {"t": 198.711, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 199.146, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 199.581, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 200.016, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 200.451, "effect": "firework", "fixtures": "mortars_left", "shape": "burst", "colors": ["blue"], "height": 26}
+  - {"t": 200.451, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 200.885, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 201.32, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 201.755, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 202.19, "effect": "firework", "fixtures": "mortars_right", "shape": "star", "colors": ["purple"], "height": 20}
+  - {"t": 202.19, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 202.625, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 203.059, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 203.494, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 203.929, "effect": "firework", "fixtures": "mortars_left", "shape": "ball_large", "colors": ["blue"], "height": 23}
+  - {"t": 203.929, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 204.364, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 204.799, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 205.233, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 205.668, "effect": "firework", "fixtures": "mortars_right", "shape": "ball", "colors": ["purple"], "height": 26}
+  - {"t": 205.668, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 206.103, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 206.538, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 206.973, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 207.408, "effect": "firework", "fixtures": "mortars_left", "shape": "burst", "colors": ["blue"], "height": 20}
+  - {"t": 207.408, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 207.842, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 208.277, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 208.712, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 209.147, "effect": "firework", "fixtures": "mortars_right", "shape": "star", "colors": ["purple"], "height": 23}
+  - {"t": 209.147, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 209.582, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 210.016, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 210.451, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 210.886, "effect": "firework", "fixtures": "mortars_left", "shape": "ball_large", "colors": ["blue"], "height": 26}
+  - {"t": 210.886, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 211.321, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 211.756, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 212.191, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 212.625, "effect": "firework", "fixtures": "mortars_right", "shape": "ball", "colors": ["purple"], "height": 20}
+  - {"t": 212.625, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 213.06, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 213.495, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 213.93, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 214.365, "effect": "firework", "fixtures": "mortars_left", "shape": "burst", "colors": ["blue"], "height": 23}
+  - {"t": 214.365, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 214.799, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 215.234, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 215.669, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 216.104, "effect": "firework", "fixtures": "mortars_right", "shape": "star", "colors": ["purple"], "height": 26}
+  - {"t": 216.104, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 216.539, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 216.974, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 217.408, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 217.843, "effect": "firework", "fixtures": "mortars_left", "shape": "ball_large", "colors": ["blue"], "height": 20}
+  - {"t": 217.843, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 218.278, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 218.713, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 219.148, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 219.582, "effect": "firework", "fixtures": "mortars_right", "shape": "ball", "colors": ["purple"], "height": 23}
+  - {"t": 219.582, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 220.017, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 220.452, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 220.887, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 221.322, "effect": "firework", "fixtures": "mortars_left", "shape": "burst", "colors": ["blue"], "height": 26}
+  - {"t": 221.322, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 221.757, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 222.191, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 222.626, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
+  - {"t": 223.061, "effect": "beacon", "fixtures": "beacons", "color": "magenta"}
+  - {"t": 223.061, "effect": "laser", "fixtures": "lasers", "color": "magenta", "motion": "sweep", "yaw": [-45, 45], "pitch": -40, "period": 1.739, "phase": 0.125, "spread": 30}
+  - {"t": 223.061, "effect": "laser", "fixtures": "heads", "color": "lime", "motion": "sweep", "yaw": [-30, 30], "pitch": 32, "period": 3.479, "phase": 0.25, "spread": 60, "length": 28, "width": 1.2}
+  - {"t": 223.061, "effect": "firework", "fixtures": "mortars_left", "shape": "ball", "colors": ["magenta"], "height": 18}
+  - {"t": 223.061, "effect": "particles", "fixtures": "stage", "type": "dust", "color": "magenta", "count": 20, "spread": 1.2, "size": 1.5}
+  - {"t": 224.8, "effect": "particles", "fixtures": "stage", "type": "dust", "color": "magenta", "count": 20, "spread": 1.2, "size": 1.5}
+  - {"t": 226.54, "effect": "firework", "fixtures": "mortars_right", "shape": "ball", "colors": ["magenta"], "height": 18}
+  - {"t": 226.54, "effect": "particles", "fixtures": "stage", "type": "dust", "color": "magenta", "count": 20, "spread": 1.2, "size": 1.5}
+  - {"t": 228.279, "effect": "particles", "fixtures": "stage", "type": "dust", "color": "magenta", "count": 20, "spread": 1.2, "size": 1.5}
+  - {"t": 230.018, "effect": "beacon", "fixtures": "beacons", "color": "cyan"}
+  - {"t": 230.018, "effect": "laser", "fixtures": "lasers", "color": "cyan", "motion": "sweep", "yaw": [-30, 30], "pitch": -60, "period": 3.479, "phase": 0.0, "spread": 20}
+  - {"t": 230.018, "effect": "laser", "fixtures": "heads", "color": "pink", "motion": "sweep", "yaw": [-15, 15], "pitch": 40, "period": 6.957, "phase": 0.0, "spread": 50, "length": 28, "width": 1.2}
+  - {"t": 235.236, "effect": "beacon", "fixtures": "beacons", "color": "purple"}
+  - {"t": 235.236, "effect": "laser", "fixtures": "lasers", "color": "purple", "motion": "sweep", "yaw": [-30, 30], "pitch": -60, "period": 3.479, "phase": 0.0, "spread": 20}
+  - {"t": 235.236, "effect": "laser", "fixtures": "heads", "color": "light_blue", "motion": "sweep", "yaw": [-15, 15], "pitch": 40, "period": 6.957, "phase": 0.0, "spread": 50, "length": 28, "width": 1.2}
+  - {"t": 250.889, "effect": "beacon", "fixtures": "beacons", "color": "lime"}
+  - {"t": 250.889, "effect": "laser", "fixtures": "lasers", "color": "lime", "motion": "sweep", "yaw": [-30, 30], "pitch": -60, "period": 3.479, "phase": 0.0, "spread": 20}
+  - {"t": 250.889, "effect": "laser", "fixtures": "heads", "color": "orange", "motion": "sweep", "yaw": [-15, 15], "pitch": 40, "period": 6.957, "phase": 0.0, "spread": 50, "length": 28, "width": 1.2}
+  - {"t": 287.626, "effect": "laser", "fixtures": "lasers", "color": "off"}
+  - {"t": 287.626, "effect": "laser", "fixtures": "heads", "color": "off"}
+  - {"t": 287.626, "effect": "beacon", "fixtures": "beacons", "color": "off"}
