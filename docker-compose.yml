@@ -125,7 +125,7 @@ services:
       # SkinsRestorer 15.12.6 (skins for offline accounts).
       # EssentialsX(+Spawn) dev, CoreProtect 25.0 (source), Floodgate,
       # LibreLogin Next 0.26.5 (login for offline accounts),
-      # GrimEscalation (ours, plugins-src/grim-escalation: 2 Grim kicks in 24h ->
+      # GrimEscalation (ours, plugins-src/grim-escalation: 3 Grim kicks in 24h ->
       # 12h ban, usher alerts), and trapaholics-spawn (ours, plugins-src/trapaholics-spawn:
       # per-world-group /spawn, /home, /sethome, /delhome, bed & respawn), and
       # trapaholics-predator (ours, plugins-src/trapaholics-predator: The Predator

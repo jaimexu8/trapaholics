@@ -1,8 +1,9 @@
 # GrimAC punishments for trapaholics (synced to /data/plugins/GrimAC/punishments.yml).
 # Every kick line runs `grimescalate kick <player> <group> <check> <reason>` instead of
 # Essentials `kick`. The GrimEscalation plugin kicks the player, records the kick, and
-# bans for 12h on the 2nd Grim kick within 24h; each kick and ban is posted to Discord
-# through usher. Grim itself never bans. TimerLimit (lag signal) and Autoclicker have no kick.
+# bans for 12h on the 3rd Grim kick within 24h; each kick and ban is posted to Discord
+# through usher. Grim itself never bans. TimerLimit, NoSlow, TeleportDesync (BadPacketsN),
+# and Autoclicker have no kick.
 # Ship the plugin before this file: without it `grimescalate` is unknown and nobody is kicked.
 # Apply live after editing:
 #   cp config/minecraft/plugins/GrimAC/punishments.yml minecraft/plugins/GrimAC/punishments.yml
@@ -30,23 +31,41 @@ Punishments:
       - "10:10 [webhook]"
       - "10:10 [proxy]"
       - "20:0 grimescalate kick %player% GroundSpoof %check_name% Unfair movement advantage"
-  Timer:
+  TickTimer:
     remove-violations-after: 300
     checks:
-      - "Timer"
-      - "!TimerLimit"
+      - "TickTimer"
     commands:
       - "5:5 [alert]"
       - "1:1 [log]"
       - "5:5 [webhook]"
       - "5:5 [proxy]"
-      - "10:0 grimescalate kick %player% Timer %check_name% Unfair movement advantage"
+      - "10:0 grimescalate kick %player% TickTimer %check_name% Unfair movement advantage"
+  Timer:
+    remove-violations-after: 300
+    checks:
+      - "Timer"
+      - "!TimerLimit"
+      - "!TickTimer"
+    commands:
+      - "10:10 [alert]"
+      - "1:1 [log]"
+      - "10:10 [webhook]"
+      - "10:10 [proxy]"
+      - "25:0 grimescalate kick %player% Timer %check_name% Unfair movement advantage"
   TimerLimit:
     remove-violations-after: 300
     checks:
       - "TimerLimit"
     commands:
       - "100:40 [alert]"
+      - "1:1 [log]"
+  NoSlow:
+    remove-violations-after: 300
+    checks:
+      - "NoSlow"
+    commands:
+      - "20:20 [alert]"
       - "1:1 [log]"
   Knockback:
     remove-violations-after: 300
@@ -75,12 +94,20 @@ Punishments:
       - "BadPackets"
       - "PacketOrder"
       - "Crash"
+      - "!BadPacketsN"
     commands:
       - "20:20 [alert]"
       - "1:1 [log]"
       - "40:40 [webhook]"
       - "40:40 [proxy]"
       - "40:0 grimescalate kick %player% BadPackets %check_name% Invalid packets"
+  TeleportDesync:
+    remove-violations-after: 300
+    checks:
+      - "BadPacketsN"
+    commands:
+      - "20:20 [alert]"
+      - "1:1 [log]"
   Reach:
     remove-violations-after: 300
     checks:
@@ -90,7 +117,7 @@ Punishments:
       - "1:1 [log]"
       - "1:1 [webhook]"
       - "1:1 [proxy]"
-      - "10:0 grimescalate kick %player% Reach %check_name% Unfair combat advantage"
+      - "15:0 grimescalate kick %player% Reach %check_name% Unfair combat advantage"
   Hitboxes:
     remove-violations-after: 300
     checks:
@@ -100,12 +127,11 @@ Punishments:
       - "1:1 [log]"
       - "5:3 [webhook]"
       - "5:3 [proxy]"
-      - "15:0 grimescalate kick %player% Hitboxes %check_name% Unfair combat advantage"
+      - "25:0 grimescalate kick %player% Hitboxes %check_name% Unfair combat advantage"
   Misc:
     remove-violations-after: 300
     checks:
       - "Vehicle"
-      - "NoSlow"
       - "Sprint"
       - "MultiActions"
       - "Place"
@@ -115,6 +141,7 @@ Punishments:
       - "Elytra"
       - "Chat"
       - "Exploit"
+      - "!NoSlow"
     commands:
       - "10:5 [alert]"
       - "1:1 [log]"
@@ -127,7 +154,7 @@ Punishments:
       - "Interact"
       - "Aim"
     commands:
-      - "20:40 [alert]"
+      - "5:5 [alert]"
       - "1:1 [log]"
       - "10:0 grimescalate kick %player% Combat %check_name% Unfair combat advantage"
   Autoclicker:

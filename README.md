@@ -83,10 +83,11 @@ Paper bundles `spark` with a continuous background profiler already running, alo
 GrimAC detects cheats and kicks; it never bans. Our own Paper plugin **GrimEscalation** (`plugins-src/grim-escalation/`) turns repeat kicks into a ban:
 
 - Every Grim kick line in `config/minecraft/plugins/GrimAC/punishments.yml` runs `grimescalate kick <player> <group> <check> <reason>` from the console. The plugin kicks the player with that reason text and records the kick in `minecraft/plugins/GrimEscalation/kicks.json` (kept 7 days).
-- The **2nd Grim kick within any 24 hours** bans the player for **12 hours** (vanilla profile ban, not IP). The ban is always 12 hours: no escalation and no automatic permanent bans. The window counts every Grim kick, including ones that caused an earlier ban, so a player kicked again right after a ban expires is banned again if their previous kick was under 24 hours ago.
+- The **3rd Grim kick within any 24 hours** bans the player for **12 hours** (vanilla profile ban, not IP). The ban is always 12 hours: no escalation and no automatic permanent bans. The window counts every Grim kick, including ones that caused an earlier ban, so a player kicked again right after a ban expires is banned again if their two previous kicks were under 24 hours ago.
 - Only Grim kicks count. Manual `/kick`, keepalive timeouts and Paper's "floating too long" kicks don't.
 - Two Grim groups crossing their thresholds in the same tick count as one kick.
 - Each kick and each ban posts one message to the Discord admin-log channel through usher (`POST http://usher:1790/alert`). If usher is unreachable or the token is empty, the kick or ban still happens and a warning is logged; messages are not queued.
+- `config/patches/minecraft/grimac.json` raises Grim's `TimerA.drift` from `120` ms to `250` ms on start so minor client frame hitches on 26.3 don't accumulate `Timer` flags.
 
 ### Kick thresholds
 
@@ -96,15 +97,16 @@ Counts are per group (any check in the group) over the last 300 seconds and rese
 |---|---|---|---|
 | Simulation | Simulation | 400 | Unfair movement advantage |
 | GroundSpoof | GroundSpoof, NoFall | 20 | Unfair movement advantage |
-| Timer | Timer (not TimerLimit) | 10 | Unfair movement advantage |
+| TickTimer | TickTimer | 10 | Unfair movement advantage |
+| Timer | Timer (not TimerLimit or TickTimer) | 25 | Unfair movement advantage |
 | Knockback | Knockback (incl. AntiKB), Explosion | 30 | Unfair combat advantage |
-| Reach | Reach | 10 | Unfair combat advantage |
-| Hitboxes | Hitboxes | 15 | Unfair combat advantage |
+| Reach | Reach | 15 | Unfair combat advantage |
+| Hitboxes | Hitboxes | 25 | Unfair combat advantage |
 | Combat | Interact, Aim | 10 | Unfair combat advantage |
 | Post | Post | 20 | Invalid packets |
-| BadPackets | BadPackets, PacketOrder, Crash | 40 | Invalid packets |
-| Misc | Vehicle, NoSlow, Sprint, MultiActions, Place, Baritone, Break, TransactionOrder, Elytra, Chat, Exploit | 40 | Suspicious activity |
-| TimerLimit, Autoclicker | | no kick | |
+| BadPackets | BadPackets (not BadPacketsN), PacketOrder, Crash | 40 | Invalid packets |
+| Misc | Vehicle, Sprint, MultiActions, Place, Baritone, Break, TransactionOrder, Elytra, Chat, Exploit (not NoSlow) | 40 | Suspicious activity |
+| TimerLimit, NoSlow, TeleportDesync (BadPacketsN), Autoclicker | | no kick | |
 
 Grim matches group checks by case-insensitive substring of the check name or its alternative name; a leading `!` excludes. `punishments.yml` is the source of truth for the exact lists.
 
@@ -119,16 +121,19 @@ docker exec minecraft rcon-cli "grimmark list"
 ```
 
 - `grimmark` is console-only (server console and RCON), like `grimescalate`. Marks are stored by UUID in `minecraft/plugins/GrimEscalation/marks.json`.
-- For a marked player the plugin counts flags per check over the last 300 seconds (the same window as above). When any check listed under `marked-limits` in `config.yml` reaches its limit, the player is kicked with the reason "Unfair advantage" and group `Marked`. The kick uses the same ledger, 2-kicks-in-24h ban rule and Discord messages as any other Grim kick.
-- Checks not listed under `marked-limits` keep Grim's normal behavior. Limits were set from observed flag peaks: legit players never exceeded `FastBreak` 10 or `Simulation` 220, and never tripped the place/break checks.
+- For a marked player the plugin counts flags per check over the last 300 seconds (the same window as above). When any check listed under `marked-limits` in `config.yml` reaches its limit, the player is kicked with the reason "Unfair advantage" and group `Marked`. The kick uses the same ledger, 3-kicks-in-24h ban rule and Discord messages as any other Grim kick.
+- Checks not listed under `marked-limits` keep Grim's normal behavior. Every limit sits above observed legitimate lag peaks while staying below the unmarked group threshold.
 
 | Check | Marked limit | Normal kick |
 |---|---|---|
-| Timer | 5 | 10 (Timer group) |
+| TickTimer | 5 | 10 (TickTimer group) |
+| AimDuplicateLook, AimModulo360 | 5 | 10 (Combat group) |
 | GroundSpoof | 10 | 20 (GroundSpoof group) |
-| FastBreak, PositionBreakB, WrongBreak | 15 | 40 (Misc group) |
-| RotationPlace, PositionPlace, AirLiquidPlace | 20 | 40 (Misc group) |
-| AimDuplicateLook | 30 | 10 (Combat group) |
+| PositionBreakB, WrongBreak, PositionPlace | 10 | 40 (Misc group) |
+| RotationPlace | 12 | 40 (Misc group) |
+| AirLiquidPlace | 15 | 40 (Misc group) |
+| Timer | 18 | 25 (Timer group) |
+| FastBreak | 20 | 40 (Misc group) |
 | Simulation | 300 | 400 (Simulation group) |
 
 ### Discord messages
@@ -138,20 +143,22 @@ docker exec minecraft rcon-cli "grimmark list"
 Reason shown: Unfair combat advantage
 Triggered by: Combat group, AimDuplicateLook (10 Combat flags in 5 min, kick threshold 10)
 Flags in last 5 min: FastBreak 26, AimDuplicateLook 10, RotationPlace 4
-Grim kicks in last 24h: 2
+Grim kicks in last 24h: 3
 - <t:1796088461:f> Misc (FastBreak)
+- <t:1796088800:f> TickTimer (TickTimer)
 - <t:1796089114:f> Combat (AimDuplicateLook)
-Result: 2nd kick in 24h, 12h ban applied
+Result: 3rd kick in 24h, 12h ban applied
 
 **Grim ban:** BrapChimp (`<uuid>`) banned for 12 hours, until <t:1796132314:f> (<t:1796132314:R>)
-Cause: 2 Grim kicks within 24h
+Cause: 3 Grim kicks within 24h
 - <t:1796088461:f> Misc (FastBreak): Suspicious activity
+- <t:1796088800:f> TickTimer (TickTimer): Unfair movement advantage
 - <t:1796089114:f> Combat (AimDuplicateLook): Unfair combat advantage
 Flags in last 5 min: FastBreak 26, AimDuplicateLook 10, RotationPlace 4
 Undo: `/unban BrapChimp`
 ```
 
-A first kick ends with `Result: kicked (1 of 2 before a 12h ban)`. "Flags in last 5 min" comes from Grim's flag events, so it can run slightly higher than `/grim history`. Messages stay within Discord's 2000-character limit by shortening the flag list first, then older kick lines; the first line, `Result` and `Undo` are never cut.
+A first kick ends with `Result: kicked (1 of 3 before a 12h ban)`. "Flags in last 5 min" comes from Grim's flag events, so it can run slightly higher than `/grim history`. Messages stay within Discord's 2000-character limit by shortening the flag list first, then older kick lines; the first line, `Result` and `Undo` are never cut.
 
 ### Configuration and operations
 
@@ -160,12 +167,13 @@ A first kick ends with `Result: kicked (1 of 2 before a 12h ban)`. "Flags in las
   ```yaml
   usher-alert-url: http://usher:1790/alert
   usher-alert-token: "${CFG_USHER_ALERT_TOKEN}"
-  kicks-before-ban: 2
+  kicks-before-ban: 3
   kick-window-hours: 24
   ban-hours: 12
   flag-context-seconds: 300
   marked-limits:          # check name: flags in flag-context-seconds that kick a marked player
-    FastBreak: 15
+    TickTimer: 5
+    FastBreak: 20
     Simulation: 300
     # ...see config.yml for the full list
   ```
@@ -351,7 +359,7 @@ The current release is `resourcepack-v7`. Use a new tag for every later change: 
 │   ├── geyser/              # Geyser Standalone config template (seeded once)
 │   ├── mariadb/init/        # Idempotent DB and user init script (luckperms, coreprotect, librelogin)
 │   ├── minecraft/           # Config templates synced into /data on start (incl. FancyNpcs skins)
-│   ├── patches/minecraft/   # JSON patches re-applied on every start (Paper, Spigot, FAWE, Essentials, Multiverse, FancyNpcs)
+│   ├── patches/minecraft/   # JSON patches re-applied on every start (Paper, Spigot, FAWE, Essentials, Multiverse, FancyNpcs, GrimAC)
 │   ├── paper/               # Per-world Paper limits for creative
 │   └── worldguard/          # WorldGuard spawn region template
 ├── scripts/

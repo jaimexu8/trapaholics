@@ -25,7 +25,7 @@ public record EscalationConfig(
         return new EscalationConfig(
                 section.getString("usher-alert-url", DEFAULT_URL),
                 section.getString("usher-alert-token", ""),
-                section.getInt("kicks-before-ban", 2),
+                section.getInt("kicks-before-ban", 3),
                 section.getInt("kick-window-hours", 24),
                 section.getInt("ban-hours", 12),
                 section.getInt("flag-context-seconds", 300));

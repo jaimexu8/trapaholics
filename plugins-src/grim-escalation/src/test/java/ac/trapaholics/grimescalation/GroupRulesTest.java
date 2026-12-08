@@ -133,4 +133,51 @@ class GroupRulesTest {
         assertEquals(OptionalInt.empty(), cache.get().threshold("Combat"));
         assertEquals(1, warnings.size());
     }
+
+    @Test
+    void excludesSplitOutLagChecksFromParentGroups() throws Exception {
+        GroupRules rules = GroupRules.parse("""
+                Punishments:
+                  TickTimer:
+                    checks: ["TickTimer"]
+                    commands:
+                      - "10:0 grimescalate kick %player% TickTimer %check_name% Unfair movement advantage"
+                  Timer:
+                    checks: ["Timer", "!TimerLimit", "!TickTimer"]
+                    commands:
+                      - "25:0 grimescalate kick %player% Timer %check_name% Unfair movement advantage"
+                  NoSlow:
+                    checks: ["NoSlow"]
+                    commands:
+                      - "20:20 [alert]"
+                  Misc:
+                    checks: ["Break", "Place", "!NoSlow"]
+                    commands:
+                      - "40:0 grimescalate kick %player% Misc %check_name% Suspicious activity"
+                  BadPackets:
+                    checks: ["BadPackets", "PacketOrder", "Crash", "!BadPacketsN"]
+                    commands:
+                      - "40:0 grimescalate kick %player% BadPackets %check_name% Invalid packets"
+                  TeleportDesync:
+                    checks: ["BadPacketsN"]
+                    commands:
+                      - "20:20 [alert]"
+                """);
+        List<FlagCount> flags = List.of(
+                new FlagCount("TickTimer", 10),
+                new FlagCount("Timer", 7),
+                new FlagCount("TimerLimit", 50),
+                new FlagCount("NoSlow", 40),
+                new FlagCount("FastBreak", 16),
+                new FlagCount("BadPacketsN", 19),
+                new FlagCount("BadPacketsJ", 4));
+        assertEquals(OptionalInt.of(10), rules.flagsInGroup("TickTimer", flags));
+        assertEquals(OptionalInt.of(7), rules.flagsInGroup("Timer", flags));
+        assertEquals(OptionalInt.of(40), rules.flagsInGroup("NoSlow", flags));
+        assertEquals(OptionalInt.of(16), rules.flagsInGroup("Misc", flags));
+        assertEquals(OptionalInt.of(4), rules.flagsInGroup("BadPackets", flags));
+        assertEquals(OptionalInt.of(19), rules.flagsInGroup("TeleportDesync", flags));
+        assertEquals(OptionalInt.empty(), rules.threshold("NoSlow"));
+        assertEquals(OptionalInt.empty(), rules.threshold("TeleportDesync"));
+    }
 }

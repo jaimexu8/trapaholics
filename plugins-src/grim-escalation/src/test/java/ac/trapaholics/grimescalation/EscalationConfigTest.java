@@ -57,12 +57,20 @@ class EscalationConfigTest {
     }
 
     @Test
-    void bundledConfigQuotesTokenPlaceholder() throws Exception {
+    void bundledConfigQuotesTokenPlaceholderAndLoadsMarkedLimits() throws Exception {
         try (var in = EscalationConfig.class.getResourceAsStream("/config.yml")) {
             assertTrue(in != null);
             String raw = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
             assertTrue(raw.contains("usher-alert-token: \"${CFG_USHER_ALERT_TOKEN}\""), raw);
-            assertFalse(parse(raw).hasToken());
+            EscalationConfig parsed = parse(raw);
+            assertFalse(parsed.hasToken());
+            assertEquals(3, parsed.kicksBeforeBan());
+            YamlConfiguration yaml = new YamlConfiguration();
+            yaml.loadFromString(raw);
+            var limits = CheaterMarks.limitsFrom(yaml);
+            assertEquals(5, limits.get("ticktimer"));
+            assertEquals(18, limits.get("timer"));
+            assertEquals(20, limits.get("fastbreak"));
         }
     }
 
@@ -70,7 +78,7 @@ class EscalationConfigTest {
     void defaultsApplyWhenKeysAreMissing() throws Exception {
         EscalationConfig c = parse("{}");
         assertEquals("http://usher:1790/alert", c.usherAlertUrl());
-        assertEquals(2, c.kicksBeforeBan());
+        assertEquals(3, c.kicksBeforeBan());
         assertEquals(24, c.kickWindowHours());
         assertEquals(12, c.banHours());
         assertEquals(300, c.flagContextSeconds());

@@ -1,6 +1,19 @@
 usher-alert-url: http://usher:1790/alert
 usher-alert-token: "${CFG_USHER_ALERT_TOKEN}"
-kicks-before-ban: 2
+kicks-before-ban: 3
 kick-window-hours: 24
 ban-hours: 12
 flag-context-seconds: 300
+marked-limits:
+  TickTimer: 5
+  Timer: 18
+  GroundSpoof: 10
+  AimDuplicateLook: 5
+  AimModulo360: 5
+  FastBreak: 20
+  PositionBreakB: 10
+  WrongBreak: 10
+  PositionPlace: 10
+  RotationPlace: 12
+  AirLiquidPlace: 15
+  Simulation: 300

@@ -1,0 +1,12 @@
+{
+  "file": "/data/plugins/GrimAC/config.yml",
+  "ops": [
+    {
+      "$set": {
+        "path": "$.TimerA.drift",
+        "value": 250,
+        "value-type": "int"
+      }
+    }
+  ]
+}
