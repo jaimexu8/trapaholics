@@ -44,12 +44,15 @@ setup of the host) and docs/RAVE-PLAN.md (the rave venue).
 
 ## Rave venue: where things stand
 
-`diddy` is running `a52ee14` (`resourcepack-v6`, enforced). `main` also has undeployed rave audio changes (3-emitter directional audio from both speaker stacks and the DJ stand, `76` enter / `80` exit cutoff, `attenuation_distance: 104`, Bedrock manifest `1.1.1`) ready to ship with `resourcepack-v7` when deploying. Design and show format:
-docs/RAVE-PLAN.md; commands and track workflow: README "Rave Venue".
+Merged to `main` and deployed with `resourcepack-v7` (enforced, Bedrock manifest `1.2.0`). Design
+and show format: docs/RAVE-PLAN.md; commands and track workflow: README "Rave Venue".
 
 What shipped:
-- Track tooling and tracks `outside` / `clarity`; 24/7 playlist and jukebox-style audio.
-- Resource pack v6 (enforced): rave audio, stage models (trusses, lasers, moving heads, speakers,
+- Track tooling and 10-track 24/7 playlist (`outside`, `clarity`, `we_found_love`, `low`, `tiktok`,
+  `revenge`, `the_one_that_got_away`, `fallen_kingdom`, `alone`, `caramelldansen`) with 3-emitter
+  directional audio from both speaker stacks and the DJ stand (`76` enter / `80` exit cutoff,
+  `attenuation_distance: 104`).
+- Resource pack v7 (enforced): rave audio, stage models (trusses, lasers, moving heads, speakers,
   `dj_deck`), translucent beams, smooth laser transitions.
 - `/rave place` (FAWE, snapshots pre-stage terrain into `venue-backup.schem` + `placed-venue.yml`)
   and `/rave unsetvenue` (restores all stage blocks, deletes `venue.yml`, stops audio, despawns
