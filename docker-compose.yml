@@ -71,7 +71,7 @@ services:
       TYPE: PAPER
       VERSION: "26.3"
       PAPER_BUILD: "258"
-      MEMORY: 8G
+      MEMORY: 6G
       TZ: Etc/UTC
       USE_AIKAR_FLAGS: "true"
       # LibreLogin Next authenticates instead: premium names still go through
@@ -202,7 +202,7 @@ services:
       COREPROTECT_DB_PASSWORD: ${COREPROTECT_DB_PASSWORD:?set in .env}
       LIBRELOGIN_DB_PASSWORD: ${LIBRELOGIN_DB_PASSWORD:?set in .env}
     command:
-      - --innodb-buffer-pool-size=1G
+      - --innodb-buffer-pool-size=512M
       - --max-connections=60
       - --performance-schema=OFF
     volumes:
