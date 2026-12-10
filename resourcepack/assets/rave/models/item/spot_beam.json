@@ -1,7 +1,6 @@
 {
  "textures": {
   "glow": "rave:item/spot_glow",
-  "glow_side": "rave:item/spot_glow_side",
   "particle": "rave:item/spot_glow"
  },
  "elements": [
@@ -20,12 +19,12 @@
    "faces": {
     "east": {
      "uv": [
+      0,
+      0,
       16,
-      0,
-      0,
       16
      ],
-     "texture": "#glow_side",
+     "texture": "#glow",
      "tintindex": 0
     },
     "west": {
@@ -35,7 +34,7 @@
       16,
       16
      ],
-     "texture": "#glow_side",
+     "texture": "#glow",
      "tintindex": 0
     },
     "up": {
@@ -51,9 +50,9 @@
     "down": {
      "uv": [
       0,
+      0,
       16,
-      16,
-      0
+      16
      ],
      "texture": "#glow",
      "tintindex": 0
@@ -75,12 +74,12 @@
    "faces": {
     "east": {
      "uv": [
+      0,
+      0,
       16,
-      0,
-      0,
       16
      ],
-     "texture": "#glow_side",
+     "texture": "#glow",
      "tintindex": 0
     },
     "west": {
@@ -90,7 +89,7 @@
       16,
       16
      ],
-     "texture": "#glow_side",
+     "texture": "#glow",
      "tintindex": 0
     },
     "up": {
@@ -106,9 +105,9 @@
     "down": {
      "uv": [
       0,
+      0,
       16,
-      16,
-      0
+      16
      ],
      "texture": "#glow",
      "tintindex": 0
@@ -130,12 +129,12 @@
    "faces": {
     "east": {
      "uv": [
+      0,
+      0,
       16,
-      0,
-      0,
       16
      ],
-     "texture": "#glow_side",
+     "texture": "#glow",
      "tintindex": 0
     },
     "west": {
@@ -145,7 +144,7 @@
       16,
       16
      ],
-     "texture": "#glow_side",
+     "texture": "#glow",
      "tintindex": 0
     },
     "up": {
@@ -161,9 +160,9 @@
     "down": {
      "uv": [
       0,
+      0,
       16,
-      16,
-      0
+      16
      ],
      "texture": "#glow",
      "tintindex": 0

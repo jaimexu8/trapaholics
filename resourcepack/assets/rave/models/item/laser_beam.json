@@ -1,9 +1,7 @@
 {
  "textures": {
   "core": "rave:item/beam_core",
-  "core_side": "rave:item/beam_core_side",
   "glow": "rave:item/beam_glow",
-  "glow_side": "rave:item/beam_glow_side",
   "particle": "rave:item/beam_core"
  },
  "elements": [
@@ -32,12 +30,12 @@
     },
     "east": {
      "uv": [
+      0,
+      0,
       16,
-      0,
-      0,
       16
      ],
-     "texture": "#core_side",
+     "texture": "#core",
      "tintindex": 0
     },
     "west": {
@@ -47,7 +45,7 @@
       16,
       16
      ],
-     "texture": "#core_side",
+     "texture": "#core",
      "tintindex": 0
     },
     "up": {
@@ -63,9 +61,9 @@
     "down": {
      "uv": [
       0,
+      0,
       16,
-      16,
-      0
+      16
      ],
      "texture": "#core",
      "tintindex": 0
@@ -87,12 +85,12 @@
    "faces": {
     "east": {
      "uv": [
+      0,
+      0,
       16,
-      0,
-      0,
       16
      ],
-     "texture": "#glow_side",
+     "texture": "#glow",
      "tintindex": 0
     },
     "west": {
@@ -102,7 +100,7 @@
       16,
       16
      ],
-     "texture": "#glow_side",
+     "texture": "#glow",
      "tintindex": 0
     },
     "up": {
@@ -118,9 +116,9 @@
     "down": {
      "uv": [
       0,
+      0,
       16,
-      16,
-      0
+      16
      ],
      "texture": "#glow",
      "tintindex": 0

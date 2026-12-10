@@ -57,33 +57,10 @@ def streak(x: int, y: int, f: int, frames: int, seed: int) -> float:
     return 0.5 + 0.25 * math.sin(phase * 2 + seed) + 0.25 * math.sin(phase * 3 + x * 0.7 + seed)
 
 
-BEAM_SIZE = 64
-FADE_START = 0.45
-
-
-def fade(t: float) -> float:
-    # Full strength until FADE_START of the beam, then a smooth fall to nothing at the tip.
-    u = max(0.0, (t - FADE_START) / (1 - FADE_START))
-    return 1 - u * u * (3 - 2 * u)
-
-
-def beam_textures(name: str, base: float, amp: float, seed: int, frametime: int = 2) -> None:
-    # The texture spans the whole beam, so the fade scales with its length. Side faces run along
-    # the beam in u, top and bottom faces in v; the models flip uv so both start at the origin.
-    k = 16 / BEAM_SIZE
-
-    def alpha(along: float, across: float, f: int) -> float:
-        return (base + amp * streak(across * k, along * k, f, 8, seed)) * fade(along / BEAM_SIZE)
-
-    texture(name, lambda x, y, f, r: (255, 255, 255, alpha(y, x, f)), size=BEAM_SIZE, frames=8, frametime=frametime)
-    texture(name + "_side", lambda x, y, f, r: (255, 255, 255, alpha(x, y, f)), size=BEAM_SIZE, frames=8,
-            frametime=frametime)
-
-
 def textures() -> None:
-    beam_textures("beam_core", 215, 40, 1)
-    beam_textures("beam_glow", 40, 45, 2)
-    beam_textures("spot_glow", 22, 22, 3, frametime=3)
+    texture("beam_core", lambda x, y, f, r: (255, 255, 255, 215 + 40 * streak(x, y, f, 8, 1)), frames=8)
+    texture("beam_glow", lambda x, y, f, r: (255, 255, 255, 40 + 45 * streak(x, y, f, 8, 2)), frames=8)
+    texture("spot_glow", lambda x, y, f, r: (255, 255, 255, 22 + 22 * streak(x, y, f, 8, 3)), frames=8, frametime=3)
 
     def metal(base):
         def draw(x, y, f, r):
@@ -163,10 +140,10 @@ def textures() -> None:
 
 # ---- models -----------------------------------------------------------------------------
 
-def box(frm, to, tex, tint=False, rotation=None, faces=FACES, face_textures=None, face_uv=None):
+def box(frm, to, tex, tint=False, rotation=None, faces=FACES, face_textures=None):
     element = {"from": list(frm), "to": list(to), "shade": False, "faces": {}}
     for face in faces:
-        spec = {"uv": (face_uv or {}).get(face, FULL_UV), "texture": "#" + (face_textures or {}).get(face, tex)}
+        spec = {"uv": FULL_UV, "texture": "#" + (face_textures or {}).get(face, tex)}
         if tint:
             spec["tintindex"] = 0
         element["faces"][face] = spec
@@ -193,20 +170,14 @@ def model(name: str, textures_used: dict, elements: list, tinted: bool = False) 
 def models() -> None:
     # Beams start at the origin and run one block along +z; the plugin scales z to the length
     # and x/y so the 2 px core is as wide as the cue's width.
-    def beam_box(frm, to, tex, faces):
-        return box(frm, to, tex, tint=True, faces=faces,
-                   face_textures={"east": tex + "_side", "west": tex + "_side"},
-                   face_uv={"east": [16, 0, 0, 16], "down": [0, 16, 16, 0]})
-
-    laser_textures = {"core": "beam_core", "core_side": "beam_core_side", "glow": "beam_glow", "glow_side": "beam_glow_side"}
-    model("laser_beam", laser_textures, [
-        beam_box((7, 7, 8), (9, 9, 24), "core", ("north", "east", "west", "up", "down")),
-        beam_box((5, 5, 8), (11, 11, 24), "glow", ("east", "west", "up", "down")),
+    model("laser_beam", {"core": "beam_core", "glow": "beam_glow"}, [
+        box((7, 7, 8), (9, 9, 24), "core", tint=True, faces=("north", "east", "west", "up", "down")),
+        box((5, 5, 8), (11, 11, 24), "glow", tint=True, faces=("east", "west", "up", "down")),
     ], tinted=True)
-    model("spot_beam", {"glow": "spot_glow", "glow_side": "spot_glow_side"}, [
-        beam_box((7, 7, 8), (9, 9, 24), "glow", ("east", "west", "up", "down")),
-        beam_box((6.5, 6.5, 8), (9.5, 9.5, 24), "glow", ("east", "west", "up", "down")),
-        beam_box((6, 6, 8), (10, 10, 24), "glow", ("east", "west", "up", "down")),
+    model("spot_beam", {"glow": "spot_glow"}, [
+        box((7, 7, 8), (9, 9, 24), "glow", tint=True, faces=("east", "west", "up", "down")),
+        box((6.5, 6.5, 8), (9.5, 9.5, 24), "glow", tint=True, faces=("east", "west", "up", "down")),
+        box((6, 6, 8), (10, 10, 24), "glow", tint=True, faces=("east", "west", "up", "down")),
     ], tinted=True)
 
     # Laser projector: the aperture is at the origin, the body sits behind it.

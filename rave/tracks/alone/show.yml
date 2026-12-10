@@ -3,9 +3,9 @@
 cues:
   - {"t": 0.0, "effect": "beacon", "fixtures": "beacons", "color": "magenta"}
   - {"t": 0.0, "effect": "laser", "fixtures": "lasers", "color": "magenta", "motion": "sweep", "yaw": [-30, 30], "pitch": -60, "period": 3.38, "phase": 0.0, "spread": 20}
-  - {"t": 0.0, "effect": "laser", "fixtures": "heads", "color": "lime", "motion": "sweep", "yaw": [-15, 15], "pitch": 40, "period": 6.761, "phase": 0.0, "spread": 50, "length": 56, "width": 1.2}
+  - {"t": 0.0, "effect": "laser", "fixtures": "heads", "color": "lime", "motion": "sweep", "yaw": [-15, 15], "pitch": 40, "period": 6.761, "phase": 0.0, "spread": 50, "length": 28, "width": 1.2}
   - {"t": 33.464, "effect": "laser", "fixtures": "lasers", "color": "magenta", "motion": "sweep", "yaw": [-20, 20], "pitch": -75, "period": 0.845, "phase": 0.5, "spread": 10}
-  - {"t": 33.464, "effect": "laser", "fixtures": "heads", "color": "white", "motion": "sweep", "yaw": [-10, 10], "pitch": -60, "period": 1.69, "phase": 0.5, "spread": 30, "length": 56, "width": 1.2}
+  - {"t": 33.464, "effect": "laser", "fixtures": "heads", "color": "white", "motion": "sweep", "yaw": [-10, 10], "pitch": -60, "period": 1.69, "phase": 0.5, "spread": 30, "length": 28, "width": 1.2}
   - {"t": 33.465, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
   - {"t": 33.888, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
   - {"t": 34.31, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
@@ -24,7 +24,7 @@ cues:
   - {"t": 39.803, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
   - {"t": 40.225, "effect": "beacon", "fixtures": "beacons", "color": "cyan"}
   - {"t": 40.225, "effect": "laser", "fixtures": "lasers", "color": "cyan", "motion": "sweep", "yaw": [-60, 60], "pitch": -30, "period": 0.845, "phase": 0.25, "spread": 40}
-  - {"t": 40.225, "effect": "laser", "fixtures": "heads", "color": "pink", "motion": "sweep", "yaw": [-45, 45], "pitch": 25, "period": 1.69, "phase": 0.5, "spread": 70, "length": 56, "width": 1.2}
+  - {"t": 40.225, "effect": "laser", "fixtures": "heads", "color": "pink", "motion": "sweep", "yaw": [-45, 45], "pitch": 25, "period": 1.69, "phase": 0.5, "spread": 70, "length": 28, "width": 1.2}
   - {"t": 40.225, "effect": "firework", "fixtures": "mortars", "shape": "ball_large", "colors": ["cyan", "white"], "fade": ["pink"], "height": 26, "trail": true, "flicker": true}
   - {"t": 40.225, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
   - {"t": 40.648, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
@@ -107,7 +107,7 @@ cues:
   - {"t": 66.844, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
   - {"t": 67.267, "effect": "beacon", "fixtures": "beacons", "color": "purple"}
   - {"t": 67.267, "effect": "laser", "fixtures": "lasers", "color": "purple", "motion": "sweep", "yaw": [-60, 60], "pitch": -30, "period": 0.845, "phase": 0.25, "spread": 40}
-  - {"t": 67.267, "effect": "laser", "fixtures": "heads", "color": "light_blue", "motion": "sweep", "yaw": [-45, 45], "pitch": 25, "period": 1.69, "phase": 0.5, "spread": 70, "length": 56, "width": 1.2}
+  - {"t": 67.267, "effect": "laser", "fixtures": "heads", "color": "light_blue", "motion": "sweep", "yaw": [-45, 45], "pitch": 25, "period": 1.69, "phase": 0.5, "spread": 70, "length": 28, "width": 1.2}
   - {"t": 67.267, "effect": "firework", "fixtures": "mortars_left", "shape": "burst", "colors": ["purple"], "height": 20}
   - {"t": 67.267, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
   - {"t": 67.689, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
@@ -185,7 +185,7 @@ cues:
   - {"t": 92.195, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
   - {"t": 92.618, "effect": "beacon", "fixtures": "beacons", "color": "lime"}
   - {"t": 92.618, "effect": "laser", "fixtures": "lasers", "color": "lime", "motion": "sweep", "yaw": [-45, 45], "pitch": -40, "period": 1.69, "phase": 0.125, "spread": 30}
-  - {"t": 92.618, "effect": "laser", "fixtures": "heads", "color": "orange", "motion": "sweep", "yaw": [-30, 30], "pitch": 32, "period": 3.38, "phase": 0.25, "spread": 60, "length": 56, "width": 1.2}
+  - {"t": 92.618, "effect": "laser", "fixtures": "heads", "color": "orange", "motion": "sweep", "yaw": [-30, 30], "pitch": 32, "period": 3.38, "phase": 0.25, "spread": 60, "length": 28, "width": 1.2}
   - {"t": 92.618, "effect": "firework", "fixtures": "mortars_left", "shape": "ball", "colors": ["lime"], "height": 18}
   - {"t": 92.618, "effect": "particles", "fixtures": "stage", "type": "dust", "color": "lime", "count": 20, "spread": 1.2, "size": 1.5}
   - {"t": 94.308, "effect": "particles", "fixtures": "stage", "type": "dust", "color": "lime", "count": 20, "spread": 1.2, "size": 1.5}
@@ -195,7 +195,7 @@ cues:
   - {"t": 99.378, "effect": "firework", "fixtures": "mortars_left", "shape": "ball", "colors": ["lime"], "height": 18}
   - {"t": 99.378, "effect": "particles", "fixtures": "stage", "type": "dust", "color": "lime", "count": 20, "spread": 1.2, "size": 1.5}
   - {"t": 99.378, "effect": "laser", "fixtures": "lasers", "color": "lime", "motion": "sweep", "yaw": [-20, 20], "pitch": -75, "period": 0.845, "phase": 0.5, "spread": 10}
-  - {"t": 99.378, "effect": "laser", "fixtures": "heads", "color": "white", "motion": "sweep", "yaw": [-10, 10], "pitch": -60, "period": 1.69, "phase": 0.5, "spread": 30, "length": 56, "width": 1.2}
+  - {"t": 99.378, "effect": "laser", "fixtures": "heads", "color": "white", "motion": "sweep", "yaw": [-10, 10], "pitch": -60, "period": 1.69, "phase": 0.5, "spread": 30, "length": 28, "width": 1.2}
   - {"t": 99.801, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
   - {"t": 100.223, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
   - {"t": 100.646, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
@@ -217,7 +217,7 @@ cues:
   - {"t": 105.716, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
   - {"t": 106.139, "effect": "beacon", "fixtures": "beacons", "color": "pink"}
   - {"t": 106.139, "effect": "laser", "fixtures": "lasers", "color": "pink", "motion": "sweep", "yaw": [-60, 60], "pitch": -30, "period": 0.845, "phase": 0.25, "spread": 40}
-  - {"t": 106.139, "effect": "laser", "fixtures": "heads", "color": "blue", "motion": "sweep", "yaw": [-45, 45], "pitch": 25, "period": 1.69, "phase": 0.5, "spread": 70, "length": 56, "width": 1.2}
+  - {"t": 106.139, "effect": "laser", "fixtures": "heads", "color": "blue", "motion": "sweep", "yaw": [-45, 45], "pitch": 25, "period": 1.69, "phase": 0.5, "spread": 70, "length": 28, "width": 1.2}
   - {"t": 106.139, "effect": "firework", "fixtures": "mortars", "shape": "ball_large", "colors": ["pink", "white"], "fade": ["blue"], "height": 26, "trail": true, "flicker": true}
   - {"t": 106.139, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
   - {"t": 106.561, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
@@ -310,9 +310,9 @@ cues:
   - {"t": 136.138, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
   - {"t": 136.56, "effect": "beacon", "fixtures": "beacons", "color": "light_blue"}
   - {"t": 136.56, "effect": "laser", "fixtures": "lasers", "color": "light_blue", "motion": "sweep", "yaw": [-30, 30], "pitch": -60, "period": 3.38, "phase": 0.0, "spread": 20}
-  - {"t": 136.56, "effect": "laser", "fixtures": "heads", "color": "magenta", "motion": "sweep", "yaw": [-15, 15], "pitch": 40, "period": 6.761, "phase": 0.0, "spread": 50, "length": 56, "width": 1.2}
+  - {"t": 136.56, "effect": "laser", "fixtures": "heads", "color": "magenta", "motion": "sweep", "yaw": [-15, 15], "pitch": 40, "period": 6.761, "phase": 0.0, "spread": 50, "length": 28, "width": 1.2}
   - {"t": 155.15, "effect": "laser", "fixtures": "lasers", "color": "light_blue", "motion": "sweep", "yaw": [-20, 20], "pitch": -75, "period": 0.845, "phase": 0.5, "spread": 10}
-  - {"t": 155.15, "effect": "laser", "fixtures": "heads", "color": "white", "motion": "sweep", "yaw": [-10, 10], "pitch": -60, "period": 1.69, "phase": 0.5, "spread": 30, "length": 56, "width": 1.2}
+  - {"t": 155.15, "effect": "laser", "fixtures": "heads", "color": "white", "motion": "sweep", "yaw": [-10, 10], "pitch": -60, "period": 1.69, "phase": 0.5, "spread": 30, "length": 28, "width": 1.2}
   - {"t": 155.151, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
   - {"t": 155.574, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
   - {"t": 155.996, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
@@ -331,7 +331,7 @@ cues:
   - {"t": 161.489, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
   - {"t": 161.911, "effect": "beacon", "fixtures": "beacons", "color": "orange"}
   - {"t": 161.911, "effect": "laser", "fixtures": "lasers", "color": "orange", "motion": "sweep", "yaw": [-60, 60], "pitch": -30, "period": 0.845, "phase": 0.25, "spread": 40}
-  - {"t": 161.911, "effect": "laser", "fixtures": "heads", "color": "cyan", "motion": "sweep", "yaw": [-45, 45], "pitch": 25, "period": 1.69, "phase": 0.5, "spread": 70, "length": 56, "width": 1.2}
+  - {"t": 161.911, "effect": "laser", "fixtures": "heads", "color": "cyan", "motion": "sweep", "yaw": [-45, 45], "pitch": 25, "period": 1.69, "phase": 0.5, "spread": 70, "length": 28, "width": 1.2}
   - {"t": 161.911, "effect": "firework", "fixtures": "mortars", "shape": "ball_large", "colors": ["orange", "white"], "fade": ["cyan"], "height": 26, "trail": true, "flicker": true}
   - {"t": 161.911, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
   - {"t": 162.334, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
@@ -419,7 +419,7 @@ cues:
   - {"t": 190.22, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
   - {"t": 190.643, "effect": "beacon", "fixtures": "beacons", "color": "blue"}
   - {"t": 190.643, "effect": "laser", "fixtures": "lasers", "color": "blue", "motion": "sweep", "yaw": [-60, 60], "pitch": -30, "period": 0.845, "phase": 0.25, "spread": 40}
-  - {"t": 190.643, "effect": "laser", "fixtures": "heads", "color": "purple", "motion": "sweep", "yaw": [-45, 45], "pitch": 25, "period": 1.69, "phase": 0.5, "spread": 70, "length": 56, "width": 1.2}
+  - {"t": 190.643, "effect": "laser", "fixtures": "heads", "color": "purple", "motion": "sweep", "yaw": [-45, 45], "pitch": 25, "period": 1.69, "phase": 0.5, "spread": 70, "length": 28, "width": 1.2}
   - {"t": 190.643, "effect": "firework", "fixtures": "mortars_left", "shape": "burst", "colors": ["blue"], "height": 20}
   - {"t": 190.643, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
   - {"t": 191.065, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
@@ -462,7 +462,7 @@ cues:
   - {"t": 203.741, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
   - {"t": 204.164, "effect": "beacon", "fixtures": "beacons", "color": "magenta"}
   - {"t": 204.164, "effect": "laser", "fixtures": "lasers", "color": "magenta", "motion": "sweep", "yaw": [-60, 60], "pitch": -30, "period": 0.845, "phase": 0.25, "spread": 40}
-  - {"t": 204.164, "effect": "laser", "fixtures": "heads", "color": "lime", "motion": "sweep", "yaw": [-45, 45], "pitch": 25, "period": 1.69, "phase": 0.5, "spread": 70, "length": 56, "width": 1.2}
+  - {"t": 204.164, "effect": "laser", "fixtures": "heads", "color": "lime", "motion": "sweep", "yaw": [-45, 45], "pitch": 25, "period": 1.69, "phase": 0.5, "spread": 70, "length": 28, "width": 1.2}
   - {"t": 204.164, "effect": "firework", "fixtures": "mortars_left", "shape": "burst", "colors": ["magenta"], "height": 20}
   - {"t": 204.164, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
   - {"t": 204.586, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
@@ -505,14 +505,14 @@ cues:
   - {"t": 217.262, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
   - {"t": 217.684, "effect": "beacon", "fixtures": "beacons", "color": "cyan"}
   - {"t": 217.684, "effect": "laser", "fixtures": "lasers", "color": "cyan", "motion": "sweep", "yaw": [-45, 45], "pitch": -40, "period": 1.69, "phase": 0.125, "spread": 30}
-  - {"t": 217.684, "effect": "laser", "fixtures": "heads", "color": "pink", "motion": "sweep", "yaw": [-30, 30], "pitch": 32, "period": 3.38, "phase": 0.25, "spread": 60, "length": 56, "width": 1.2}
+  - {"t": 217.684, "effect": "laser", "fixtures": "heads", "color": "pink", "motion": "sweep", "yaw": [-30, 30], "pitch": 32, "period": 3.38, "phase": 0.25, "spread": 60, "length": 28, "width": 1.2}
   - {"t": 217.684, "effect": "firework", "fixtures": "mortars_left", "shape": "ball", "colors": ["cyan"], "height": 18}
   - {"t": 217.684, "effect": "particles", "fixtures": "stage", "type": "dust", "color": "cyan", "count": 20, "spread": 1.2, "size": 1.5}
   - {"t": 219.374, "effect": "particles", "fixtures": "stage", "type": "dust", "color": "cyan", "count": 20, "spread": 1.2, "size": 1.5}
   - {"t": 221.064, "effect": "firework", "fixtures": "mortars_right", "shape": "ball", "colors": ["cyan"], "height": 18}
   - {"t": 221.064, "effect": "particles", "fixtures": "stage", "type": "dust", "color": "cyan", "count": 20, "spread": 1.2, "size": 1.5}
   - {"t": 221.064, "effect": "laser", "fixtures": "lasers", "color": "cyan", "motion": "sweep", "yaw": [-20, 20], "pitch": -75, "period": 0.845, "phase": 0.5, "spread": 10}
-  - {"t": 221.064, "effect": "laser", "fixtures": "heads", "color": "white", "motion": "sweep", "yaw": [-10, 10], "pitch": -60, "period": 1.69, "phase": 0.5, "spread": 30, "length": 56, "width": 1.2}
+  - {"t": 221.064, "effect": "laser", "fixtures": "heads", "color": "white", "motion": "sweep", "yaw": [-10, 10], "pitch": -60, "period": 1.69, "phase": 0.5, "spread": 30, "length": 28, "width": 1.2}
   - {"t": 221.487, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
   - {"t": 221.909, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
   - {"t": 222.332, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
@@ -534,7 +534,7 @@ cues:
   - {"t": 227.402, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 6, "spread": 0.4, "speed": 0.15}
   - {"t": 227.825, "effect": "beacon", "fixtures": "beacons", "color": "purple"}
   - {"t": 227.825, "effect": "laser", "fixtures": "lasers", "color": "purple", "motion": "sweep", "yaw": [-60, 60], "pitch": -30, "period": 0.845, "phase": 0.25, "spread": 40}
-  - {"t": 227.825, "effect": "laser", "fixtures": "heads", "color": "light_blue", "motion": "sweep", "yaw": [-45, 45], "pitch": 25, "period": 1.69, "phase": 0.5, "spread": 70, "length": 56, "width": 1.2}
+  - {"t": 227.825, "effect": "laser", "fixtures": "heads", "color": "light_blue", "motion": "sweep", "yaw": [-45, 45], "pitch": 25, "period": 1.69, "phase": 0.5, "spread": 70, "length": 28, "width": 1.2}
   - {"t": 227.825, "effect": "firework", "fixtures": "mortars", "shape": "ball_large", "colors": ["purple", "white"], "fade": ["light_blue"], "height": 26, "trail": true, "flicker": true}
   - {"t": 227.825, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
   - {"t": 228.247, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
@@ -627,7 +627,7 @@ cues:
   - {"t": 257.824, "effect": "particles", "fixtures": "stage", "type": "end_rod", "count": 12, "spread": 1.5, "speed": 0.08}
   - {"t": 258.246, "effect": "beacon", "fixtures": "beacons", "color": "lime"}
   - {"t": 258.246, "effect": "laser", "fixtures": "lasers", "color": "lime", "motion": "sweep", "yaw": [-45, 45], "pitch": -40, "period": 1.69, "phase": 0.125, "spread": 30}
-  - {"t": 258.246, "effect": "laser", "fixtures": "heads", "color": "orange", "motion": "sweep", "yaw": [-30, 30], "pitch": 32, "period": 3.38, "phase": 0.25, "spread": 60, "length": 56, "width": 1.2}
+  - {"t": 258.246, "effect": "laser", "fixtures": "heads", "color": "orange", "motion": "sweep", "yaw": [-30, 30], "pitch": 32, "period": 3.38, "phase": 0.25, "spread": 60, "length": 28, "width": 1.2}
   - {"t": 258.246, "effect": "firework", "fixtures": "mortars_left", "shape": "ball", "colors": ["lime"], "height": 18}
   - {"t": 258.246, "effect": "particles", "fixtures": "stage", "type": "dust", "color": "lime", "count": 20, "spread": 1.2, "size": 1.5}
   - {"t": 259.936, "effect": "particles", "fixtures": "stage", "type": "dust", "color": "lime", "count": 20, "spread": 1.2, "size": 1.5}

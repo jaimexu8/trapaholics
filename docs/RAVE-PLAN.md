@@ -114,7 +114,7 @@ cues:
   `phase` offset per fixture as a fraction of the period for chases). `spread`
   fans the group's fixtures across that many degrees. Yaw is relative to the
   venue's facing; pitch -90 is straight up. Optional `duration` (default until
-  replaced or the track ends), `length` (80), `width` (0.15), `glow` (outline
+  replaced or the track ends), `length` (40), `width` (0.15), `glow` (outline
   through walls, default off). `color: off` turns the group off.
 - `firework`: `shape` (`ball`, `ball_large`, `star`, `burst`, `creeper`),
   `colors`, optional `fade`, `height` above the fixture (20), `trail`, `flicker`.

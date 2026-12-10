@@ -77,7 +77,7 @@ public record Show(List<Cue> cues) {
         long duration = f.has("duration") ? f.millis("duration") : Cue.Laser.FOREVER;
         return new Cue.Laser(at, fixtures, color, motion, yawFrom, yawTo, f.number("pitch", -45),
                 f.number("spread", 0), periodMs, f.number("phase", 0), duration,
-                f.number("length", 80), f.number("width", 0.15), f.bool("glow", false));
+                f.number("length", 40), f.number("width", 0.15), f.bool("glow", false));
     }
 
     private record Fields(Map<?, ?> map) {
