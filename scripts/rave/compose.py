@@ -20,7 +20,7 @@ HEADS = {
     "mid": {"yaw": [-30, 30], "pitch": 32, "beats": 8, "phase": 0.25, "spread": 60},
     "high": {"yaw": [-45, 45], "pitch": 25, "beats": 4, "phase": 0.5, "spread": 70},
 }
-HEAD_BEAM = {"length": 28, "width": 1.2}
+HEAD_BEAM = {"length": 56, "width": 1.2}
 
 
 def compose(analysis: dict) -> list[dict]:
