@@ -2,6 +2,10 @@
 # frpc on the home server dials in on bindPort and exposes the game ports here.
 bindPort = 7000
 
+# HTTP routed by Host to home-server web apps. The VM's Caddy owns 80/443,
+# terminates TLS and proxies these hosts here; the GCP firewall keeps 8080 closed.
+vhostHTTPPort = 8080
+
 auth.method = "token"
 auth.token = "{{ .Envs.FRP_AUTH_TOKEN }}"
 
