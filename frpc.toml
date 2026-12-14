@@ -10,6 +10,7 @@ auth.token = "{{ .Envs.FRP_AUTH_TOKEN }}"
 
 transport.tls.enable = true
 transport.tcpMux = false
+transport.dialServerKeepalive = 30
 transport.poolCount = 4
 
 log.to = "console"
