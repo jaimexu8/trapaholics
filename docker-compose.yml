@@ -244,6 +244,8 @@ networks:
     ipam:
       config:
         - subnet: 172.28.10.0/24
+          gateway: 172.28.10.1
+          ip_range: 172.28.10.128/25
   # Database network: internal only (no route outside the host's Docker).
   db:
     internal: true
